@@ -9,7 +9,7 @@ PROJECTS: List[Dict[str, Any]] = [
         "id": "uddlo-tms",
         "title": "Uddlo — US Trucking TMS (SaaS)",
         "org": "Engineering Partner · Haulxp Inc.",
-        "period": "Production SaaS",
+        "period": "Live at uddlo.com",
         "category": "SaaS & AI",
         "liveUrl": "https://uddlo.com",
         "githubUrl": None,
@@ -116,7 +116,7 @@ PROJECTS: List[Dict[str, Any]] = [
         "labRoute": "/labs/extract",
         "tagline": "Hybrid deterministic + LLM issue triage cutting inference calls while raising accuracy.",
         "impact": [
-            "95% top-1 accuracy on held-out issues (38/40, up from 25/40 / 62.5%)",
+            "Accuracy up from 62.5% (25/40) to 95% (38/40 test issues)",
             "25–42% fewer LLM calls via confident deterministic fast-path routing",
         ],
         "stack": ["Python", "FastAPI", "LLM Evaluation", "Guardrails"],
@@ -125,7 +125,7 @@ PROJECTS: List[Dict[str, Any]] = [
                 {"id": "ticket", "label": "Support Ticket", "sub": "EN / TA / Tanglish", "col": 0, "row": 0},
                 {"id": "tier1", "label": "Tier-1 Rules", "sub": "Fast Path (-42%)", "col": 1, "row": 0},
                 {"id": "tier2", "label": "Tier-2 LLM", "sub": "Ambiguous Only", "col": 2, "row": 0},
-                {"id": "queue", "label": "Ops Queue", "sub": "95% Top-1 Acc", "col": 1, "row": 1},
+                {"id": "queue", "label": "Ops Queue", "sub": "95% (38/40)", "col": 1, "row": 1},
             ],
             "edges": [
                 {"from": "ticket", "to": "tier1"},
@@ -167,7 +167,7 @@ PROJECTS: List[Dict[str, Any]] = [
     {
         "id": "churnguard",
         "title": "ChurnGuard — RAG Retention App",
-        "org": "Personal Flagship Project",
+        "org": "Personal project",
         "period": "2025 – 2026",
         "category": "RAG & Resilience",
         "liveUrl": "https://churnguard-3veb.vercel.app",
@@ -176,7 +176,7 @@ PROJECTS: List[Dict[str, Any]] = [
         "tagline": "Customer retention platform with Pinecone RAG chat and OpenAI-to-Gemini failover.",
         "impact": [
             "Chunking, embedding, ranking & Pinecone vector retrieval pipeline",
-            "Automatic OpenAI-to-Gemini circuit-breaker failover for zero-downtime chat",
+            "OpenAI-to-Gemini failover so chat keeps working when the first provider fails",
         ],
         "stack": ["Next.js", "TypeScript", "Pinecone", "OpenAI", "Gemini"],
         "architecture": {

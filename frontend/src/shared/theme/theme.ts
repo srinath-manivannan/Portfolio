@@ -9,9 +9,10 @@ export function buildAppTheme(mode: ColorMode): Theme {
     palette: {
       mode,
       primary: {
-        main: isDark ? '#10B981' : '#059669',
+        // Light mode uses the deeper green so small green text passes WCAG AA on white.
+        main: isDark ? '#10B981' : '#047857',
         light: '#34D399',
-        dark: '#047857',
+        dark: isDark ? '#047857' : '#065F46',
         contrastText: isDark ? '#04120C' : '#FFFFFF',
       },
       secondary: {
@@ -28,7 +29,7 @@ export function buildAppTheme(mode: ColorMode): Theme {
         secondary: isDark ? '#98A4B8' : '#475569',
       },
       divider: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)',
-      success: { main: isDark ? '#10B981' : '#059669' },
+      success: { main: isDark ? '#10B981' : '#047857' },
       warning: { main: '#D97706' },
       error: { main: '#DC2626' },
     },
@@ -36,36 +37,36 @@ export function buildAppTheme(mode: ColorMode): Theme {
       borderRadius: 14,
     },
     typography: {
-      fontFamily: '"Inter", system-ui, -apple-system, sans-serif',
+      fontFamily: '"Inter Variable", "Inter", system-ui, -apple-system, sans-serif',
       h1: {
-        fontFamily: '"Space Grotesk", "Inter", sans-serif',
+        fontFamily: '"Space Grotesk Variable", "Space Grotesk", "Inter Variable", sans-serif',
         fontWeight: 700,
         letterSpacing: '-0.04em',
         lineHeight: 1.05,
       },
       h2: {
-        fontFamily: '"Space Grotesk", "Inter", sans-serif',
+        fontFamily: '"Space Grotesk Variable", "Space Grotesk", "Inter Variable", sans-serif',
         fontWeight: 700,
         letterSpacing: '-0.03em',
         lineHeight: 1.12,
       },
       h3: {
-        fontFamily: '"Space Grotesk", "Inter", sans-serif',
+        fontFamily: '"Space Grotesk Variable", "Space Grotesk", "Inter Variable", sans-serif',
         fontWeight: 600,
         letterSpacing: '-0.022em',
       },
       h4: {
-        fontFamily: '"Space Grotesk", "Inter", sans-serif',
+        fontFamily: '"Space Grotesk Variable", "Space Grotesk", "Inter Variable", sans-serif',
         fontWeight: 600,
         letterSpacing: '-0.018em',
       },
       h5: {
-        fontFamily: '"Space Grotesk", "Inter", sans-serif',
+        fontFamily: '"Space Grotesk Variable", "Space Grotesk", "Inter Variable", sans-serif',
         fontWeight: 600,
         letterSpacing: '-0.012em',
       },
       h6: {
-        fontFamily: '"Space Grotesk", "Inter", sans-serif',
+        fontFamily: '"Space Grotesk Variable", "Space Grotesk", "Inter Variable", sans-serif',
         fontWeight: 600,
       },
       button: {

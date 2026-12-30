@@ -4,6 +4,7 @@ import { Box, Container, Paper, Stack, Tab, Tabs, Typography } from '@mui/materi
 import { Box as BoxIcon, Database, FileText, Mic, Search } from 'lucide-react';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { LoadingPanel } from '@/shared/components/StateFeedback';
+import { HonestyLegend } from '@/shared/honesty/HonestyLegend';
 
 const SearchLab = lazy(() => import('@/features/search/SearchLab'));
 const RagLab = lazy(() => import('@/features/rag/RagLab'));
@@ -30,15 +31,17 @@ export default function LabsPage() {
       <Stack spacing={3}>
         <Box>
           <Typography variant="caption" className="mono" color="primary.main">
-            LIVE AI SYSTEMS WORKBENCH
+            INTERACTIVE DEMOS
           </Typography>
           <Typography variant="h2" sx={{ fontSize: { xs: '1.9rem', md: '2.6rem' }, mt: 0.5 }}>
             Interactive Engineering Labs
           </Typography>
           <Typography variant="body1" color="text.secondary" maxWidth={720} mt={0.8}>
-            Test multilingual search, RAG provider failover, real-time voice barge-in, 3D warehouse planning, and structured document extraction directly in your browser.
+            Try multilingual search, RAG retrieval with failover logic, a voice turn with barge-in, 3D warehouse planning and document extraction.
           </Typography>
         </Box>
+
+        <HonestyLegend />
 
         <Paper sx={{ px: 1.5, py: 0.5 }}>
           <Tabs

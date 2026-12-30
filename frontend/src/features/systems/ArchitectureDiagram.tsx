@@ -1,5 +1,7 @@
 import { Box, Typography, useTheme } from '@mui/material';
 import type { ArchEdge, ArchNode } from '@/shared/types/portfolio.types';
+import { clipEdgeToBoxes } from '@/features/systems/archGeometry';
+import { usePrefersReducedMotion } from '@/shared/motion/usePrefersReducedMotion';
 
 interface Props {
   nodes: ArchNode[];
@@ -9,6 +11,7 @@ interface Props {
 
 export function ArchitectureDiagram({ nodes, edges, title }: Props) {
   const isDark = useTheme().palette.mode === 'dark';
+  const reducedMotion = usePrefersReducedMotion();
   const maxCol = Math.max(2, ...nodes.map((n) => n.col));
   const maxRow = Math.max(1, ...nodes.map((n) => n.row));
   const colW = 190;
@@ -68,18 +71,31 @@ export function ArchitectureDiagram({ nodes, edges, title }: Props) {
           const from = posMap.get(edge.from);
           const to = posMap.get(edge.to);
           if (!from || !to) return null;
+          const seg = clipEdgeToBoxes({ x: from.cx, y: from.cy }, { x: to.cx, y: to.cy }, boxW, boxH, 5);
           return (
-            <line
-              key={idx}
-              x1={from.cx}
-              y1={from.cy}
-              x2={to.cx}
-              y2={to.cy}
-              stroke={edgeStroke}
-              strokeWidth={2}
-              strokeDasharray="4 4"
-              markerEnd={`url(#${arrowId})`}
-            />
+            <g key={idx}>
+              <line
+                x1={seg.x1}
+                y1={seg.y1}
+                x2={seg.x2}
+                y2={seg.y2}
+                stroke={edgeStroke}
+                strokeWidth={2}
+                strokeDasharray="4 4"
+                className="arch-edge-flow"
+                markerEnd={`url(#${arrowId})`}
+              />
+              {!reducedMotion && (
+                <circle r={3.2} fill={edgeStroke} opacity={0.9}>
+                  <animateMotion
+                    dur="1.9s"
+                    begin={`${(idx * 0.37) % 1.9}s`}
+                    repeatCount="indefinite"
+                    path={`M${seg.x1},${seg.y1} L${seg.x2},${seg.y2}`}
+                  />
+                </circle>
+              )}
+            </g>
           );
         })}
         {nodes.map((node) => {

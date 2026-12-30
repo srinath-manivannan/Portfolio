@@ -10,7 +10,7 @@ PROFILE_DATA: Dict[str, Any] = {
     "headline": "Full-Stack AI Engineer",
     "tagline": "LLM Search · Real-Time Voice Agents · RAG Systems · MERN & Python",
     "location": "Chennai, India",
-    "availability": "Open to AI Engineer, AI Full-Stack, FDE & Staff-track SWE roles",
+    "availability": "Open to AI Engineer, AI Full-Stack and Forward Deployed Engineer roles",
     "email": "srinathmpro2001@gmail.com",
     "phone": "+91 81444 29317",
     "githubUrl": "https://github.com/srinath-manivannan",
@@ -26,7 +26,7 @@ PROFILE_DATA: Dict[str, Any] = {
         {"id": "budget-acc", "label": "Budget Accuracy", "value": "97.5%", "detail": "39/40 (up from 21/40)"},
         {"id": "barge-in", "label": "Voice Barge-In", "value": "<300 ms", "detail": "~500 ms first audio"},
         {"id": "voice-cost", "label": "AI Cost Cut", "value": "-55%", "detail": "Per call minute"},
-        {"id": "auto-tests", "label": "Regression Suite", "value": "1,892+", "detail": "992 search + ~900 voice"},
+        {"id": "auto-tests", "label": "Search Regression Cases", "value": "992", "detail": "Plus ~900 voice-agent tests"},
         {"id": "tms-lifecycle", "label": "TMS Workflow", "value": "15+ states", "detail": "Web + offline Android"},
     ],
     "education": {
@@ -66,7 +66,7 @@ PROFILE_DATA: Dict[str, Any] = {
 ROLE_LENSES: List[Dict[str, Any]] = [
     {
         "id": "all",
-        "label": "Principal / All",
+        "label": "All roles",
         "eyebrow": "AI SYSTEMS · FULL-STACK ARCHITECTURE · PRODUCTION DELIVERY",
         "heroTitle": "I architect production AI systems that survive real traffic.",
         "heroSub": (
@@ -107,7 +107,7 @@ ROLE_LENSES: List[Dict[str, Any]] = [
         "heroTitle": "Turning ambiguous enterprise workflows into live production systems.",
         "heroSub": (
             "Partnered directly with Haulxp Inc. (US trucking TMS), Poorvika retail ops (4 AI products), "
-            "and Vanan Services NY (CEO Recognition) — from discovery to SLA-backed deployment."
+            "and Vanan Services NY (CEO Recognition) — from discovery to delivery."
         ),
         "prioritySkills": ["AI Agents", "REST APIs", "WebSockets", "AWS", "Cloudflare Workers", "CI/CD", "Automated Testing", "Prompt Engineering"],
         "featuredProjectIds": ["uddlo-tms", "poorvika-search", "ticket-classifier", "voice-agent", "warehouse-3d", "convex-agile"],

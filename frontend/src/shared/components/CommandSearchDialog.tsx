@@ -27,6 +27,7 @@ const QUICK_ROUTES = [
   { title: 'Document Auto-Fill & Ticket Classifier', subtitle: 'Uddlo TMS + Poorvika 2-tier triage', route: '/labs/extract' },
   { title: 'Systems & GitHub Archive', subtitle: 'Architecture blueprints + 12 public repos', route: '/systems' },
   { title: 'Security & 217-Rule Posture', subtitle: 'OWASP headers, Distroless & live queue metrics', route: '/security' },
+  { title: 'Metrics and methods', subtitle: 'Every number, its baseline and its test size', route: '/metrics' },
 ];
 
 export function CommandSearchDialog() {

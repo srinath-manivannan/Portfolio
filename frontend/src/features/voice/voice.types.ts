@@ -1,3 +1,5 @@
+import type { ServedBy } from '@/shared/honesty/runMode';
+
 export interface VoiceToolCall {
   tool: string;
   args: Record<string, string | number | boolean | null>;
@@ -21,4 +23,6 @@ export interface VoiceTurnResponse {
     baselineCostPerMinUsd: number;
     optimizedCostPerMinUsd: number;
   };
+  /** Set by the client: who actually served this result. */
+  servedBy?: ServedBy;
 }

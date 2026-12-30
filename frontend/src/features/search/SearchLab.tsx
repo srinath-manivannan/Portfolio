@@ -18,6 +18,7 @@ import { ArrowRight, Search, Sparkles } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { executeSearch, setSearchQuery, setSearchScope } from '@/features/search/searchSlice';
 import { EmptyPanel, ErrorPanel, LoadingPanel } from '@/shared/components/StateFeedback';
+import { RunModeChip } from '@/shared/honesty/RunModeChip';
 
 const PRESETS: Array<{ label: string; query: string; scope: 'catalog' | 'portfolio' | 'all' }> = [
   { label: 'Tanglish · 20k 5G', query: '20k kulla best 5g phone', scope: 'catalog' },
@@ -53,9 +54,9 @@ export default function SearchLab() {
             spacing={1.5}
           >
             <Box>
-              <Typography variant="h5">Multilingual Hybrid AI Search Engine</Typography>
+              <Typography variant="h5" component="h2">Multilingual Product Search</Typography>
               <Typography variant="body2" color="text.secondary">
-                English, Tamil (தமிழ்) &amp; Tanglish normalization → GLiNER-style entity/budget extraction → BM25 + Vector cosine ranking.
+                English, Tamil (தமிழ்) &amp; Tanglish normalization → rule-based entity and budget extraction → BM25 + vector cosine ranking over a small sample catalogue. The production system uses GLiNER, an LLM and Typesense.
               </Typography>
             </Box>
             <ToggleButtonGroup
@@ -136,6 +137,9 @@ export default function SearchLab() {
                   </Typography>
                   <Chip size="small" color="primary" label={`${response.totalMs} ms`} className="mono" />
                 </Stack>
+                <Box>
+                  <RunModeChip servedBy={response.servedBy} />
+                </Box>
 
                 <Box>
                   <Typography variant="caption" color="text.secondary" className="mono">

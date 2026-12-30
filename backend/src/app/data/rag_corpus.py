@@ -33,8 +33,8 @@ RAG_CHUNKS: List[Dict[str, Any]] = [
         "source": "Poorvika Ticket Classifier",
         "section": "Two-Tier Cost Optimization",
         "text": (
-            "The AI ticket classifier reaches 95% top-1 accuracy on held-out issues (38/40, up "
-            "from 25/40 / 62.5%) while reducing LLM calls by 25–42% through a deterministic "
+            "The AI ticket classifier raised accuracy from 62.5% (25/40) to 95% (38/40 test issues) "
+            "while reducing LLM calls by 25–42% through a deterministic "
             "high-confidence Tier-1 router that escalates only ambiguous tickets to the LLM."
         ),
     },

@@ -1,6 +1,7 @@
 import { API_ENDPOINTS } from '@/shared/api/endpoints';
-import { ensureBackendChecked, isStaticDemoMode, queuedPost } from '@/shared/api/httpClient';
+import { queuedPost } from '@/shared/api/httpClient';
 import { fallbackRag } from '@/shared/api/fallbackEngine';
+import { servedCall } from '@/shared/api/servedCall';
 import type { RagResponse } from '@/features/rag/rag.types';
 
 export interface RagRequestPayload {
@@ -11,20 +12,15 @@ export interface RagRequestPayload {
 
 export async function askRagKnowledge(payload: RagRequestPayload): Promise<RagResponse> {
   const topK = payload.topK ?? 3;
-  if (isStaticDemoMode() || !(await ensureBackendChecked())) {
-    return fallbackRag(payload.question, payload.simulateOpenAiOutage, topK);
-  }
-  try {
-    const res = await queuedPost<RagRequestPayload, RagResponse>(API_ENDPOINTS.rag.ask, {
-      question: payload.question,
-      topK,
-      simulateOpenAiOutage: payload.simulateOpenAiOutage,
-    });
-    if (!Array.isArray(res.data?.chunks)) {
-      return fallbackRag(payload.question, payload.simulateOpenAiOutage, topK);
-    }
-    return res.data;
-  } catch {
-    return fallbackRag(payload.question, payload.simulateOpenAiOutage, topK);
-  }
+  return servedCall<RagResponse>(
+    async () => {
+      const res = await queuedPost<RagRequestPayload, RagResponse>(API_ENDPOINTS.rag.ask, {
+        question: payload.question,
+        topK,
+        simulateOpenAiOutage: payload.simulateOpenAiOutage,
+      });
+      return Array.isArray(res.data?.chunks) ? res.data : null;
+    },
+    () => fallbackRag(payload.question, payload.simulateOpenAiOutage, topK),
+  );
 }

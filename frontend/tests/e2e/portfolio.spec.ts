@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { startHeroStage } from './helpers';
 
 const SHOT_DIR =
   process.env.E2E_SHOT_DIR || path.join(os.tmpdir(), 'srinath-portfolio-e2e-shots');
@@ -29,15 +30,26 @@ test('Full-stack portfolio E2E, 3D Avatar, 5 AI Labs & Owner Guard', async ({ pa
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(SHOT_DIR, '01-hero-desktop.png'), fullPage: false });
 
-  // Switch 3D Avatar poses
+  // Hero character: still picture first, then the 3D stage and its poses
+  await expect(page.getByAltText(/shown as a 3D character/i)).toBeVisible();
+  await expect(page.getByRole('link', { name: /Download resume/i })).toHaveAttribute(
+    'href',
+    '/Srinath-Manivannan-Resume.pdf',
+  );
+  await startHeroStage(page);
   await page.getByRole('button', { name: 'Coding' }).click();
-  await expect(page.getByAltText(/Coding pose/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Coding' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Architect' }).click();
-  await expect(page.getByAltText(/Architect pose/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Architect' })).toHaveAttribute('aria-pressed', 'true');
 
-  // Role Lens Switcher
+  // Role view: switching writes ?role= to the address, and a link with ?role= opens that view
   await page.getByText('Forward Deployed (FDE)').first().click();
   await expect(page.getByText(/ambiguous enterprise workflows/i)).toBeVisible();
+  await expect(page).toHaveURL(/[?&]role=fde/);
+  await page.goto('/?role=mern', { waitUntil: 'networkidle' });
+  await expect(page.getByText(/Clean layered backends/i)).toBeVisible();
+  await page.getByText('All roles').first().click();
+  await expect(page).not.toHaveURL(/role=/);
 
   const desktopOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 2,
@@ -54,6 +66,9 @@ test('Full-stack portfolio E2E, 3D Avatar, 5 AI Labs & Owner Guard', async ({ pa
   await page.getByLabel('Simulate OpenAI Outage').check();
   await page.getByRole('button', { name: 'Ask RAG' }).click();
   await expect(page.getByText(/gemini-failover/i).first()).toBeVisible({ timeout: 8000 });
+  // Honest label: the server's rule engine answered, no AI model
+  await expect(page.getByText('Live API · no AI model').first()).toBeVisible();
+  await expect(page.getByText(/NO AI MODEL/).first()).toBeVisible();
 
   // Voice Lab
   await page.goto('/labs/voice', { waitUntil: 'networkidle' });
@@ -75,6 +90,12 @@ test('Full-stack portfolio E2E, 3D Avatar, 5 AI Labs & Owner Guard', async ({ pa
   // Systems & 12 Curated GitHub Repos
   await page.goto('/systems', { waitUntil: 'networkidle' });
   await expect(page.getByText(/Curated Engineering Repositories \(12\)/i)).toBeVisible({ timeout: 8000 });
+
+  // Metrics and methods: every figure with its test size
+  await page.goto('/metrics', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { name: /Every number on this site/i })).toBeVisible();
+  await expect(page).toHaveTitle(/Metrics and methods/);
+  await expect(page.getByText('95% (38 of 40)')).toBeVisible();
 
   // Security Posture Room
   await page.goto('/security', { waitUntil: 'networkidle' });

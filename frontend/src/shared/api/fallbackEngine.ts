@@ -172,7 +172,7 @@ export function fallbackRag(question: string, simulateOutage: boolean, topK = 3)
     vectorScore: Number(entry.vec.toFixed(3)),
   }));
 
-  const parts = [`Based on Srinath’s verified engineering record: ${chunks[0].snippet} [1]`];
+  const parts = [`From Srinath’s project notes: ${chunks[0].snippet} [1]`];
   if (chunks[1]) parts.push(`Additionally (${chunks[1].source}): ${chunks[1].snippet} [2]`);
   if (chunks[2] && chunks[2].score >= 0.3) parts.push(`Related (${chunks[2].section}): ${chunks[2].snippet} [3]`);
 
@@ -185,7 +185,7 @@ export function fallbackRag(question: string, simulateOutage: boolean, topK = 3)
     failoverReason: simulateOutage
       ? 'Simulated OpenAI HTTP 503 -> circuit breaker tripped to Gemini'
       : null,
-    circuitBreakerState: simulateOutage ? 'OPEN (routed to Gemini)' : 'CLOSED (OpenAI healthy)',
+    circuitBreakerState: simulateOutage ? 'OPEN · failover route' : 'CLOSED · primary route',
     vectorStore: 'embedded-hybrid-bm25-cosine',
     latencyMs: simulateOutage ? 24.4 : 11.2,
     chunks,
@@ -364,6 +364,6 @@ export function fallbackClassifyTicket(text: string): TicketClassifyResponse {
     matchedSignals: isPay ? ['upi', 'payment'] : isDel ? ['dispatch', 'tracking'] : isWar ? ['warranty', 'battery'] : [],
     rationale: llmCalled ? 'Ambiguous signal escalated to Tier-2 LLM classifier.' : 'High-confidence rule match — LLM call bypassed.',
     estimatedLatencyMs: llmCalled ? 212 : 4.2,
-    benchmarkNote: 'Poorvika benchmark: 95% top-1 accuracy (38/40) with 25–42% fewer LLM calls.',
+    benchmarkNote: 'Figure from my work at Poorvika: 95% accuracy (38/40 test issues), 25–42% fewer LLM calls. Not measured by this demo.',
   };
 }

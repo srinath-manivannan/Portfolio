@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { startHeroStage } from './helpers';
 
 const SHOT_DIR =
   process.env.E2E_STATIC_SHOT_DIR || path.join(os.tmpdir(), 'srinath-portfolio-light-audit');
@@ -64,20 +65,21 @@ test('Static Vercel simulation: Light-first premium UI, all 12 routes, zero cras
   await assertHealthyPage();
   await page.screenshot({ path: path.join(SHOT_DIR, '01-hero-wave-light.png'), fullPage: false });
 
+  await startHeroStage(page);
   await page.getByRole('button', { name: 'Coding' }).click();
   await page.waitForTimeout(900);
-  await expect(page.getByAltText(/Coding pose/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Coding' })).toHaveAttribute('aria-pressed', 'true');
   await page.screenshot({ path: path.join(SHOT_DIR, '02-hero-coding-light.png'), fullPage: false });
 
-  await page.getByRole('button', { name: 'Walk' }).click();
+  await page.getByRole('button', { name: 'At ease' }).click();
   await page.waitForTimeout(900);
-  await expect(page.getByAltText(/Walk pose/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'At ease' })).toHaveAttribute('aria-pressed', 'true');
   await page.screenshot({ path: path.join(SHOT_DIR, '02b-hero-walk-light.png'), fullPage: false });
 
   await page.getByRole('button', { name: 'Architect' }).click();
-  await page.getByRole('button', { name: /Spin 3D avatar/i }).click();
+  await page.getByRole('button', { name: '360° Spin' }).click();
   await page.waitForTimeout(700);
-  await expect(page.getByAltText(/Architect pose/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Architect' })).toHaveAttribute('aria-pressed', 'true');
 
   // Dark Mode toggle check
   await page.getByRole('button', { name: /Switch to dark mode/i }).click();
@@ -99,6 +101,8 @@ test('Static Vercel simulation: Light-first premium UI, all 12 routes, zero cras
   await page.getByLabel('Simulate OpenAI Outage').check();
   await page.getByRole('button', { name: 'Ask RAG' }).click();
   await expect(page.getByText(/gemini-failover/i).first()).toBeVisible({ timeout: 8000 });
+  // Honest label: with no server, the engine runs in the visitor's browser
+  await expect(page.getByText('Runs in your browser').first()).toBeVisible();
 
   // 4. /labs/voice
   await page.goto('/labs/voice', { waitUntil: 'networkidle' });

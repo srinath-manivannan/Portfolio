@@ -80,7 +80,7 @@ class RagService:
             if not chunks:
                 answer = "I could not find grounded facts matching that question in the verified corpus."
             else:
-                parts = [f"Based on Srinath's verified engineering record: {chunks[0]['snippet']} [1]"]
+                parts = [f"From Srinath's project notes: {chunks[0]['snippet']} [1]"]
                 if len(chunks) > 1:
                     parts.append(f"Additionally, {chunks[1]['source'].lower()} confirms: {chunks[1]['snippet']} [2]")
                 if len(chunks) > 2 and chunks[2]["score"] > 0.22:
@@ -95,7 +95,7 @@ class RagService:
             "generationMode": generation_mode,
             "failoverTriggered": failover_triggered,
             "failoverReason": failover_reason,
-            "circuitBreakerState": "OPEN (routed to Gemini)" if failover_triggered else "CLOSED (OpenAI healthy)",
+            "circuitBreakerState": "OPEN · failover route" if failover_triggered else "CLOSED · primary route",
             "vectorStore": "pinecone-live" if self.llm.settings.has_pinecone else "embedded-hybrid-bm25-cosine",
             "latencyMs": latency_ms,
             "chunks": chunks,

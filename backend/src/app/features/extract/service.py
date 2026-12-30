@@ -174,5 +174,5 @@ class ExtractService:
             "matchedSignals": hits,
             "rationale": reason,
             "estimatedLatencyMs": latency_ms,
-            "benchmarkNote": "Poorvika production benchmark: 95% top-1 accuracy (38/40, up from 25/40) with 25–42% fewer LLM calls.",
+            "benchmarkNote": "Figure from my work at Poorvika: 95% accuracy (38/40 test issues), 25–42% fewer LLM calls. Not measured by this demo.",
         }

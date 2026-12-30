@@ -18,6 +18,7 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { recordBargeIn, submitVoiceTurn } from '@/features/voice/voiceSlice';
 import { AudioWaveform } from '@/features/voice/AudioWaveform';
 import { LoadingPanel } from '@/shared/components/StateFeedback';
+import { RunModeChip } from '@/shared/honesty/RunModeChip';
 
 interface BrowserSpeechResultEvent {
   results: ArrayLike<{ 0: { transcript: string } }>;
@@ -149,9 +150,9 @@ export default function VoiceLab() {
             spacing={2}
           >
             <Box>
-              <Typography variant="h5">Real-Time Voice-to-Voice &amp; Dictate Studio</Typography>
+              <Typography variant="h5" component="h2">Voice Agent Turn &amp; Barge-In</Typography>
               <Typography variant="body2" color="text.secondary">
-                Multilingual Dictate STT (en-IN / ta-IN) + TTS + instant Barge-In interrupt + live tool-calling trace (WebSocket-ready for Gemini Live API).
+                Uses your browser&apos;s own speech recognition and speech voice (en-IN / ta-IN). The tool-call trace is real for this demo&apos;s search engine. The production agent streams audio through the Gemini Live API over WebSockets; this demo does not.
               </Typography>
             </Box>
             <ToggleButtonGroup
@@ -186,7 +187,7 @@ export default function VoiceLab() {
                 <Chip
                   size="small"
                   color="success"
-                  label={`Last barge-in cutoff: ${lastBargeInMs} ms (<300 ms SLA)`}
+                  label={`Last barge-in cutoff: ${lastBargeInMs} ms (browser speech, this demo)`}
                   className="mono"
                 />
               )}
@@ -332,9 +333,10 @@ export default function VoiceLab() {
 
                 <Box sx={{ pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
                   <Typography variant="caption" className="mono" color="text.secondary">
-                    VOICE TELEMETRY (PRODUCTION TARGETS)
+                    FIGURES FROM THE PRODUCTION AGENT · NOT MEASURED HERE
                   </Typography>
                   <Stack direction="row" spacing={1} mt={1} flexWrap="wrap" useFlexGap>
+                    <RunModeChip servedBy={latest.servedBy} />
                     <Chip size="small" label={`TTFA ~${latest.telemetry.targetTtfaMs} ms`} className="mono" />
                     <Chip size="small" label={`Barge-in <${latest.telemetry.bargeInTargetMs} ms`} className="mono" />
                     <Chip

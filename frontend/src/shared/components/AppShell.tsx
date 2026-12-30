@@ -16,6 +16,8 @@ import { Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { setCommandOpen, toggleColorMode } from '@/shared/state/uiSlice';
 import { CommandSearchDialog } from '@/shared/components/CommandSearchDialog';
+import { titleForPath } from '@/shared/seo/routeTitles';
+import { useRoleLensUrlSync } from '@/shared/state/useRoleLensUrlSync';
 import styles from '@/shared/components/AppShell.module.css';
 
 const NAV_ITEMS = [
@@ -23,6 +25,7 @@ const NAV_ITEMS = [
   { label: 'AI Labs', to: '/labs/search' },
   { label: 'Systems', to: '/systems' },
   { label: 'Experience', to: '/experience' },
+  { label: 'Metrics', to: '/metrics' },
   { label: 'Security', to: '/security' },
   { label: 'Contact', to: '/contact' },
 ];
@@ -36,6 +39,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const colorMode = useAppSelector((s) => s.ui.colorMode);
   const backendMode = useAppSelector((s) => s.portfolio.backendMode);
   const profile = useAppSelector((s) => s.portfolio.profile);
+
+  useRoleLensUrlSync();
+
+  useEffect(() => {
+    document.title = titleForPath(location.pathname);
+  }, [location.pathname]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -122,7 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   color="text.secondary"
                   sx={{ fontFamily: 'var(--font-mono)', fontSize: '0.68rem' }}
                 >
-                  AI SYSTEMS ENGINEER
+                  FULL-STACK AI ENGINEER
                 </Typography>
               </Box>
             </Stack>
@@ -141,9 +150,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     key={item.to}
                     component={RouterLink}
                     to={item.to}
+                    aria-current={active ? 'page' : undefined}
                     className={styles.navLink}
                     sx={{
-                      color: active ? 'primary.main' : 'text.secondary',
+                      color: active ? (isDark ? 'primary.main' : 'primary.dark') : 'text.secondary',
                       bgcolor: active ? 'rgba(16, 185, 129, 0.1)' : 'transparent',
                       '&:hover': {
                         color: 'text.primary',
@@ -165,7 +175,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 size="small"
                 onClick={() => dispatch(setCommandOpen(true))}
                 startIcon={<Search size={14} />}
-                aria-label="Open multilingual command search"
+                aria-keyshortcuts="Control+K Meta+K"
                 sx={{
                   borderColor: 'divider',
                   color: 'text.secondary',
@@ -178,6 +188,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   },
                 }}
               >
+                <span className="sr-only">Open the command search.</span>
                 <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' }, fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
                   Search AI...
                 </Box>
@@ -299,7 +310,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             spacing={2}
           >
             <Box>
-              <Typography variant="subtitle2" fontWeight={700}>
+              <Typography variant="subtitle2" component="p" fontWeight={700}>
                 {profile.name} · {profile.location}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -339,6 +350,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                 sx={{ textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
               >
                 Uddlo TMS
+              </Typography>
+              <Typography
+                component="a"
+                href="/Srinath-Manivannan-Resume.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="caption"
+                color="text.secondary"
+                sx={{ textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
+              >
+                Resume (PDF)
               </Typography>
               <Typography
                 component={RouterLink}

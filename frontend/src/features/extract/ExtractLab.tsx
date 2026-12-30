@@ -13,6 +13,7 @@ import {
 } from '@mui/material';
 import { FileText, Sparkles, Tag, Truck } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { RunModeChip } from '@/shared/honesty/RunModeChip';
 import {
   loadExtractSamples,
   runDocumentExtraction,
@@ -126,6 +127,7 @@ export default function ExtractLab() {
                     className="mono"
                   />
                   <Chip size="small" variant="outlined" label={`${docResult.latencyMs} ms`} className="mono" />
+                  <RunModeChip servedBy={docResult.servedBy} />
                 </Stack>
 
                 <Grid2 container spacing={1}>
@@ -188,7 +190,7 @@ export default function ExtractLab() {
                 <Box>
                   <Typography variant="h6">Two-Tier AI Ticket Classifier</Typography>
                   <Typography variant="caption" color="text.secondary">
-                    95% top-1 accuracy (38/40) · 25–42% fewer LLM calls via Tier-1 fast path
+                    At work: 95% accuracy (38/40 test issues), 25–42% fewer LLM calls. This demo routes by rules only.
                   </Typography>
                 </Box>
               </Stack>
@@ -242,7 +244,12 @@ export default function ExtractLab() {
               <Stack spacing={2}>
                 <Alert severity={ticketResult.llmCallSaved ? 'success' : 'info'}>
                   <strong>{ticketResult.tier}</strong> — {ticketResult.rationale}
+                  {ticketResult.llmCalled &&
+                    ' In production this ticket goes to the LLM. This demo does not call one.'}
                 </Alert>
+                <Box>
+                  <RunModeChip servedBy={ticketResult.servedBy} />
+                </Box>
 
                 <Grid2 container spacing={1.5}>
                   <Grid2 size={6}>
@@ -278,7 +285,7 @@ export default function ExtractLab() {
                   <Grid2 size={6}>
                     <Paper variant="outlined" sx={{ p: 1.5 }}>
                       <Typography variant="caption" color="text.secondary" className="mono">
-                        EST. LATENCY / LANG
+                        ILLUSTRATIVE LATENCY / LANG
                       </Typography>
                       <Typography variant="subtitle2" fontWeight={700} className="mono">
                         {ticketResult.estimatedLatencyMs} ms · {ticketResult.language}
@@ -290,7 +297,7 @@ export default function ExtractLab() {
                 <Box>
                   <Stack direction="row" justifyContent="space-between" mb={0.5}>
                     <Typography variant="caption" className="mono" color="text.secondary">
-                      TOP-1 CONFIDENCE
+                      ILLUSTRATIVE CONFIDENCE
                     </Typography>
                     <Typography variant="caption" className="mono" color="primary.main">
                       {Math.round(ticketResult.confidence * 100)}%

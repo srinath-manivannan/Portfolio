@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import type { AvatarPoseId } from '@/features/portfolio/AvatarStageProps';
-import {
-  ARRIVAL_GREETING,
-  ARRIVAL_SPEECH,
-  pickPreferredVoice,
-  POSES,
-} from '@/features/portfolio/avatarConfig';
+import { ARRIVAL_GREETING, pickPreferredVoice, POSES } from '@/features/portfolio/avatarConfig';
 
 function clearTimer(ref: MutableRefObject<number | null>) {
   if (ref.current !== null) {
@@ -15,27 +10,57 @@ function clearTimer(ref: MutableRefObject<number | null>) {
   }
 }
 
-export function useAvatarGreeting(onFallbackNavigate: () => void) {
+interface CycleStep {
+  pose: AvatarPoseId;
+  ms: number;
+}
+
+/** Pose loop for the 2D pictures. */
+const PICTURE_CYCLE: CycleStep[] = [
+  { pose: 'wave', ms: 7600 },
+  { pose: 'laptop', ms: 7600 },
+  { pose: 'architect', ms: 7600 },
+  { pose: 'walk', ms: 7600 },
+];
+
+/** Pose loop for the rigged character: short gestures with standing breaks ('walk' = at ease). */
+const RIGGED_CYCLE: CycleStep[] = [
+  { pose: 'wave', ms: 3600 },
+  { pose: 'walk', ms: 5200 },
+  { pose: 'architect', ms: 6400 },
+  { pose: 'walk', ms: 4200 },
+  { pose: 'laptop', ms: 6400 },
+  { pose: 'walk', ms: 5200 },
+];
+
+interface GreetingOptions {
+  /** True when the rigged 3D character is in use. */
+  rigged: boolean;
+  /** Start the arrival only once the character is actually on screen. */
+  ready: boolean;
+  onFallbackNavigate: () => void;
+}
+
+/**
+ * Drives the hero character: arrival, greeting, the pose loop and the optional
+ * spoken greeting. Voice plays only when the visitor presses the button.
+ */
+export function useAvatarGreeting({ rigged, ready, onFallbackNavigate }: GreetingOptions) {
   const [activePose, setActivePose] = useState<AvatarPoseId>('walk');
   const [arriving, setArriving] = useState(true);
   const [greetBoost, setGreetBoost] = useState(false);
   const [autoCycle, setAutoCycle] = useState(true);
   const [speaking, setSpeaking] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [voiceArmed, setVoiceArmed] = useState(false);
-  const [typedText, setTypedText] = useState('Walking in…');
+  const [typedText, setTypedText] = useState('Arriving…');
   const [isTyping, setIsTyping] = useState(false);
 
   const arrivalTimerRef = useRef<number | null>(null);
   const boostTimerRef = useRef<number | null>(null);
   const typeTimerRef = useRef<number | null>(null);
-  const watchdogRef = useRef<number | null>(null);
+  const cycleTimerRef = useRef<number | null>(null);
   const mutedRef = useRef(false);
   const manualOverrideRef = useRef(false);
-
-  useEffect(() => {
-    mutedRef.current = muted;
-  }, [muted]);
 
   const startTypewriter = useCallback((fullText: string) => {
     clearTimer(typeTimerRef);
@@ -52,10 +77,16 @@ export function useAvatarGreeting(onFallbackNavigate: () => void) {
     }, 32);
   }, []);
 
-  const speakText = useCallback((text: string, isAuto: boolean) => {
+  const stopSpeech = useCallback(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeaking(false);
+  }, []);
+
+  const speakText = useCallback((text: string) => {
     if (mutedRef.current) return;
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    clearTimer(watchdogRef);
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
@@ -63,48 +94,18 @@ export function useAvatarGreeting(onFallbackNavigate: () => void) {
       if (voice) utter.voice = voice;
       utter.lang = voice?.lang || 'en-IN';
       utter.rate = 1.02;
-      let started = false;
-
-      utter.onstart = () => {
-        started = true;
-        clearTimer(watchdogRef);
-        setSpeaking(true);
-        setVoiceArmed(false);
-      };
-      utter.onend = () => {
-        clearTimer(watchdogRef);
-        setSpeaking(false);
-      };
-      utter.onerror = () => {
-        clearTimer(watchdogRef);
-        setSpeaking(false);
-        if (isAuto && !mutedRef.current) {
-          setVoiceArmed(true);
-        }
-      };
-
+      utter.onstart = () => setSpeaking(true);
+      utter.onend = () => setSpeaking(false);
+      utter.onerror = () => setSpeaking(false);
       window.speechSynthesis.speak(utter);
-
-      if (isAuto) {
-        watchdogRef.current = window.setTimeout(() => {
-          if (!started && !mutedRef.current) {
-            try {
-              window.speechSynthesis.cancel();
-            } catch {
-              // Silent autoplay fallback
-            }
-            setVoiceArmed(true);
-          }
-        }, 450);
-      }
     } catch {
-      if (isAuto && !mutedRef.current) {
-        setVoiceArmed(true);
-      }
+      setSpeaking(false);
     }
   }, []);
 
+  // Arrival, then the greeting wave. Waits until the character is visible.
   useEffect(() => {
+    if (!ready || manualOverrideRef.current) return undefined;
     let active = true;
     arrivalTimerRef.current = window.setTimeout(() => {
       if (!active || manualOverrideRef.current) return;
@@ -112,61 +113,50 @@ export function useAvatarGreeting(onFallbackNavigate: () => void) {
       setActivePose('wave');
       setGreetBoost(true);
       startTypewriter(ARRIVAL_GREETING);
-      speakText(ARRIVAL_SPEECH, true);
-
       boostTimerRef.current = window.setTimeout(() => {
         if (active) setGreetBoost(false);
-      }, 4200);
+      }, 3200);
     }, 1150);
-
     return () => {
       active = false;
       clearTimer(arrivalTimerRef);
       clearTimer(boostTimerRef);
+    };
+  }, [ready, startTypewriter]);
+
+  useEffect(
+    () => () => {
       clearTimer(typeTimerRef);
-      clearTimer(watchdogRef);
+      clearTimer(cycleTimerRef);
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
-    };
-  }, [speakText, startTypewriter]);
+    },
+    [],
+  );
 
+  // Pose loop after the greeting.
   useEffect(() => {
-    if (!voiceArmed || muted) return;
-    const triggerOnGesture = (ev: Event) => {
-      setVoiceArmed(false);
-      const target = ev.target instanceof Element ? ev.target : null;
-      // If visitor clicked a button directly, let that control act without hijacking speech
-      if (target?.closest('button, a, input, textarea, select')) return;
-      if (!mutedRef.current) {
-        speakText(ARRIVAL_SPEECH, false);
-      }
-    };
-    window.addEventListener('click', triggerOnGesture, { once: true });
-    window.addEventListener('keydown', triggerOnGesture, { once: true });
-    return () => {
-      window.removeEventListener('click', triggerOnGesture);
-      window.removeEventListener('keydown', triggerOnGesture);
-    };
-  }, [voiceArmed, muted, speakText]);
-
-  useEffect(() => {
-    if (!autoCycle || arriving) return;
-    const timer = window.setInterval(() => {
-      setActivePose((prev) => {
-        const next =
-          prev === 'wave' ? 'laptop' : prev === 'laptop' ? 'architect' : prev === 'architect' ? 'walk' : 'wave';
+    if (!autoCycle || arriving) return undefined;
+    const steps = rigged ? RIGGED_CYCLE : PICTURE_CYCLE;
+    let index = 0;
+    const schedule = () => {
+      cycleTimerRef.current = window.setTimeout(() => {
+        index = (index + 1) % steps.length;
+        const next = steps[index].pose;
+        setActivePose(next);
         const cfg = POSES.find((p) => p.id === next);
         if (cfg) {
           clearTimer(typeTimerRef);
           setIsTyping(false);
           setTypedText(cfg.message);
         }
-        return next;
-      });
-    }, 7600);
-    return () => window.clearInterval(timer);
-  }, [autoCycle, arriving]);
+        schedule();
+      }, steps[index].ms);
+    };
+    schedule();
+    return () => clearTimer(cycleTimerRef);
+  }, [autoCycle, arriving, rigged]);
 
   const cancelArrival = useCallback(() => {
     manualOverrideRef.current = true;
@@ -180,7 +170,6 @@ export function useAvatarGreeting(onFallbackNavigate: () => void) {
     (pose: AvatarPoseId) => {
       cancelArrival();
       clearTimer(typeTimerRef);
-      setVoiceArmed(false);
       setActivePose(pose);
       setGreetBoost(pose === 'wave');
       const cfg = POSES.find((p) => p.id === pose);
@@ -199,36 +188,26 @@ export function useAvatarGreeting(onFallbackNavigate: () => void) {
 
   const handleVoiceGreet = useCallback(() => {
     if (speaking) {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-      setSpeaking(false);
+      stopSpeech();
       return;
     }
     setMuted(false);
     mutedRef.current = false;
-    setVoiceArmed(false);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      speakText(current.speechText, false);
+      speakText(current.speechText);
     } else {
       onFallbackNavigate();
     }
-  }, [speaking, speakText, current.speechText, onFallbackNavigate]);
+  }, [speaking, stopSpeech, speakText, current.speechText, onFallbackNavigate]);
 
   const handleToggleMute = useCallback(() => {
     setMuted((prev) => {
       const next = !prev;
       mutedRef.current = next;
-      if (next) {
-        setVoiceArmed(false);
-        setSpeaking(false);
-        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-        }
-      }
+      if (next) stopSpeech();
       return next;
     });
-  }, []);
+  }, [stopSpeech]);
 
   return {
     activePose,
@@ -237,7 +216,6 @@ export function useAvatarGreeting(onFallbackNavigate: () => void) {
     greetBoost,
     speaking,
     muted,
-    voiceArmed,
     typedText,
     isTyping,
     cancelArrival,

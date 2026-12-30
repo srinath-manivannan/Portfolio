@@ -47,6 +47,7 @@ import { QrLabelModal } from '@/features/warehouse/QrLabelModal';
 import type { WarehouseCameraPreset } from '@/features/warehouse/WarehouseCanvas3D';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { LoadingPanel } from '@/shared/components/StateFeedback';
+import { RunModeChip } from '@/shared/honesty/RunModeChip';
 
 const WarehouseCanvas3D = lazy(() => import('@/features/warehouse/WarehouseCanvas3D'));
 
@@ -367,6 +368,9 @@ export default function WarehouseLab() {
                 </Button>
                 {fitResult && (
                   <Stack spacing={1.2}>
+                    <Box>
+                      <RunModeChip servedBy={fitResult.servedBy} />
+                    </Box>
                     <Alert severity={fitResult.fitsAnywhere ? 'success' : 'warning'}>
                       {fitResult.fitsAnywhere
                         ? `Best fit: ${fitResult.recommendedRackId} (${fitResult.requiredVolumeL} L / ${fitResult.requiredWeightKg} kg total). Highlighted in green!`

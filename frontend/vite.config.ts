@@ -48,7 +48,9 @@ export default defineConfig({
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
           'vendor-mui': ['@mui/material', '@emotion/react', '@emotion/styled'],
           'vendor-redux': ['@reduxjs/toolkit', 'react-redux'],
-          'vendor-three': ['three', '@react-three/fiber', '@react-three/drei'],
+          // three.js is NOT listed here on purpose: a manual chunk would pull helpers it shares
+          // with the app shell into it and make every page download the 3D library up front.
+          // Left alone, it is split into chunks that load only when a 3D scene is opened.
         },
       },
     },

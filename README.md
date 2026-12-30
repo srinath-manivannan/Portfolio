@@ -1,8 +1,25 @@
-# Srinath Manivannan — Full-Stack AI Engineer Portfolio (v2)
+# Srinath Manivannan — Full-Stack AI Engineer Portfolio (v3)
 
 Tier-1 MNC editorial portfolio and interactive AI engineering workbench rebuilt from the ground up with **React + Vite + Strict TypeScript + MUI v6 + Redux Toolkit** and a self-contained **Python FastAPI** backend (zero Supabase dependency).
 
-Every headline claim on Srinath's resume is backed by a live, testable interactive lab running locally or in production.
+The site has two kinds of proof, kept apart on purpose:
+
+- **Figures from real work**, listed once on `/metrics` with their baseline and test size (and a 95% confidence range where the test set is small).
+- **Interactive demos**: small rebuilds with sample data. Every result is labelled with what produced it: `Live AI` (a real model answered), `Live API · no AI model` (the FastAPI rule and search engine) or `Runs in your browser` (the same engine, client side).
+
+## What v3 added
+
+| Area | Change |
+|---|---|
+| Hero character | Rigged 3D avatar (`frontend/public/avatars/srinath-avatar.glb`, 1.4 MB) with its idle animation, code-driven gestures (wave, present, type), head that follows the pointer, real shadow. A still picture paints first; 3D starts when the page is idle and pauses off screen. Engine in `frontend/src/three/`, asset pipeline in `tools/avatar/`. |
+| Device tiers | `full` / `lite` / `static` chosen from cores, memory, pointer type, reduced-motion and save-data. `static` shows the picture and a "View in 3D" button. |
+| Honest demos | Run-mode label on every lab result, legend on the labs page, simulated routes named as simulated. |
+| Metrics page | `/metrics`: every number, baseline, test size, Wilson 95% range for small test sets. |
+| Recruiter path | `?role=fde` (also `ai`, `fullstack`, `mern`, `frontend`) opens the site in that role view; copy-link chip; resume download; per-page titles; Open Graph, JSON-LD, `robots.txt`, `sitemap.xml`. |
+| Motion | Scroll reveal, counting figures, data moving along the system diagrams. All switched off under `prefers-reduced-motion`. |
+| Speed | Fonts self-hosted (no third-party requests); the 3D library no longer loads on every page; no voice plays unless the visitor presses the button. |
+
+The canonical address in `frontend/index.html`, `robots.txt` and `sitemap.xml` is `https://srinath-portfolio-jet.vercel.app/`. Change it in those three files if the domain changes.
 
 ## Architecture
 
@@ -28,11 +45,11 @@ Portfolio/
 └── Dockerfile.frontend# Distroless Node.js 22 (zero Alpine)
 ```
 
-## Live AI Labs
+## Interactive demos
 
 1. **Multilingual AI Search (`⌘K` & `/labs/search`)** — English, Tamil (`தமிழ்`), and Tanglish hybrid vector + BM25 search with budget/entity extraction and pipeline timing breakdown.
 2. **RAG Knowledge Engine (`/labs/rag`)** — Career & architecture Q&A with Retrieval X-Ray chunk similarity scores, citations, and an interactive OpenAI-to-Gemini failover circuit-breaker toggle.
-3. **Voice-to-Voice & Dictate Studio (`/labs/voice`)** — Web Speech STT (`en-IN` / `ta-IN`), SpeechSynthesis TTS, 60fps reactive canvas waveform, barge-in interruption, and live tool-calling trace.
+3. **Voice-to-Voice & Dictate Studio (`/labs/voice`)** — Web Speech STT (`en-IN` / `ta-IN`), SpeechSynthesis TTS, 60fps reactive canvas waveform, barge-in interruption, and a tool-calling trace.
 4. **3D Warehouse Layout Planner (`/labs/warehouse`)** — Split 2D blueprint + interactive Three.js 3D viewport, volumetric SKU fit-check, capacity heatmap, and printable QR bin labels.
 5. **AI Document Auto-Fill & Ticket Classifier (`/labs/extract`)** — US freight Rate Confirmation / BOL extraction into a 15-status TMS load + 2-tier support ticket classifier demonstrating LLM call savings.
 6. **Security & 217-Rule Posture (`/security`)** — Live `/healthz`, OWASP header checks, single-request Axios queue telemetry, and Distroless container verification.

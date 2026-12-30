@@ -1,3 +1,5 @@
+import type { ServedBy } from '@/shared/honesty/runMode';
+
 export interface WarehouseRack {
   id: string;
   zone: string;
@@ -56,4 +58,6 @@ export interface FitCheckResponse {
   fitsAnywhere: boolean;
   qrPayload: string | null;
   evaluations: FitCheckEvaluation[];
+  /** Set by the client: who actually served this result. */
+  servedBy?: ServedBy;
 }

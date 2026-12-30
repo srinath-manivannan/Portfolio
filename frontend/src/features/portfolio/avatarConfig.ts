@@ -10,8 +10,20 @@ export interface PoseConfig {
   speechText: string;
 }
 
+/**
+ * The rigged 3D character (exported from Avaturn) and the still pictures shown
+ * before it loads. Set `glbUrl` to null to use the 2D pictures only.
+ */
+export const AVATAR_ASSET: { glbUrl: string | null; poster: string; thumb: string; hairTint: string | null } = {
+  glbUrl: '/avatars/srinath-avatar.glb',
+  // The export came with brown hair; this multiplies it down to black. Null keeps the exported colour.
+  hairTint: '#55819c',
+  poster: '/avatars/srinath-3d-poster.webp',
+  thumb: '/avatars/srinath-3d-thumb.webp',
+};
+
 export const ARRIVAL_GREETING =
-  "Hi! Vanakkam, I'm Srinath — welcome! Drag me in 3D or explore my live AI labs.";
+  "Hi! Vanakkam, I'm Srinath — welcome! Drag to turn me around, or try the live demos.";
 
 export const ARRIVAL_SPEECH =
   'Hi! Vanakkam, I am Srinath Manivannan. Welcome to my interactive AI portfolio!';
@@ -41,7 +53,7 @@ export const POSES: PoseConfig[] = [
     thumb: '/avatars/srinath-architect.webp',
     fullBody: '/avatars/srinath-full-architect.webp',
     badge: 'Systems Mode',
-    message: 'Architecting Uddlo TMS, Pinecone RAG failover & 217-rule zero-trust backends.',
+    message: 'Designing Uddlo TMS, RAG failover and hardened FastAPI backends.',
     speechText: 'In architect mode: designing Uddlo trucking TMS, RAG failover pipelines, and hardened FastAPI services.',
   },
   {
@@ -49,8 +61,8 @@ export const POSES: PoseConfig[] = [
     label: 'Walk',
     thumb: '/avatars/srinath-wave.webp',
     fullBody: '/avatars/srinath-full-walk.webp',
-    badge: 'In Motion',
-    message: 'Walking through end-to-end systems — from React UI to FastAPI & AWS.',
+    badge: 'At ease',
+    message: 'End-to-end systems — from React UI to FastAPI and AWS.',
     speechText: 'Always moving forward — building full-stack MERN, Python, and production AI systems.',
   },
 ];
@@ -63,15 +75,6 @@ export const ORBIT_BADGES = [
   { label: 'RAG · Failover', route: '/labs/rag', sx: { top: 365, left: -4 } },
   { label: '3D Warehouse', route: '/labs/warehouse', sx: { top: 365, right: -4 } },
 ];
-
-export function supportsWebGL(): boolean {
-  try {
-    const canvas = document.createElement('canvas');
-    return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
-  } catch {
-    return false;
-  }
-}
 
 export function pickPreferredVoice(): SpeechSynthesisVoice | null {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;

@@ -13,7 +13,7 @@ export const FALLBACK_PROFILE: ProfileBundle = {
   headline: 'Full-Stack AI Engineer',
   tagline: 'LLM Search · Real-Time Voice Agents · RAG Systems · MERN & Python',
   location: 'Chennai, India',
-  availability: 'Open to AI Engineer, AI Full-Stack, FDE & Staff-track SWE roles',
+  availability: 'Open to AI Engineer, AI Full-Stack and Forward Deployed Engineer roles',
   email: 'srinathmpro2001@gmail.com',
   phone: '+91 81444 29317',
   githubUrl: 'https://github.com/srinath-manivannan',
@@ -26,7 +26,7 @@ export const FALLBACK_PROFILE: ProfileBundle = {
     { id: 'budget-acc', label: 'Budget Accuracy', value: '97.5%', detail: '39/40 (up from 21/40)' },
     { id: 'barge-in', label: 'Voice Barge-In', value: '<300 ms', detail: '~500 ms first audio' },
     { id: 'voice-cost', label: 'AI Cost Cut', value: '-55%', detail: 'Per call minute' },
-    { id: 'auto-tests', label: 'Regression Suite', value: '1,892+', detail: '992 search + ~900 voice' },
+    { id: 'auto-tests', label: 'Search Regression Cases', value: '992', detail: 'Plus ~900 voice-agent tests' },
     { id: 'tms-lifecycle', label: 'TMS Workflow', value: '15+ states', detail: 'Web + offline Android' },
   ],
   education: {
@@ -64,7 +64,7 @@ export const FALLBACK_PROFILE: ProfileBundle = {
   roleLenses: [
     {
       id: 'all',
-      label: 'Principal / All',
+      label: 'All roles',
       eyebrow: 'AI SYSTEMS · FULL-STACK ARCHITECTURE · PRODUCTION DELIVERY',
       heroTitle: 'I architect production AI systems that survive real traffic.',
       heroSub:
@@ -98,7 +98,7 @@ export const FALLBACK_PROFILE: ProfileBundle = {
       eyebrow: '0→1 CLIENT DELIVERY · ENTERPRISE OPS · MEASURABLE ROI',
       heroTitle: 'Turning ambiguous enterprise workflows into live production systems.',
       heroSub:
-        'Partnered directly with Haulxp Inc. (US trucking TMS), Poorvika retail ops (4 AI products), and Vanan Services NY (CEO Recognition) — from discovery to SLA-backed deployment.',
+        'Partnered directly with Haulxp Inc. (US trucking TMS), Poorvika retail ops (4 AI products), and Vanan Services NY (CEO Recognition) — from discovery to delivery.',
       prioritySkills: ['AI Agents', 'REST APIs', 'WebSockets', 'AWS', 'Cloudflare Workers', 'CI/CD', 'Automated Testing', 'Prompt Engineering'],
       featuredProjectIds: ['uddlo-tms', 'poorvika-search', 'ticket-classifier', 'voice-agent', 'warehouse-3d', 'convex-agile'],
     },
@@ -134,11 +134,11 @@ export const FALLBACK_EXPERIENCES: ExperienceItem[] = [
     location: 'Chennai, India',
     period: 'Jan 2026 – Present',
     current: true,
-    summary: 'Owns end-to-end architecture and delivery of retail AI search, voice, chat, ticket triage, and 3D warehouse tooling.',
+    summary: 'Builds AI products end to end: product search, voice agent, chat widget, ticket classifier and 3D warehouse planner.',
     bullets: [
       'Engineered AI product search for English, Tamil, and Tanglish (Cloudflare Workers, Clef LLM, GLiNER, Typesense): ~420 ms median latency, budget-query accuracy 39/40 (97.5%, up from 21/40), 992-case regression suite.',
       'Developed a real-time voice-to-voice shopping agent with tool calling (FastAPI, Gemini Live API, WebSockets): barge-in under 300 ms, ~500 ms first audio, ~55% lower AI cost per call minute, ~900 automated tests.',
-      'Built an AI ticket classifier: 95% top-1 accuracy on held-out issues (38/40, up from 25/40) with 25–42% fewer LLM calls.',
+      'Built an AI ticket classifier: accuracy up from 62.5% to 95% (38/40 test issues), 25–42% fewer LLM calls.',
       'Created an embeddable AI chat widget (tool calling, guided mode, guardrails) and a 3D warehouse layout planner (React, Three.js).',
     ],
     stack: ['Python', 'FastAPI', 'Gemini Live API', 'Cloudflare Workers', 'GLiNER', 'Typesense', 'WebSockets', 'React', 'Three.js'],
@@ -174,7 +174,7 @@ export const FALLBACK_EXPERIENCES: ExperienceItem[] = [
   {
     id: 'capgemini',
     role: 'Full Stack Developer Intern',
-    company: 'Capgemini CSR Programme (via EduBridge)',
+    company: 'Capgemini CSR Programme',
     location: 'India',
     period: 'Jul 2023 – Jan 2024',
     current: false,
@@ -200,7 +200,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     id: 'uddlo-tms',
     title: 'Uddlo — US Trucking TMS (SaaS)',
     org: 'Engineering Partner · Haulxp Inc.',
-    period: 'Production SaaS',
+    period: 'Live at uddlo.com',
     category: 'SaaS & AI',
     liveUrl: 'https://uddlo.com',
     githubUrl: null,
@@ -307,7 +307,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     labRoute: '/labs/extract',
     tagline: 'Hybrid deterministic + LLM issue triage cutting inference calls while raising accuracy.',
     impact: [
-      '95% top-1 accuracy on held-out issues (38/40, up from 25/40 / 62.5%)',
+      'Accuracy up from 62.5% (25/40) to 95% (38/40 test issues)',
       '25–42% fewer LLM calls via confident deterministic fast-path routing',
     ],
     stack: ['Python', 'FastAPI', 'LLM Evaluation', 'Guardrails'],
@@ -316,7 +316,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
         { id: 'ticket', label: 'Support Ticket', sub: 'EN / TA / Tanglish', col: 0, row: 0 },
         { id: 'tier1', label: 'Tier-1 Rules', sub: 'Fast Path (-42%)', col: 1, row: 0 },
         { id: 'tier2', label: 'Tier-2 LLM', sub: 'Ambiguous Only', col: 2, row: 0 },
-        { id: 'queue', label: 'Ops Queue', sub: '95% Top-1 Acc', col: 1, row: 1 },
+        { id: 'queue', label: 'Ops Queue', sub: '95% (38/40)', col: 1, row: 1 },
       ],
       edges: [
         { from: 'ticket', to: 'tier1' },
@@ -358,7 +358,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
   {
     id: 'churnguard',
     title: 'ChurnGuard — RAG Retention App',
-    org: 'Personal Flagship Project',
+    org: 'Personal project',
     period: '2025 – 2026',
     category: 'RAG & Resilience',
     liveUrl: 'https://churnguard-3veb.vercel.app',
@@ -367,7 +367,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     tagline: 'Customer retention platform with Pinecone RAG chat and OpenAI-to-Gemini failover.',
     impact: [
       'Chunking, embedding, ranking & Pinecone vector retrieval pipeline',
-      'Automatic OpenAI-to-Gemini circuit-breaker failover for zero-downtime chat',
+      'OpenAI-to-Gemini failover so chat keeps working when the first provider fails',
     ],
     stack: ['Next.js', 'TypeScript', 'Pinecone', 'OpenAI', 'Gemini'],
     architecture: {

@@ -1,3 +1,5 @@
+import type { ServedBy } from '@/shared/honesty/runMode';
+
 export interface SampleDocument {
   id: string;
   title: string;
@@ -37,6 +39,8 @@ export interface DocumentExtractResponse {
     statuses: string[];
   };
   latencyMs: number;
+  /** Set by the client: who actually served this result. */
+  servedBy?: ServedBy;
 }
 
 export interface TicketClassifyResponse {
@@ -53,4 +57,6 @@ export interface TicketClassifyResponse {
   rationale: string;
   estimatedLatencyMs: number;
   benchmarkNote: string;
+  /** Set by the client: who actually served this result. */
+  servedBy?: ServedBy;
 }

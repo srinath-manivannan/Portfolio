@@ -13,6 +13,7 @@ const LabsPage = lazy(() => import('@/features/labs/LabsPage'));
 const SystemsPage = lazy(() => import('@/features/systems/SystemsPage'));
 const ExperiencePage = lazy(() => import('@/features/experience/ExperiencePage'));
 const SecurityPage = lazy(() => import('@/features/security/SecurityPage'));
+const MetricsPage = lazy(() => import('@/features/metrics/MetricsPage'));
 const ContactPage = lazy(() => import('@/features/contact/ContactPage'));
 const AdminLoginPage = lazy(() => import('@/features/admin/AdminLoginPage'));
 const AdminDashboardPage = lazy(() => import('@/features/admin/AdminDashboardPage'));
@@ -41,6 +42,7 @@ export function App() {
                 <Route path="/systems" element={<SystemsPage />} />
                 <Route path="/experience" element={<ExperiencePage />} />
                 <Route path="/security" element={<SecurityPage />} />
+                <Route path="/metrics" element={<MetricsPage />} />
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/admin/login" element={<AdminLoginPage />} />
                 <Route

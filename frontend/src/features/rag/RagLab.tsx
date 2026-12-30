@@ -21,6 +21,8 @@ import {
   submitRagQuestion,
 } from '@/features/rag/ragSlice';
 import { ErrorPanel, LoadingPanel } from '@/shared/components/StateFeedback';
+import { RunModeChip } from '@/shared/honesty/RunModeChip';
+import { isLiveModelGeneration } from '@/shared/honesty/runMode';
 
 const SAMPLE_QUESTIONS = [
   'How fast is Srinath’s voice agent and how much cost did it save?',
@@ -56,9 +58,9 @@ export default function RagLab() {
             spacing={2}
           >
             <Box>
-              <Typography variant="h5">RAG Knowledge Engine &amp; Multi-LLM Failover</Typography>
+              <Typography variant="h5" component="h2">RAG Retrieval &amp; Failover Logic</Typography>
               <Typography variant="body2" color="text.secondary">
-                Grounded Q&amp;A across Srinath’s verified engineering corpus with Retrieval X-Ray citations and circuit-breaker failover.
+                Answers come from a small set of facts about my work. Retrieval, scores and citations are real. The outage switch shows the routing logic only: no AI model is called unless the result says Live AI.
               </Typography>
             </Box>
             <FormControlLabel
@@ -140,6 +142,7 @@ export default function RagLab() {
             <Paper sx={{ p: 3, height: '100%' }}>
               <Stack spacing={2}>
                 <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
+                  <RunModeChip servedBy={active.servedBy} generationMode={active.generationMode} />
                   <Chip
                     size="small"
                     color={active.failoverTriggered ? 'warning' : 'primary'}
@@ -147,15 +150,20 @@ export default function RagLab() {
                     label={active.circuitBreakerState}
                     className="mono"
                   />
-                  <Chip size="small" variant="outlined" label={`provider: ${active.providerUsed}`} className="mono" />
+                  <Chip
+                    size="small"
+                    variant="outlined"
+                    label={`${isLiveModelGeneration(active.generationMode) ? 'provider' : 'simulated route'}: ${active.providerUsed}`}
+                    className="mono"
+                  />
                   <Chip size="small" variant="outlined" label={`vector: ${active.vectorStore}`} className="mono" />
                   <Chip size="small" variant="outlined" label={`${active.latencyMs} ms`} className="mono" />
                 </Stack>
 
                 {active.failoverTriggered && active.failoverReason && (
                   <Alert severity="info" icon={<ShieldAlert size={18} />} sx={{ py: 0.75 }}>
-                    <strong>Failover Drill Passed (Zero Downtime):</strong> {active.failoverReason}. Toggle{' '}
-                    <em>Simulate OpenAI Outage</em> off to return to OpenAI primary.
+                    <strong>Failover drill:</strong> {active.failoverReason}. Toggle{' '}
+                    <em>Simulate OpenAI Outage</em> off to return to the primary route.
                   </Alert>
                 )}
 
@@ -178,7 +186,9 @@ export default function RagLab() {
                   }}
                 >
                   <Typography variant="caption" className="mono" color="primary.main">
-                    GROUNDED SYNTHESIS ({active.generationMode})
+                    {isLiveModelGeneration(active.generationMode)
+                      ? 'ANSWER WRITTEN BY A LIVE AI MODEL'
+                      : 'ANSWER BUILT FROM THE RETRIEVED FACTS · NO AI MODEL'}
                   </Typography>
                   <Typography variant="body1" mt={1} sx={{ whiteSpace: 'pre-line', lineHeight: 1.7 }}>
                     {active.answer}
