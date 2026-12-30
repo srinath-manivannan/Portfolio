@@ -129,7 +129,8 @@ in your host's settings page. Never commit `.env`.
 | `CONTACT_TO_EMAIL` | Where contact messages go | They go to `ADMIN_EMAIL` |
 | `OPENAI_API_KEY` and `OPENAI_MODEL` | The RAG demo writes answers with OpenAI | The built-in engine answers; results are labelled "no AI model" |
 | `GEMINI_API_KEY` and `GEMINI_MODEL` | The RAG demo falls back to Gemini when OpenAI fails | Same as above |
-| `ADMIN_PASSWORD_HASH` (or `ADMIN_PASSWORD`) and `SESSION_SECRET` | The owner can sign in and edit the content | The owner login is off |
+| `ADMIN_PASSWORD_HASH` (or `ADMIN_PASSWORD`) | The owner can sign in and edit the content | The owner login is off |
+| `SESSION_SECRET` | Its own secret for signing the owner's session cookie | The secret is worked out from the password setting, so the login still works |
 | `ADMIN_EMAIL` | The owner's sign-in address | The address in `.env.example` |
 | `TRUST_PROXY_HEADERS` | The API reads the visitor's address from the proxy in front of it | It uses the address of the connection. Vercel and docker-compose set this for you |
 | `RATE_LIMIT_RPM` | Requests allowed per address per minute | 120 |
