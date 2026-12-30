@@ -17,7 +17,7 @@ import math
 import re
 from collections import Counter
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 VECTOR_DIM = 192
 
@@ -304,6 +304,29 @@ def fnv1a_32(data: bytes) -> int:
     return value
 
 
+def compensated_sum(values: Iterable[float]) -> float:
+    """Add floats the way Python 3.12 and later do in ``sum()`` (Neumaier's method).
+
+    Written out here instead of calling ``sum()``, because ``sum()`` adds floats differently
+    before Python 3.12: the last digit of a text vector then depended on the Python version.
+    The API must give the same numbers on every version it runs on (3.11 in the Docker image,
+    3.12 on Vercel) and the same numbers as the copy of this engine that runs in the browser
+    (``pySum`` in frontend/src/shared/demo/pyNumbers.ts).
+    """
+    total = 0.0
+    compensation = 0.0
+    for value in values:
+        partial = total + value
+        if abs(total) >= abs(value):
+            compensation += (total - partial) + value
+        else:
+            compensation += (value - partial) + total
+        total = partial
+    if compensation and math.isfinite(compensation):
+        total += compensation
+    return total
+
+
 def embed_text(text: str, dim: int = VECTOR_DIM) -> List[float]:
     """Deterministic L2-normalised vector from hashed words and character trigrams.
 
@@ -327,7 +350,7 @@ def embed_text(text: str, dim: int = VECTOR_DIM) -> List[float]:
         sign = 1.0 if (hashed >> 31) == 0 else -1.0
         vec[slot] += sign * weight
 
-    norm = math.sqrt(sum(v * v for v in vec)) or 1.0
+    norm = math.sqrt(compensated_sum(v * v for v in vec)) or 1.0
     return [v / norm for v in vec]
 
 
@@ -337,7 +360,7 @@ def cosine_similarity(vec_a: Sequence[float], vec_b: Sequence[float]) -> float:
     Unrelated texts land near zero, sometimes a little below; below zero means "nothing in
     common", so it is shown as 0.
     """
-    dot = sum(a * b for a, b in zip(vec_a, vec_b, strict=True))
+    dot = compensated_sum(a * b for a, b in zip(vec_a, vec_b, strict=True))
     return max(0.0, min(1.0, dot))
 
 

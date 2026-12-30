@@ -105,3 +105,57 @@ def test_similarity_of_unrelated_texts_is_near_zero() -> None:
     same = cosine_similarity(embed_text("Samsung Galaxy A35"), embed_text("Samsung Galaxy A35"))
     assert unrelated < 0.2
     assert abs(same - 1.0) < 1e-9
+
+
+# --- Adding floats the same way on every Python version -----------------------------------
+
+EXPECTED_FIRST_VALUES = [0.476478831885013, 0.123531549007226, -0.123531549007226, -0.123531549007226]
+
+
+def test_compensated_sum_keeps_what_plain_addition_loses() -> None:
+    from app.core.vector_engine import compensated_sum
+
+    # Added one by one, the 1.0 is lost next to 1e16. The compensated sum keeps it.
+    assert compensated_sum([1e16, 1.0, -1e16]) == 1.0
+    assert compensated_sum([0.1] * 10) == 1.0
+    assert compensated_sum([]) == 0.0
+    assert compensated_sum([2.5]) == 2.5
+
+
+def test_compensated_sum_does_not_turn_an_overflow_into_nan() -> None:
+    import math
+
+    from app.core.vector_engine import compensated_sum
+
+    assert compensated_sum([1e308, 1e308]) == math.inf
+    assert compensated_sum([math.inf, 1.0]) == math.inf
+    assert math.isnan(compensated_sum([math.inf, -math.inf]))
+
+
+def test_compensated_sum_matches_the_builtin_sum_of_python_3_12_and_later() -> None:
+    import math
+    import sys
+
+    import pytest
+
+    from app.core.vector_engine import compensated_sum
+
+    if sys.version_info < (3, 12):
+        pytest.skip("Before Python 3.12 the built-in sum adds floats one by one; that is why this function exists.")
+    # 200 lists of mixed sizes and signs, from a fixed formula so every run checks the same numbers.
+    for case in range(200):
+        length = 1 + (case * 37) % 300
+        values = [math.sin(index * 12.9898 + case) * 10.0 ** ((index * 7 + case) % 17 - 8) for index in range(length)]
+        assert compensated_sum(values) == sum(values)
+
+
+def test_a_text_vector_is_the_same_on_every_python_version() -> None:
+    from app.core.vector_engine import embed_text
+
+    # Values recorded once. Before the compensated sum was written out, Python 3.11 gave
+    # 0.22026087143464337 and 0.6293167755275525 for two of these.
+    vector = embed_text("sub-500ms multilingual LLM search")
+    assert len(vector) > 0
+    assert abs(sum(v * v for v in vector) - 1.0) < 1e-12
+    recorded = [round(v, 15) for v in vector if v != 0.0][:4]
+    assert recorded == EXPECTED_FIRST_VALUES
