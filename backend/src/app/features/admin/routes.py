@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -26,6 +27,7 @@ from app.features.admin.schemas import (
 )
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+OwnerSessionDep = Annotated[OwnerSession, Depends(require_owner_session)]
 
 
 @router.get("/session")
@@ -122,7 +124,7 @@ async def logout_owner(request: Request) -> JSONResponse:
 async def update_profile(
     request: Request,
     body: ProfileUpdateRequest,
-    sess: OwnerSession = Depends(require_owner_session),
+    sess: OwnerSessionDep,
 ) -> JSONResponse:
     updates = body.model_dump(exclude_none=True)
     updated = get_portfolio_store().update_profile(updates, sess.email)
@@ -133,7 +135,7 @@ async def update_profile(
 async def create_project(
     request: Request,
     body: ProjectUpsertRequest,
-    sess: OwnerSession = Depends(require_owner_session),
+    sess: OwnerSessionDep,
 ) -> JSONResponse:
     saved = get_portfolio_store().upsert_project(body.model_dump(), sess.email)
     return success_response(request, saved, status_code=201)
@@ -144,7 +146,7 @@ async def update_project(
     request: Request,
     project_id: str,
     body: ProjectUpsertRequest,
-    sess: OwnerSession = Depends(require_owner_session),
+    sess: OwnerSessionDep,
 ) -> JSONResponse:
     payload = body.model_dump()
     payload["id"] = project_id
@@ -156,7 +158,7 @@ async def update_project(
 async def delete_project(
     request: Request,
     project_id: str,
-    sess: OwnerSession = Depends(require_owner_session),
+    sess: OwnerSessionDep,
 ) -> JSONResponse:
     deleted = get_portfolio_store().delete_project(project_id, sess.email)
     if not deleted:
@@ -168,7 +170,7 @@ async def delete_project(
 async def create_experience(
     request: Request,
     body: ExperienceUpsertRequest,
-    sess: OwnerSession = Depends(require_owner_session),
+    sess: OwnerSessionDep,
 ) -> JSONResponse:
     saved = get_portfolio_store().upsert_experience(body.model_dump(), sess.email)
     return success_response(request, saved, status_code=201)
@@ -179,7 +181,7 @@ async def update_experience(
     request: Request,
     exp_id: str,
     body: ExperienceUpsertRequest,
-    sess: OwnerSession = Depends(require_owner_session),
+    sess: OwnerSessionDep,
 ) -> JSONResponse:
     payload = body.model_dump()
     payload["id"] = exp_id
@@ -191,7 +193,7 @@ async def update_experience(
 async def delete_experience(
     request: Request,
     exp_id: str,
-    sess: OwnerSession = Depends(require_owner_session),
+    sess: OwnerSessionDep,
 ) -> JSONResponse:
     deleted = get_portfolio_store().delete_experience(exp_id, sess.email)
     if not deleted:
@@ -203,7 +205,7 @@ async def delete_experience(
 async def update_skills(
     request: Request,
     body: SkillsUpdateRequest,
-    sess: OwnerSession = Depends(require_owner_session),
+    sess: OwnerSessionDep,
 ) -> JSONResponse:
     saved = get_portfolio_store().update_skills(body.model_dump()["groups"], sess.email)
     return success_response(request, saved)
@@ -212,7 +214,7 @@ async def update_skills(
 @router.get("/audit-log")
 async def get_audit_log(
     request: Request,
-    _sess: OwnerSession = Depends(require_owner_session),
+    _sess: OwnerSessionDep,
 ) -> JSONResponse:
     return success_response(request, get_portfolio_store().get_audit_log())
 
@@ -220,7 +222,7 @@ async def get_audit_log(
 @router.get("/export")
 async def export_store(
     request: Request,
-    _sess: OwnerSession = Depends(require_owner_session),
+    _sess: OwnerSessionDep,
 ) -> JSONResponse:
     return success_response(request, get_portfolio_store().export_all())
 
@@ -228,7 +230,7 @@ async def export_store(
 @router.post("/reset", dependencies=[Depends(require_csrf_header)])
 async def reset_store(
     request: Request,
-    sess: OwnerSession = Depends(require_owner_session),
+    sess: OwnerSessionDep,
 ) -> JSONResponse:
     get_portfolio_store().reset_defaults(sess.email)
     return success_response(request, {"status": "reset"})
