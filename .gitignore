@@ -31,6 +31,10 @@ backend/.venv/
 *.pfx
 secrets/
 
+# Local runtime data store
+backend/data_store/
+*.local.json
+
 # Testing & Reports
 coverage/
 frontend/coverage/

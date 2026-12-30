@@ -1,8 +1,10 @@
+import fs from 'node:fs';
 import { defineConfig } from '@playwright/test';
 
-const chromeExecutable =
-  process.env.CHROME_PATH ||
+const localChrome =
   '/home/admin-123/.cache/ms-playwright/chromium_headless_shell-1148/chrome-linux/headless_shell';
+const resolvedExecutable =
+  process.env.CHROME_PATH || (fs.existsSync(localChrome) ? localChrome : undefined);
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -16,7 +18,7 @@ export default defineConfig({
     headless: true,
     screenshot: 'only-on-failure',
     launchOptions: {
-      executablePath: chromeExecutable,
+      ...(resolvedExecutable ? { executablePath: resolvedExecutable } : {}),
       args: [
         '--no-sandbox',
         '--disable-setuid-sandbox',

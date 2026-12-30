@@ -270,7 +270,7 @@ def embed_text(text: str, dim: int = VECTOR_DIM) -> List[float]:
 
 def cosine_similarity(vec_a: Sequence[float], vec_b: Sequence[float]) -> float:
     """Compute cosine similarity clamped to [0, 1] for display."""
-    dot = sum(a * b for a, b in zip(vec_a, vec_b))
+    dot = sum(a * b for a, b in zip(vec_a, vec_b, strict=True))
     return max(0.0, min(1.0, (dot + 1.0) / 2.0 if dot < 0 else dot))
 
 

@@ -334,6 +334,15 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 Uddlo TMS
               </Typography>
+              <Typography
+                component={RouterLink}
+                to="/admin/login"
+                variant="caption"
+                color="text.secondary"
+                sx={{ textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
+              >
+                Owner Login
+              </Typography>
             </Stack>
           </Stack>
         </Container>
