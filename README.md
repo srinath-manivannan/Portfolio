@@ -163,7 +163,7 @@ itself, or a weak one, which keeps the still picture. They cover every page in l
 dark mode and at phone width, with the axe-core accessibility rules (WCAG 2.0, 2.1 and 2.2,
 levels A and AA).
 
-On 30 Dec 2026 the counts were 948 unit and component tests, 114 browser tests and 164 API
+On 30 Dec 2026 the counts were 948 unit and component tests, 114 browser tests and 170 API
 tests.
 
 ## Deploy on Vercel
