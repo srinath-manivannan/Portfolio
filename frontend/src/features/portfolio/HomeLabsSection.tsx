@@ -1,4 +1,4 @@
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router';
 import { Box, Chip, Container, Grid2, Paper, Stack, Typography } from '@mui/material';
 import { ArrowRight, Box as BoxIcon, Database, FileText, Mic, Search, ShieldCheck } from 'lucide-react';
 import { Reveal } from '@/shared/motion/Reveal';

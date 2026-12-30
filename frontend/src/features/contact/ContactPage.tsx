@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react';
-import { z } from 'zod';
 import {
   Alert,
   Box,
@@ -17,23 +16,7 @@ import { Check, Copy, Github, Linkedin, Mail, Phone, Printer, Send } from 'lucid
 import { useAppSelector } from '@/app/hooks';
 import { API_ENDPOINTS } from '@/shared/api/endpoints';
 import { ensureBackendChecked, isStaticDemoMode, queuedPost } from '@/shared/api/httpClient';
-
-const ROLE_TRACKS = [
-  'AI Engineer / LLM Dev',
-  'AI Full-Stack Engineer',
-  'Forward Deployed Engineer (FDE)',
-  'MERN / Backend Engineer',
-  'Frontend Engineer',
-  'Freelance / Advisory',
-] as const;
-
-const inquirySchema = z.object({
-  name: z.string().trim().min(2, 'Please enter your name.'),
-  email: z.string().trim().email('Please enter a valid email address.'),
-  company: z.string().trim().max(120).optional(),
-  roleTrack: z.enum(ROLE_TRACKS),
-  message: z.string().trim().min(10, 'Please include at least 10 characters.'),
-});
+import { ROLE_TRACKS, inquirySchema, type RoleTrack } from './inquirySchema';
 
 export default function ContactPage() {
   const profile = useAppSelector((s) => s.portfolio.profile);
@@ -41,7 +24,7 @@ export default function ContactPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
-  const [roleTrack, setRoleTrack] = useState<(typeof ROLE_TRACKS)[number]>('AI Full-Stack Engineer');
+  const [roleTrack, setRoleTrack] = useState<RoleTrack>('AI Full-Stack Engineer');
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);

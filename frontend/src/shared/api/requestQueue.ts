@@ -79,11 +79,16 @@ export class SingleRequestQueue {
     if (options?.dedupKey) {
       const key = options.dedupKey;
       this.inflightReads.set(key, promise);
-      promise.finally(() => {
+      const forget = (): void => {
         if (this.inflightReads.get(key) === promise) {
           this.inflightReads.delete(key);
         }
-      });
+      };
+      // `then(forget, forget)` and not `finally(forget)`: `finally` returns a second promise that
+      // rejects again when the request fails, and nobody would be listening to that one. The
+      // browser reported every failed read as an "unhandled rejection" even though the caller
+      // had handled the error.
+      promise.then(forget, forget);
     }
 
     return promise;

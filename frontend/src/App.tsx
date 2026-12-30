@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { buildAppTheme } from '@/shared/theme/theme';

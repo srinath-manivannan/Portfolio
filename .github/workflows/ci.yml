@@ -24,13 +24,13 @@ jobs:
       - name: Install backend dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install "fastapi>=0.115.0" "uvicorn[standard]>=0.32.0" "pydantic>=2.9.0" "httpx>=0.27.0" "pytest>=8.0.0" "ruff>=0.6.0" "pip-audit>=2.7.0"
+          pip install -r ../requirements.txt -r requirements-dev.txt
       - name: Run Ruff lint
         run: ruff check src tests
       - name: Run pytest suite
         run: PYTHONPATH=src pytest -v
-      - name: Audit Python dependencies
-        run: pip-audit --ignore-vuln GHSA-none || true
+      - name: Audit Python dependencies (a known vulnerability fails the job)
+        run: pip-audit -r ../requirements.txt --strict
 
   frontend:
     name: Frontend Typecheck, Lint, Test & Build
@@ -55,8 +55,8 @@ jobs:
         run: npx vitest run
       - name: Production Vite build
         run: npm run build
-      - name: Audit npm dependencies
-        run: npm audit --audit-level=high || true
+      - name: Audit npm dependencies (a high or critical vulnerability fails the job)
+        run: npm audit --audit-level=high
 
   e2e-security:
     name: Playwright E2E & OWASP API Security
@@ -71,7 +71,7 @@ jobs:
         with:
           node-version: "22"
       - name: Install Python runtime
-        run: pip install "fastapi>=0.115.0" "uvicorn[standard]>=0.32.0" "pydantic>=2.9.0" "httpx>=0.27.0" "websockets>=12.0"
+        run: pip install -r requirements.txt
       - name: Install frontend and Playwright
         working-directory: frontend
         run: |
@@ -80,7 +80,9 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Start servers and execute Playwright security + E2E suite
         run: |
-          PYTHONPATH=backend/src python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 &
+          # The suite opens every page many times from one address; the default limit of
+          # 120 requests a minute is tested on its own in backend/tests.
+          RATE_LIMIT_RPM=5000 PYTHONPATH=backend/src python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 &
           API_PID=$!
           (cd frontend && npx vite preview --host 127.0.0.1 --port 4173 --strictPort) &
           WEB_PID=$!

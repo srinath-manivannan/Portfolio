@@ -1,4 +1,4 @@
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router';
 import { Box, Paper, Stack, Typography } from '@mui/material';
 import { Cpu, MonitorSmartphone, Sparkles } from 'lucide-react';
 import { RUN_MODE_INFO, RUN_MODE_ORDER, type RunMode } from '@/shared/honesty/runMode';

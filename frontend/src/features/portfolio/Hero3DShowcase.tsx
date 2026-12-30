@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { Box, Button, Chip, Paper, Stack, Typography, useTheme } from '@mui/material';
 import { Box as BoxIcon } from 'lucide-react';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';

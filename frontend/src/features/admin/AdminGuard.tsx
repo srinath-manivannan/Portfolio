@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router';
 import { Container } from '@mui/material';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { checkAdminSession } from '@/features/admin/adminSlice';

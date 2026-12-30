@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 import { Box, Container, Paper, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { Box as BoxIcon, Database, FileText, Mic, Search } from 'lucide-react';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
