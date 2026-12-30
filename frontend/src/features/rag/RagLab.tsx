@@ -1,0 +1,229 @@
+import { useEffect, useState } from 'react';
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  FormControlLabel,
+  Grid2,
+  LinearProgress,
+  Paper,
+  Stack,
+  Switch,
+  TextField,
+  Typography,
+} from '@mui/material';
+import { Database, Send, ShieldAlert, Trash2 } from 'lucide-react';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import {
+  clearRagHistory,
+  setSimulateOutage,
+  submitRagQuestion,
+} from '@/features/rag/ragSlice';
+import { ErrorPanel, LoadingPanel } from '@/shared/components/StateFeedback';
+
+const SAMPLE_QUESTIONS = [
+  'How fast is Srinath’s voice agent and how much cost did it save?',
+  'Explain ChurnGuard’s RAG pipeline and OpenAI-to-Gemini failover.',
+  'What security and architecture rules does this portfolio enforce?',
+  'What did Srinath build at Poorvika Mobiles and Haulxp (Uddlo)?',
+];
+
+export default function RagLab() {
+  const dispatch = useAppDispatch();
+  const { simulateOutage, history, active, status, error } = useAppSelector((s) => s.rag);
+  const [question, setQuestion] = useState(SAMPLE_QUESTIONS[0]);
+
+  useEffect(() => {
+    if (history.length === 0 && status === 'idle') {
+      void dispatch(submitRagQuestion({ question: SAMPLE_QUESTIONS[0], topK: 3, simulateOpenAiOutage: false }));
+    }
+  }, [dispatch, history.length, status]);
+
+  const handleAsk = (q = question, outage = simulateOutage) => {
+    if (!q.trim()) return;
+    void dispatch(submitRagQuestion({ question: q, topK: 3, simulateOpenAiOutage: outage }));
+  };
+
+  return (
+    <Stack spacing={3}>
+      <Paper sx={{ p: 3 }}>
+        <Stack spacing={2.2}>
+          <Stack
+            direction={{ xs: 'column', md: 'row' }}
+            justifyContent="space-between"
+            alignItems={{ xs: 'flex-start', md: 'center' }}
+            spacing={2}
+          >
+            <Box>
+              <Typography variant="h5">RAG Knowledge Engine &amp; Multi-LLM Failover</Typography>
+              <Typography variant="body2" color="text.secondary">
+                Grounded Q&amp;A across Srinath’s verified engineering corpus with Retrieval X-Ray citations and circuit-breaker failover.
+              </Typography>
+            </Box>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={simulateOutage}
+                  color="warning"
+                  onChange={(_, checked) => dispatch(setSimulateOutage(checked))}
+                />
+              }
+              label={
+                <Typography variant="caption" className="mono">
+                  Simulate OpenAI Outage
+                </Typography>
+              }
+            />
+          </Stack>
+
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+            <TextField
+              fullWidth
+              size="small"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleAsk();
+              }}
+              placeholder="Ask about Uddlo, Poorvika metrics, ChurnGuard RAG, or 217-rule security..."
+            />
+            <Button
+              variant="contained"
+              startIcon={<Send size={15} />}
+              disabled={status === 'loading'}
+              onClick={() => handleAsk()}
+              sx={{ minWidth: 132, whiteSpace: 'nowrap', flexShrink: 0 }}
+            >
+              Ask RAG
+            </Button>
+            {history.length > 1 && (
+              <Button
+                variant="outlined"
+                color="inherit"
+                startIcon={<Trash2 size={14} />}
+                onClick={() => dispatch(clearRagHistory())}
+                sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+              >
+                Clear
+              </Button>
+            )}
+          </Stack>
+
+          <Stack direction="row" spacing={0.8} flexWrap="wrap" useFlexGap>
+            {SAMPLE_QUESTIONS.map((q) => (
+              <Chip
+                key={q}
+                label={q}
+                size="small"
+                clickable
+                variant="outlined"
+                onClick={() => {
+                  setQuestion(q);
+                  handleAsk(q);
+                }}
+              />
+            ))}
+          </Stack>
+        </Stack>
+      </Paper>
+
+      {status === 'loading' && <LoadingPanel rows={2} />}
+      {status === 'failed' && error && <ErrorPanel message={error} onRetry={() => handleAsk()} />}
+
+      {active && (
+        <Grid2 container spacing={2.5}>
+          <Grid2 size={{ xs: 12, lg: 7 }}>
+            <Paper sx={{ p: 3, height: '100%' }}>
+              <Stack spacing={2}>
+                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
+                  <Chip
+                    size="small"
+                    color={active.failoverTriggered ? 'warning' : 'primary'}
+                    icon={active.failoverTriggered ? <ShieldAlert size={13} /> : <Database size={13} />}
+                    label={active.circuitBreakerState}
+                    className="mono"
+                  />
+                  <Chip size="small" variant="outlined" label={`provider: ${active.providerUsed}`} className="mono" />
+                  <Chip size="small" variant="outlined" label={`vector: ${active.vectorStore}`} className="mono" />
+                  <Chip size="small" variant="outlined" label={`${active.latencyMs} ms`} className="mono" />
+                </Stack>
+
+                {active.failoverTriggered && active.failoverReason && (
+                  <Alert severity="warning" sx={{ py: 0.5 }}>
+                    {active.failoverReason}
+                  </Alert>
+                )}
+
+                <Box>
+                  <Typography variant="caption" className="mono" color="text.secondary">
+                    QUESTION
+                  </Typography>
+                  <Typography variant="subtitle1" fontWeight={600} mt={0.3}>
+                    {active.question}
+                  </Typography>
+                </Box>
+
+                <Box
+                  sx={{
+                    p: 2.2,
+                    borderRadius: 2.5,
+                    bgcolor: 'action.hover',
+                    border: '1px solid',
+                    borderColor: 'divider',
+                  }}
+                >
+                  <Typography variant="caption" className="mono" color="primary.main">
+                    GROUNDED SYNTHESIS ({active.generationMode})
+                  </Typography>
+                  <Typography variant="body1" mt={1} sx={{ whiteSpace: 'pre-line', lineHeight: 1.7 }}>
+                    {active.answer}
+                  </Typography>
+                </Box>
+              </Stack>
+            </Paper>
+          </Grid2>
+
+          <Grid2 size={{ xs: 12, lg: 5 }}>
+            <Paper sx={{ p: 2.5, height: '100%' }}>
+              <Typography variant="subtitle2" fontWeight={700} mb={1.5}>
+                Retrieval X-Ray (Top-{active.chunks.length} Chunks)
+              </Typography>
+              <Stack spacing={1.5}>
+                {active.chunks.map((chunk) => (
+                  <Box
+                    key={chunk.id}
+                    sx={{
+                      p: 1.8,
+                      borderRadius: 2,
+                      border: '1px solid',
+                      borderColor: 'divider',
+                    }}
+                  >
+                    <Stack direction="row" justifyContent="space-between" alignItems="center" mb={0.5}>
+                      <Chip size="small" color="secondary" label={`[${chunk.citation}] ${chunk.id}`} className="mono" />
+                      <Typography variant="caption" className="mono" color="primary.main">
+                        sim {chunk.score.toFixed(2)}
+                      </Typography>
+                    </Stack>
+                    <Typography variant="caption" fontWeight={700} display="block">
+                      {chunk.source} · {chunk.section}
+                    </Typography>
+                    <LinearProgress
+                      variant="determinate"
+                      value={Math.min(100, Math.round(chunk.score * 100))}
+                      sx={{ my: 0.8, height: 4, borderRadius: 4 }}
+                    />
+                    <Typography variant="caption" color="text.secondary" lineHeight={1.5}>
+                      {chunk.snippet}
+                    </Typography>
+                  </Box>
+                ))}
+              </Stack>
+            </Paper>
+          </Grid2>
+        </Grid2>
+      )}
+    </Stack>
+  );
+}
