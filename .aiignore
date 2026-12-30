@@ -1,0 +1,15 @@
+# AI Ignore File (Rule 156: prevent AI tools from reading sensitive files)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+secrets/
+credentials/
+**/service-account*.json
+**/*.sqlite
+**/*.db
+*.log

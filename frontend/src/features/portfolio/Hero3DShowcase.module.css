@@ -1,0 +1,77 @@
+.stage {
+  position: relative;
+  width: 100%;
+  min-height: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  perspective: 1100px;
+}
+
+.canvasBackdrop {
+  position: absolute;
+  inset: -16px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.9;
+}
+
+.avatarCard {
+  position: relative;
+  z-index: 2;
+  width: min(360px, 86vw);
+  aspect-ratio: 1 / 1;
+  border-radius: 30px;
+  overflow: hidden;
+  transition: transform 180ms ease-out, box-shadow 260ms ease;
+  transform-style: preserve-3d;
+  animation: floatY 5.6s ease-in-out infinite;
+}
+
+.avatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.orbitPill {
+  position: absolute;
+  z-index: 3;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: transform 180ms ease, border-color 180ms ease;
+}
+
+.orbitPill:hover {
+  transform: translateY(-3px) scale(1.03);
+}
+
+.speechBubble {
+  position: relative;
+  z-index: 3;
+  max-width: 380px;
+  text-align: center;
+  margin-top: 14px;
+}
+
+@keyframes floatY {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@media (max-width: 600px) {
+  .stage {
+    min-height: 360px;
+  }
+  .orbitPill {
+    display: none;
+  }
+}
