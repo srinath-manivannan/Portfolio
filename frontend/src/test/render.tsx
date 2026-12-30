@@ -32,7 +32,9 @@ export interface RenderedApp extends RenderResult {
 
 export function renderWithProviders(ui: ReactElement, options: RenderOptions = {}): RenderedApp {
   const store = makeStore(options.preloadedState);
-  const user = userEvent.setup();
+  // No pause between keystrokes: a test that types a few hundred characters otherwise takes
+  // seconds on a slow CI machine and can run into the time limit.
+  const user = userEvent.setup({ delay: null });
   const view = render(
     <Provider store={store}>
       <Themed>

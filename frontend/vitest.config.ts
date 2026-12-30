@@ -59,6 +59,9 @@ export default defineConfig({
         test: {
           name: 'components',
           environment: 'jsdom',
+          // Component tests type and click through whole forms. A CI machine can be several
+          // times slower than a laptop, so the limit is far above the slowest test (under 2 s on a laptop).
+          testTimeout: 20_000,
           include: ['src/**/*.test.tsx'],
           setupFiles: ['./src/test/setup.ts'],
         },
