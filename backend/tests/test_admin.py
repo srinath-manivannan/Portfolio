@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.core.config import get_settings
 from app.core.store import reset_store_singleton
-from app.features.admin.auth import session_manager
+from app.features.admin.auth import AdminSessionManager, session_manager
 from app.main import create_app
 
 
@@ -125,3 +125,18 @@ def test_admin_lockout_after_repeated_failures(admin_client: TestClient) -> None
         json={"email": "srinathmpro2001@gmail.com", "password": "test-owner-secret-99!"},
     )
     assert locked.status_code == 429
+
+
+def test_stateless_session_survives_cold_start(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ADMIN_PASSWORD", "stateless-secret-check!")
+    monkeypatch.delenv("SESSION_SECRET", raising=False)
+    get_settings.cache_clear()
+    settings = get_settings()
+    mgr_a = AdminSessionManager()
+    cookie, created = mgr_a.create_session("srinathmpro2001@gmail.com", settings)
+    mgr_b = AdminSessionManager()
+    verified = mgr_b.get_session(cookie, settings)
+    assert verified is not None
+    assert verified.email == created.email
+    assert verified.session_id == created.session_id
+    get_settings.cache_clear()

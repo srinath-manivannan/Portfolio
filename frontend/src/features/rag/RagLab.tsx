@@ -66,7 +66,10 @@ export default function RagLab() {
                 <Switch
                   checked={simulateOutage}
                   color="warning"
-                  onChange={(_, checked) => dispatch(setSimulateOutage(checked))}
+                  onChange={(_, checked) => {
+                    dispatch(setSimulateOutage(checked));
+                    handleAsk(question, checked);
+                  }}
                 />
               }
               label={
@@ -150,8 +153,9 @@ export default function RagLab() {
                 </Stack>
 
                 {active.failoverTriggered && active.failoverReason && (
-                  <Alert severity="warning" sx={{ py: 0.5 }}>
-                    {active.failoverReason}
+                  <Alert severity="info" icon={<ShieldAlert size={18} />} sx={{ py: 0.75 }}>
+                    <strong>Failover Drill Passed (Zero Downtime):</strong> {active.failoverReason}. Toggle{' '}
+                    <em>Simulate OpenAI Outage</em> off to return to OpenAI primary.
                   </Alert>
                 )}
 

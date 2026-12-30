@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import os
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -101,7 +102,7 @@ async def login_owner(request: Request, body: AdminLoginRequest) -> JSONResponse
         max_age=settings.session_ttl_minutes * 60,
         httponly=True,
         samesite="strict",
-        secure=(settings.env == "production"),
+        secure=(settings.env == "production" or os.getenv("VERCEL") == "1"),
         path="/",
     )
     return response

@@ -1,114 +1,55 @@
 import { useEffect, useRef } from 'react';
+import { useTheme } from '@mui/material';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Html, OrbitControls } from '@react-three/drei';
-import { Vector3 } from 'three';
+import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
+import { ACESFilmicToneMapping, Vector3 } from 'three';
+import { WarehouseFacility3D } from '@/features/warehouse/WarehouseFacility3D';
+import { WarehouseRack3D } from '@/features/warehouse/WarehouseRack3D';
 import type { WarehouseRack } from '@/features/warehouse/warehouse.types';
+
+export type WarehouseCameraPreset = 'iso' | 'aisle' | 'top' | 'tour';
 
 interface Props {
   racks: WarehouseRack[];
   selectedRackId: string;
   recommendedRackId: string | null;
   heatmapMode: boolean;
-  cameraPreset: 'iso' | 'aisle' | 'top';
+  showAmr: boolean;
+  showLabels: boolean;
+  cameraPreset: WarehouseCameraPreset;
   onSelectRack: (id: string) => void;
 }
 
-function getRackColor(
-  rack: WarehouseRack,
-  selectedId: string,
-  recommendedId: string | null,
-  heatmap: boolean,
-): string {
-  if (recommendedId && rack.id === recommendedId) return '#10B981';
-  if (rack.id === selectedId) return '#818CF8';
-  if (!heatmap) return '#475569';
-  if (rack.volumeUtilizationPct >= 72) return '#F59E0B';
-  if (rack.volumeUtilizationPct >= 50) return '#38BDF8';
-  return '#34D399';
-}
-
-function RackMesh({
-  rack,
-  color,
-  isSelected,
-  onClick,
-}: {
-  rack: WarehouseRack;
-  color: string;
-  isSelected: boolean;
-  onClick: () => void;
-}) {
-  const fillRatio = Math.max(0.12, rack.volumeUtilizationPct / 100);
-  const shelfH = rack.height * fillRatio;
-
-  return (
-    <group position={[rack.x, 0, rack.z]} onClick={(e) => { e.stopPropagation(); onClick(); }}>
-      {/* Frame base */}
-      <mesh position={[0, rack.height / 2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[rack.width, rack.height, rack.depth]} />
-        <meshStandardMaterial
-          color={color}
-          transparent
-          opacity={isSelected ? 0.34 : 0.18}
-          wireframe={false}
-        />
-      </mesh>
-      {/* Solid filled utilization block */}
-      <mesh position={[0, shelfH / 2, 0]} castShadow>
-        <boxGeometry args={[rack.width * 0.9, shelfH, rack.depth * 0.88]} />
-        <meshStandardMaterial
-          color={color}
-          metalness={0.28}
-          roughness={0.42}
-          emissive={color}
-          emissiveIntensity={isSelected ? 0.35 : 0.12}
-        />
-      </mesh>
-      {/* Zero-network floating DOM label (avoids external TTF fetches) */}
-      <Html position={[0, rack.height + 0.55, 0]} center distanceFactor={14}>
-        <div
-          style={{
-            padding: '2px 7px',
-            borderRadius: 6,
-            background: isSelected ? color : 'rgba(7,9,13,0.85)',
-            color: isSelected ? '#04120C' : '#F4F6FA',
-            border: `1px solid ${color}`,
-            fontFamily: 'JetBrains Mono, monospace',
-            fontSize: 11,
-            fontWeight: 700,
-            whiteSpace: 'nowrap',
-            pointerEvents: 'none',
-          }}
-        >
-          {rack.id}
-        </div>
-      </Html>
-    </group>
-  );
-}
-
-function CameraRig({ cameraPreset }: { cameraPreset: 'iso' | 'aisle' | 'top' }) {
+function CameraRig({ cameraPreset }: { cameraPreset: WarehouseCameraPreset }) {
   const { camera } = useThree();
-  const targetRef = useRef<Vector3>(new Vector3(10, 9.5, 11));
+  const targetRef = useRef<Vector3>(new Vector3(11.5, 9.5, 11.8));
   const animatingRef = useRef(true);
 
   useEffect(() => {
     const coords: [number, number, number] =
       cameraPreset === 'top'
-        ? [0, 18, 0.01]
+        ? [0, 21, 0.01]
         : cameraPreset === 'aisle'
-          ? [-11, 3.2, 0]
-          : [10, 9.5, 11];
+          ? [-9.2, 2.8, -0.9]
+          : cameraPreset === 'tour'
+            ? [8.5, 3.0, -0.9]
+            : [11.5, 9.5, 11.8];
     targetRef.current.set(coords[0], coords[1], coords[2]);
     animatingRef.current = true;
   }, [cameraPreset]);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
+    if (cameraPreset === 'tour') {
+      const t = state.clock.elapsedTime * 0.35;
+      camera.position.set(Math.sin(t) * 8.4, 2.9 + Math.sin(t * 2) * 0.25, -0.9 + Math.cos(t) * 0.55);
+      camera.lookAt(-Math.sin(t) * 3.5, 1.35, -0.9);
+      return;
+    }
     if (!animatingRef.current) return;
     const step = 1 - Math.exp(-Math.min(delta, 0.05) * 6);
     camera.position.lerp(targetRef.current, step);
-    camera.lookAt(0, 1, 0);
-    if (camera.position.distanceTo(targetRef.current) < 0.06) {
+    camera.lookAt(0, 1.0, -0.4);
+    if (camera.position.distanceTo(targetRef.current) < 0.08) {
       camera.position.copy(targetRef.current);
       animatingRef.current = false;
     }
@@ -122,38 +63,89 @@ export default function WarehouseCanvas3D({
   selectedRackId,
   recommendedRackId,
   heatmapMode,
+  showAmr,
+  showLabels,
   cameraPreset,
   onSelectRack,
 }: Props) {
+  const isDark = useTheme().palette.mode === 'dark';
+  const targetRack =
+    racks.find((r) => r.id === (recommendedRackId ?? selectedRackId)) ?? racks[0] ?? null;
+
   return (
     <Canvas
       shadows
-      dpr={[1, 1.5]}
-      camera={{ position: [10, 9.5, 11], fov: 44 }}
-      style={{ width: '100%', height: 380, background: '#07090D', borderRadius: 12 }}
+      dpr={[1, 1.6]}
+      camera={{ position: [11.5, 9.5, 11.8], fov: 42 }}
+      gl={{
+        antialias: true,
+        powerPreference: 'high-performance',
+        toneMapping: ACESFilmicToneMapping,
+        toneMappingExposure: isDark ? 1.05 : 1.06,
+      }}
+      style={{
+        width: '100%',
+        height: 430,
+        background: isDark ? '#0B1120' : '#EBF0F6',
+        borderRadius: 14,
+      }}
+      aria-label="Interactive 3D Warehouse Digital Twin viewport"
     >
       <CameraRig cameraPreset={cameraPreset} />
-      <ambientLight intensity={0.75} />
-      <directionalLight position={[10, 14, 10]} intensity={1.25} castShadow />
-      <pointLight position={[-8, 6, -6]} intensity={0.9} color="#10B981" />
 
-      <gridHelper args={[20, 20, '#334155', '#1E293B']} position={[0, 0, 0]} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
-        <planeGeometry args={[20, 12]} />
-        <meshStandardMaterial color="#0E131B" />
-      </mesh>
+      <Environment resolution={128} frames={1}>
+        <Lightformer
+          form="rect"
+          intensity={isDark ? 1.8 : 2.2}
+          color="#FFFFFF"
+          position={[-4, 8, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          scale={[10, 3, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={isDark ? 1.8 : 2.2}
+          color="#F8FAFC"
+          position={[4, 8, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          scale={[10, 3, 1]}
+        />
+      </Environment>
+
+      <hemisphereLight args={['#FFFFFF', isDark ? '#0F172A' : '#CBD5E1', isDark ? 0.78 : 1.08]} />
+      <directionalLight position={[12, 16, 12]} intensity={isDark ? 1.3 : 1.45} castShadow />
+      <pointLight position={[-9, 7, -6]} intensity={0.85} color="#10B981" />
+
+      <WarehouseFacility3D isDark={isDark} showAmr={showAmr} targetRack={targetRack} />
 
       {racks.map((rack) => (
-        <RackMesh
+        <WarehouseRack3D
           key={rack.id}
           rack={rack}
-          color={getRackColor(rack, selectedRackId, recommendedRackId, heatmapMode)}
           isSelected={rack.id === selectedRackId}
+          isRecommended={Boolean(recommendedRackId && rack.id === recommendedRackId)}
+          heatmapMode={heatmapMode}
+          showLabels={showLabels}
+          isDark={isDark}
           onClick={() => onSelectRack(rack.id)}
         />
       ))}
 
-      <OrbitControls enableDamping maxPolarAngle={Math.PI / 2.05} minDistance={4} maxDistance={26} />
+      <ContactShadows
+        position={[0, 0.004, 0]}
+        opacity={isDark ? 0.45 : 0.25}
+        scale={24}
+        blur={2.4}
+        far={6}
+      />
+
+      <OrbitControls
+        enableDamping
+        maxPolarAngle={Math.PI / 2.04}
+        minDistance={4}
+        maxDistance={30}
+        enabled={cameraPreset !== 'tour'}
+      />
     </Canvas>
   );
 }

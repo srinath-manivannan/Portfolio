@@ -73,7 +73,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         component="header"
         className={styles.header}
         sx={{
-          bgcolor: isDark ? 'rgba(7, 9, 13, 0.8)' : 'rgba(248, 250, 252, 0.85)',
+          bgcolor: isDark ? 'rgba(7, 9, 13, 0.8)' : 'rgba(255, 255, 255, 0.82)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          boxShadow: isDark ? 'none' : '0 1px 0 rgba(15, 23, 42, 0.06), 0 8px 24px -16px rgba(15, 23, 42, 0.12)',
         }}
       >
         <Container maxWidth="xl">
@@ -101,8 +104,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   fontFamily: 'var(--font-display)',
                   fontWeight: 700,
                   fontSize: '0.9rem',
-                  background: 'linear-gradient(135deg, #10B981 0%, #6366F1 100%)',
-                  color: '#04120C',
+                  background: isDark
+                    ? 'linear-gradient(135deg, #10B981 0%, #6366F1 100%)'
+                    : 'linear-gradient(135deg, #059669 0%, #4F46E5 100%)',
+                  color: isDark ? '#04120C' : '#FFFFFF',
+                  boxShadow: isDark ? 'none' : '0 4px 14px -4px rgba(5, 150, 105, 0.5)',
                 }}
               >
                 SM

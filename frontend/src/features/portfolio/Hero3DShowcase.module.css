@@ -1,7 +1,7 @@
 .stage {
   position: relative;
   width: 100%;
-  min-height: 460px;
+  min-height: 500px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -10,9 +10,9 @@
 
 .viewport {
   position: relative;
-  width: min(470px, 94vw);
-  height: min(400px, 82vw);
-  border-radius: 999px;
+  width: min(480px, 94vw);
+  height: min(500px, 102vw);
+  border-radius: 28px;
 }
 
 .fallbackWrap {
@@ -23,25 +23,20 @@
 }
 
 .fallbackImg {
-  width: min(330px, 78vw);
-  height: min(330px, 78vw);
-  object-fit: cover;
-  border-radius: 999px;
-  mask-image: radial-gradient(circle, #000 56%, transparent 98%);
-  -webkit-mask-image: radial-gradient(circle, #000 56%, transparent 98%);
+  height: min(440px, 90vw);
+  width: auto;
+  object-fit: contain;
   animation: floatY 5.2s ease-in-out infinite;
 }
 
 .posePill {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
+  position: relative;
   z-index: 4;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 4px 12px 4px 5px;
+  margin-bottom: 4px;
   border-radius: 999px;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -55,6 +50,23 @@
   border-radius: 999px;
   object-fit: cover;
   display: block;
+}
+
+.hiBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: hiPop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.waveHandIcon {
+  display: inline-block;
+  transform-origin: 70% 70%;
+  animation: hiWiggle 900ms ease-in-out infinite;
 }
 
 .orbitPill {
@@ -72,26 +84,82 @@
 .speechBubble {
   position: relative;
   z-index: 4;
-  max-width: 400px;
+  width: min(430px, 92vw);
   text-align: center;
   margin-top: 6px;
 }
 
+.voiceBars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.voiceBars span {
+  display: block;
+  width: 3px;
+  border-radius: 999px;
+  background: #10B981;
+  animation: eqBounce 640ms ease-in-out infinite alternate;
+}
+
+.voiceBars span:nth-child(1) { height: 6px; animation-delay: 0ms; }
+.voiceBars span:nth-child(2) { height: 13px; animation-delay: 140ms; }
+.voiceBars span:nth-child(3) { height: 9px; animation-delay: 260ms; }
+.voiceBars span:nth-child(4) { height: 12px; animation-delay: 90ms; }
+
+.typeCursor {
+  display: inline-block;
+  margin-left: 1px;
+  color: #10B981;
+  animation: blinkCaret 700ms step-end infinite;
+}
+
+.audioPrompt {
+  animation: softPulse 1.8s ease-in-out infinite;
+}
+
 @keyframes floatY {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes hiPop {
+  0% { opacity: 0; transform: scale(0.75) translateY(4px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes hiWiggle {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(18deg); }
+  40% { transform: rotate(-10deg); }
+  60% { transform: rotate(16deg); }
+  80% { transform: rotate(-6deg); }
+}
+
+@keyframes eqBounce {
+  from { transform: scaleY(0.35); opacity: 0.7; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes blinkCaret {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+@keyframes softPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
 }
 
 @media (max-width: 600px) {
   .stage {
-    min-height: 360px;
+    min-height: 400px;
   }
   .viewport {
-    height: min(320px, 78vw);
+    height: min(410px, 96vw);
   }
   .orbitPill {
     display: none;

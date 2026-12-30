@@ -79,9 +79,9 @@ describe('Multilingual fallbackEngine & UI slice', () => {
 
   it('updates theme mode and recruiter role lens in Redux uiSlice', () => {
     let state = uiReducer(undefined, { type: 'init' });
-    expect(state.colorMode).toBe('dark');
-    state = uiReducer(state, toggleColorMode());
     expect(state.colorMode).toBe('light');
+    state = uiReducer(state, toggleColorMode());
+    expect(state.colorMode).toBe('dark');
     state = uiReducer(state, setRoleLens('fde'));
     expect(state.activeRoleLens).toBe('fde');
   });

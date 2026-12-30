@@ -16,6 +16,9 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.py" },
+    { "source": "/healthz", "destination": "/api/index.py" },
+    { "source": "/readyz", "destination": "/api/index.py" },
     { "source": "/((?!api/|healthz$|readyz$).*)", "destination": "/index.html" }
   ]
 }

@@ -28,60 +28,12 @@ import { setRoleLens } from '@/shared/state/uiSlice';
 import { Hero3DShowcase } from '@/features/portfolio/Hero3DShowcase';
 
 const LAB_CARDS = [
-  {
-    id: 'search',
-    title: 'Multilingual AI Search',
-    badge: '~420 ms · 97.5% Acc',
-    desc: 'Query in English, Tamil (தமிழ்), or Tanglish with live GLiNER-style entity extraction, budget gate, and hybrid BM25+Vector ranking.',
-    route: '/labs/search',
-    icon: Search,
-    accent: '#10B981',
-  },
-  {
-    id: 'rag',
-    title: 'RAG Engine & Failover',
-    badge: 'OpenAI → Gemini',
-    desc: 'Grounded Q&A with chunk similarity X-Ray, inline citations, and a live circuit-breaker toggle simulating primary LLM outage.',
-    route: '/labs/rag',
-    icon: Database,
-    accent: '#818CF8',
-  },
-  {
-    id: 'voice',
-    title: 'Voice-to-Voice & Dictate',
-    badge: '<300 ms Barge-In',
-    desc: 'Speak in en-IN/ta-IN or trigger scenarios with reactive waveform, live tool-calling trace, interrupt timing, and -55% cost telemetry.',
-    route: '/labs/voice',
-    icon: Mic,
-    accent: '#10B981',
-  },
-  {
-    id: 'warehouse',
-    title: '3D Warehouse Planner',
-    badge: 'Three.js + QR Labels',
-    desc: 'Split 2D blueprint and interactive 3D orbit racks with volumetric SKU fit checking, heatmap utilization, and printable QR bin labels.',
-    route: '/labs/warehouse',
-    icon: BoxIcon,
-    accent: '#F59E0B',
-  },
-  {
-    id: 'extract',
-    title: 'Doc Auto-Fill & Classifier',
-    badge: '95% Acc · -42% Calls',
-    desc: 'Extract US freight Rate Confirmations into a 15-status TMS workflow and run 2-tier EN/TA/Tanglish ticket triage.',
-    route: '/labs/extract',
-    icon: FileText,
-    accent: '#38BDF8',
-  },
-  {
-    id: 'security',
-    title: '217-Rule Security Room',
-    badge: 'Distroless · OWASP',
-    desc: 'Inspect live FastAPI health probes, active OWASP headers, single-active-request Axios queue telemetry, and CI security gates.',
-    route: '/security',
-    icon: ShieldCheck,
-    accent: '#A78BFA',
-  },
+  { id: 'search', title: 'Multilingual AI Search', badge: '~420 ms · 97.5% Acc', desc: 'Query in English, Tamil (தமிழ்), or Tanglish with live GLiNER-style entity extraction, budget gate, and hybrid BM25+Vector ranking.', route: '/labs/search', icon: Search, accent: '#059669' },
+  { id: 'rag', title: 'RAG Engine & Failover', badge: 'OpenAI → Gemini', desc: 'Grounded Q&A with chunk similarity X-Ray, inline citations, and a live circuit-breaker toggle simulating primary LLM outage.', route: '/labs/rag', icon: Database, accent: '#4F46E5' },
+  { id: 'voice', title: 'Voice-to-Voice & Dictate', badge: '<300 ms Barge-In', desc: 'Speak in en-IN/ta-IN or trigger scenarios with reactive waveform, live tool-calling trace, interrupt timing, and -55% cost telemetry.', route: '/labs/voice', icon: Mic, accent: '#0D9488' },
+  { id: 'warehouse', title: '3D Warehouse Planner', badge: 'Three.js + QR Labels', desc: 'Split 2D blueprint and interactive 3D orbit racks with volumetric SKU fit checking, heatmap utilization, and printable QR bin labels.', route: '/labs/warehouse', icon: BoxIcon, accent: '#D97706' },
+  { id: 'extract', title: 'Doc Auto-Fill & Classifier', badge: '95% Acc · -42% Calls', desc: 'Extract US freight Rate Confirmations into a 15-status TMS workflow and run 2-tier EN/TA/Tanglish ticket triage.', route: '/labs/extract', icon: FileText, accent: '#0284C7' },
+  { id: 'security', title: '217-Rule Security Room', badge: 'Distroless · OWASP', desc: 'Inspect live FastAPI health probes, active OWASP headers, single-active-request Axios queue telemetry, and CI security gates.', route: '/security', icon: ShieldCheck, accent: '#7C3AED' },
 ];
 
 export default function HomePage() {
@@ -108,11 +60,15 @@ export default function HomePage() {
     return null;
   }
 
+  const words = activeLens.heroTitle.trim().split(/\s+/);
+  const titleLead = words.length > 2 ? words.slice(0, -2).join(' ') : '';
+  const titleAccent = words.length > 2 ? words.slice(-2).join(' ') : activeLens.heroTitle;
+
   return (
     <Box>
-      {/* Hero Section with Bespoke 3D Avatar Stage */}
+      {/* Hero Section with Luminous Light Aurora & Articulated 3D Cartoon Avatar */}
       <Box
-        className="arch-grid-bg"
+        className={isDark ? 'arch-grid-bg-dark' : 'light-aurora-bg'}
         sx={{
           position: 'relative',
           pt: { xs: 5, md: 7 },
@@ -127,13 +83,13 @@ export default function HomePage() {
           sx={{
             position: 'absolute',
             top: '-18%',
-            right: '8%',
-            width: 560,
-            height: 560,
+            right: '6%',
+            width: 600,
+            height: 600,
             borderRadius: '50%',
             background: isDark
               ? 'radial-gradient(circle, rgba(16,185,129,0.16) 0%, rgba(99,102,241,0.08) 42%, transparent 70%)'
-              : 'radial-gradient(circle, rgba(16,185,129,0.12) 0%, transparent 70%)',
+              : 'radial-gradient(circle, rgba(16,185,129,0.16) 0%, rgba(79,70,229,0.08) 45%, transparent 72%)',
             pointerEvents: 'none',
           }}
         />
@@ -161,11 +117,14 @@ export default function HomePage() {
                 <Typography
                   variant="h1"
                   sx={{
-                    fontSize: { xs: '2.35rem', sm: '3.2rem', md: '3.65rem' },
+                    fontSize: { xs: '2.35rem', sm: '3.2rem', md: '3.75rem' },
                     color: 'text.primary',
                   }}
                 >
-                  {activeLens.heroTitle}
+                  {titleLead ? `${titleLead} ` : ''}
+                  <Box component="span" className={isDark ? 'hero-gradient-text-dark' : 'hero-gradient-text'}>
+                    {titleAccent}
+                  </Box>
                 </Typography>
                 <Typography
                   variant="body1"
@@ -244,7 +203,27 @@ export default function HomePage() {
         <Grid2 container spacing={2}>
           {metrics.map((metric) => (
             <Grid2 key={metric.id} size={{ xs: 6, sm: 4, md: 2 }}>
-              <Paper sx={{ p: 2.2, height: '100%' }}>
+              <Paper
+                sx={{
+                  p: 2.2,
+                  height: '100%',
+                  position: 'relative',
+                  overflow: 'hidden',
+                  transition: 'transform 180ms ease, box-shadow 180ms ease',
+                  '&::before': {
+                    content: '""',
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 3,
+                    background: isDark
+                      ? 'linear-gradient(90deg, #10B981, #818CF8)'
+                      : 'linear-gradient(90deg, #059669, #4F46E5)',
+                  },
+                  '&:hover': { transform: 'translateY(-2px)' },
+                }}
+              >
                 <Typography
                   variant="h5"
                   className="mono"
@@ -317,7 +296,10 @@ export default function HomePage() {
                     transition: 'border-color 180ms ease, transform 180ms ease',
                     '&:hover': {
                       borderColor: card.accent,
-                      transform: 'translateY(-3px)',
+                      transform: 'translateY(-4px)',
+                      boxShadow: isDark
+                        ? `0 18px 40px -16px ${card.accent}44`
+                        : `0 20px 40px -18px ${card.accent}55`,
                     },
                   }}
                 >

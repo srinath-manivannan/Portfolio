@@ -9,7 +9,7 @@ interface UiState {
 }
 
 const initialState: UiState = {
-  colorMode: 'dark',
+  colorMode: 'light',
   activeRoleLens: 'all',
   commandOpen: false,
 };

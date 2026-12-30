@@ -5,6 +5,7 @@ Reads strictly from environment variables without bundling secrets.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import secrets
 from functools import lru_cache
@@ -71,19 +72,35 @@ class Settings(BaseModel):
 
     @property
     def effective_session_secret(self) -> str:
-        return self.session_secret.strip() or _EPHEMERAL_SESSION_SECRET
+        if self.session_secret.strip():
+            return self.session_secret.strip()
+        if self.admin_configured:
+            seed = self.admin_password_hash.strip() or self.admin_password.strip()
+            return hashlib.sha256(f"sm-owner-session:{seed}".encode("utf-8")).hexdigest()
+        return _EPHEMERAL_SESSION_SECRET
+
+
+def _default_origins() -> List[str]:
+    origins = [
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://srinath-portfolio-jet.vercel.app",
+    ]
+    vercel_url = os.getenv("VERCEL_URL", "").strip().rstrip("/")
+    if vercel_url:
+        host = vercel_url if vercel_url.startswith("http") else f"https://{vercel_url}"
+        if host not in origins:
+            origins.append(host)
+    return origins
 
 
 def _parse_origins(raw: str | None) -> List[str]:
     if not raw:
-        return [
-            "http://localhost:8080",
-            "http://127.0.0.1:8080",
-            "http://localhost:4173",
-            "http://127.0.0.1:4173",
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-        ]
+        return _default_origins()
     return [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
 
 

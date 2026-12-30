@@ -44,23 +44,35 @@ class PortfolioStore:
         self._data: Dict[str, Any] = self._load_or_seed()
 
     def _load_or_seed(self) -> Dict[str, Any]:
-        if self._path.exists():
-            try:
-                loaded = json.loads(self._path.read_text(encoding="utf-8"))
-                if isinstance(loaded, dict) and "profile" in loaded and "projects" in loaded:
-                    return loaded
-            except (OSError, json.JSONDecodeError):
-                pass
+        tmp_fallback = Path(tempfile.gettempdir()) / "portfolio_data_store" / "portfolio_store.json"
+        for candidate in (self._path, tmp_fallback):
+            if candidate.exists():
+                try:
+                    loaded = json.loads(candidate.read_text(encoding="utf-8"))
+                    if isinstance(loaded, dict) and "profile" in loaded and "projects" in loaded:
+                        self._path = candidate
+                        return loaded
+                except (OSError, json.JSONDecodeError):
+                    pass
         return _seed_payload()
 
     def _persist(self) -> None:
-        self._path.parent.mkdir(parents=True, exist_ok=True)
         serialized = json.dumps(self._data, indent=2, ensure_ascii=False)
-        fd, tmp_name = tempfile.mkstemp(dir=str(self._path.parent), suffix=".tmp")
+        try:
+            self._atomic_write(self._path, serialized)
+        except OSError:
+            # Serverless read-only FS fallback (e.g. Vercel /tmp)
+            tmp_target = Path(tempfile.gettempdir()) / "portfolio_data_store" / "portfolio_store.json"
+            self._atomic_write(tmp_target, serialized)
+            self._path = tmp_target
+
+    def _atomic_write(self, target: Path, serialized: str) -> None:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp_name = tempfile.mkstemp(dir=str(target.parent), suffix=".tmp")
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as tmp_file:
                 tmp_file.write(serialized)
-            os.replace(tmp_name, self._path)
+            os.replace(tmp_name, target)
         except Exception:
             if os.path.exists(tmp_name):
                 os.unlink(tmp_name)
