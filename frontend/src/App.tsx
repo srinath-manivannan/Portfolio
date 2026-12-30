@@ -14,6 +14,9 @@ const SystemsPage = lazy(() => import('@/features/systems/SystemsPage'));
 const ExperiencePage = lazy(() => import('@/features/experience/ExperiencePage'));
 const SecurityPage = lazy(() => import('@/features/security/SecurityPage'));
 const ContactPage = lazy(() => import('@/features/contact/ContactPage'));
+const AdminLoginPage = lazy(() => import('@/features/admin/AdminLoginPage'));
+const AdminDashboardPage = lazy(() => import('@/features/admin/AdminDashboardPage'));
+import { AdminGuard } from '@/features/admin/AdminGuard';
 
 export function App() {
   const dispatch = useAppDispatch();
@@ -39,6 +42,15 @@ export function App() {
                 <Route path="/experience" element={<ExperiencePage />} />
                 <Route path="/security" element={<SecurityPage />} />
                 <Route path="/contact" element={<ContactPage />} />
+                <Route path="/admin/login" element={<AdminLoginPage />} />
+                <Route
+                  path="/admin/dashboard"
+                  element={
+                    <AdminGuard>
+                      <AdminDashboardPage />
+                    </AdminGuard>
+                  }
+                />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>

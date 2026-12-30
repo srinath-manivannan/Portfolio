@@ -6,6 +6,7 @@ import ragReducer from '@/features/rag/ragSlice';
 import voiceReducer from '@/features/voice/voiceSlice';
 import warehouseReducer from '@/features/warehouse/warehouseSlice';
 import extractReducer from '@/features/extract/extractSlice';
+import adminReducer from '@/features/admin/adminSlice';
 
 export const store = configureStore({
   reducer: {
@@ -16,6 +17,7 @@ export const store = configureStore({
     voice: voiceReducer,
     warehouse: warehouseReducer,
     extract: extractReducer,
+    admin: adminReducer,
   },
 });
 

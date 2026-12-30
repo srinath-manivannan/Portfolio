@@ -6,10 +6,13 @@ Reads strictly from environment variables without bundling secrets.
 from __future__ import annotations
 
 import os
+import secrets
 from functools import lru_cache
 from typing import List
 
 from pydantic import BaseModel, Field
+
+_EPHEMERAL_SESSION_SECRET = secrets.token_hex(32)
 
 
 class Settings(BaseModel):
@@ -34,6 +37,14 @@ class Settings(BaseModel):
     rate_limit_rpm: int = Field(default=120, ge=10, le=5000)
     max_request_bytes: int = Field(default=262144, ge=4096, le=2097152)
 
+    # Owner-only Admin CMS auth (Rules 27, 112, 137, 143 — NO hardcoded default password)
+    admin_email: str = Field(default="srinathmpro2001@gmail.com")
+    admin_password: str = Field(default="")
+    admin_password_hash: str = Field(default="")
+    session_secret: str = Field(default="")
+    session_ttl_minutes: int = Field(default=60, ge=5, le=720)
+    store_path: str = Field(default="data_store/portfolio_store.json")
+
     gemini_api_key: str = Field(default="")
     gemini_model: str = Field(default="gemini-2.0-flash")
     openai_api_key: str = Field(default="")
@@ -53,6 +64,14 @@ class Settings(BaseModel):
     @property
     def has_pinecone(self) -> bool:
         return bool(self.pinecone_api_key.strip() and self.pinecone_index_host.strip())
+
+    @property
+    def admin_configured(self) -> bool:
+        return bool(self.admin_password.strip() or self.admin_password_hash.strip())
+
+    @property
+    def effective_session_secret(self) -> str:
+        return self.session_secret.strip() or _EPHEMERAL_SESSION_SECRET
 
 
 def _parse_origins(raw: str | None) -> List[str]:
@@ -78,6 +97,12 @@ def get_settings() -> Settings:
         cors_origins=_parse_origins(os.getenv("CORS_ORIGINS")),
         rate_limit_rpm=int(os.getenv("RATE_LIMIT_RPM", "120")),
         max_request_bytes=int(os.getenv("MAX_REQUEST_BYTES", "262144")),
+        admin_email=os.getenv("ADMIN_EMAIL", "srinathmpro2001@gmail.com").strip().lower(),
+        admin_password=os.getenv("ADMIN_PASSWORD", ""),
+        admin_password_hash=os.getenv("ADMIN_PASSWORD_HASH", ""),
+        session_secret=os.getenv("SESSION_SECRET", ""),
+        session_ttl_minutes=int(os.getenv("SESSION_TTL_MINUTES", "60")),
+        store_path=os.getenv("PORTFOLIO_STORE_PATH", "data_store/portfolio_store.json"),
         gemini_api_key=os.getenv("GEMINI_API_KEY", ""),
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.0-flash"),
         openai_api_key=os.getenv("OPENAI_API_KEY", ""),

@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from app.core.config import get_settings
 from app.core.responses import error_response, success_response
 from app.core.security import SecurityAndTelemetryMiddleware, SlidingWindowRateLimiter
+from app.features.admin.routes import router as admin_router
 from app.features.contact.routes import router as contact_router
 from app.features.extract.routes import router as extract_router
 from app.features.portfolio.routes import router as portfolio_router
@@ -36,13 +37,13 @@ def create_app() -> FastAPI:
     limiter = SlidingWindowRateLimiter(settings.rate_limit_rpm)
     app.state.rate_limiter = limiter
 
-    # Restricted CORS allowlist (Rules 89, 166)
+    # Restricted CORS allowlist with credential support for HttpOnly owner session (Rules 89, 166)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_credentials=False,
-        allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Content-Type", "X-Request-ID", "Accept"],
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "X-Request-ID", "Accept", "X-CSRF-Protection"],
     )
     app.add_middleware(SecurityAndTelemetryMiddleware, settings=settings, limiter=limiter)
 
@@ -81,6 +82,7 @@ def create_app() -> FastAPI:
         )
 
     prefix = settings.api_prefix
+    app.include_router(admin_router, prefix=prefix)
     app.include_router(portfolio_router, prefix=prefix)
     app.include_router(search_router, prefix=prefix)
     app.include_router(rag_router, prefix=prefix)
