@@ -25,7 +25,7 @@ export function Hero3DShowcase() {
   const theme = useTheme();
   const navigate = useNavigate();
   const isDark = theme.palette.mode === 'dark';
-  const { settings: quality, finePointer } = useDeviceTier();
+  const { settings: quality, finePointer, canStart3d } = useDeviceTier();
 
   const studioValue = useMemo(
     () => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('studio') : null),
@@ -251,7 +251,7 @@ export function Hero3DShowcase() {
             </Suspense>
           </ErrorBoundary>
         )}
-        {!stageWanted && !quality.autoStart && (
+        {!stageWanted && !quality.autoStart && canStart3d && (
           <Button
             variant="contained"
             size="small"

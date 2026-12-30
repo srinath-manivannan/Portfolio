@@ -48,7 +48,7 @@ jobs:
       - name: Install dependencies cleanly
         run: npm ci
       - name: Strict TypeScript check
-        run: npx tsc --noEmit
+        run: npm run typecheck
       - name: ESLint check
         run: npm run lint
       - name: Vitest unit tests

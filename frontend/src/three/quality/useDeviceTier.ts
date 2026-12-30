@@ -32,6 +32,8 @@ function readTier(): TierSettings {
 
 export interface DeviceTierState {
   settings: TierSettings;
+  /** WebGL exists, so the visitor can be offered 3D even on the picture-only tier. */
+  canStart3d: boolean;
   /** Mouse or trackpad: safe to let a drag rotate the scene without blocking page scroll. */
   finePointer: boolean;
 }
@@ -40,6 +42,7 @@ export interface DeviceTierState {
 export function useDeviceTier(): DeviceTierState {
   const [state, setState] = useState<DeviceTierState>(() => ({
     settings: readTier(),
+    canStart3d: typeof window !== 'undefined' && supportsWebGL(),
     finePointer:
       typeof window !== 'undefined' && typeof window.matchMedia === 'function'
         ? window.matchMedia('(pointer: fine)').matches
@@ -50,7 +53,11 @@ export function useDeviceTier(): DeviceTierState {
     if (typeof window.matchMedia !== 'function') return undefined;
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onChange = () =>
-      setState({ settings: readTier(), finePointer: window.matchMedia('(pointer: fine)').matches });
+      setState({
+        settings: readTier(),
+        canStart3d: supportsWebGL(),
+        finePointer: window.matchMedia('(pointer: fine)').matches,
+      });
     media.addEventListener('change', onChange);
     return () => media.removeEventListener('change', onChange);
   }, []);
