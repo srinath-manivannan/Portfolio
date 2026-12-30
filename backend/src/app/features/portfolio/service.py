@@ -48,6 +48,17 @@ class PortfolioService:
             return groups
         return [g for g in groups if role in g["roleTags"]]
 
+    def get_snapshot(self) -> Dict[str, Any]:
+        """Everything the first screen needs, in one reply instead of six."""
+        return {
+            "profile": self.get_profile_bundle(),
+            "experiences": self.get_experience(),
+            "projects": self.get_projects(),
+            "repos": self.get_repos(),
+            "skills": self.get_skills(),
+            "posture": self.get_security_posture(),
+        }
+
     def get_security_posture(self) -> Dict[str, Any]:
         return {
             "status": "compliant",

@@ -101,6 +101,17 @@ test('Full-stack portfolio E2E, 3D Avatar, 5 AI Labs & Owner Guard', async ({ pa
   await page.goto('/security', { waitUntil: 'networkidle' });
   await expect(page.getByText(/217-Rule Compliance Posture/i)).toBeVisible({ timeout: 8000 });
 
+  // Contact form on a live backend that has no email key: no false "delivered", no failed
+  // request in the console, and a ready email draft instead.
+  await page.goto('/contact', { waitUntil: 'networkidle' });
+  await page.getByLabel(/Your Name/i).fill('Recruiter Test');
+  await page.getByLabel(/Work Email/i).fill('recruiter@example.com');
+  await page.getByLabel(/Message/i).fill('Interested in discussing an AI engineer role.');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByText(/This site does not send email itself/i)).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole('link', { name: 'Open email draft' })).toHaveAttribute('href', /^mailto:/);
+  await expect(page.getByText(/in Srinath's inbox/i)).toHaveCount(0);
+
   // Owner-Only Admin Route Guard redirects unauthenticated visitors to /admin/login
   await page.goto('/admin/dashboard', { waitUntil: 'networkidle' });
   await expect(page).toHaveURL(/\/admin\/login/);

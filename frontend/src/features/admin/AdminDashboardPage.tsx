@@ -64,7 +64,7 @@ const EMPTY_EXP: ExperienceUpsertPayload = {
 export default function AdminDashboardPage() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { email, auditLog } = useAppSelector((s) => s.admin);
+  const { email, auditLog, storage } = useAppSelector((s) => s.admin);
   const { profile, projects, experiences } = useAppSelector((s) => s.portfolio);
 
   const [tab, setTab] = useState<'profile' | 'projects' | 'experience' | 'audit'>('profile');
@@ -201,6 +201,14 @@ export default function AdminDashboardPage() {
             Sign Out
           </Button>
         </Stack>
+
+        {storage && storage !== 'file' && (
+          <Alert severity="warning">
+            {storage === 'temporary'
+              ? 'This server keeps edits in temporary storage. They disappear when the server instance is replaced, and other instances do not see them. This is how Vercel works. Download a backup after editing; for lasting changes, edit the data files in the repository.'
+              : 'This server cannot write to disk. Edits live in memory only and disappear when the server restarts. Download a backup after editing.'}
+          </Alert>
+        )}
 
         {notice && <Alert severity={notice.severity}>{notice.text}</Alert>}
 

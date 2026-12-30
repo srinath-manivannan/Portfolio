@@ -148,8 +148,19 @@ test('Static Vercel simulation: Light-first premium UI, all 12 routes, zero cras
   await page.getByLabel(/Your Name/i).fill('Recruiter Test');
   await page.getByLabel(/Work Email/i).fill('recruiter@example.com');
   await page.getByLabel(/Message/i).fill('Interested in discussing an AI Architect role.');
-  await page.getByRole('button', { name: 'Send Inquiry' }).click();
-  await expect(page.getByText(/Draft saved locally on screen/i)).toBeVisible({ timeout: 8000 });
+  await page.getByRole('button', { name: 'Send message' }).click();
+  // No backend on a static host: the site must not claim delivery. It hands over an email
+  // draft that holds exactly what was typed.
+  await expect(page.getByText(/send it from your email/i)).toBeVisible({ timeout: 8000 });
+  await expect(page.getByText(/in Srinath's inbox/i)).toHaveCount(0);
+  const draftHref = await page.getByRole('link', { name: 'Open email draft' }).getAttribute('href');
+  expect(draftHref).toMatch(/^mailto:[^?]+@[^?]+\?subject=/);
+  const draftBody = new URLSearchParams((draftHref ?? '').split('?')[1]).get('body') ?? '';
+  expect(draftBody).toContain('Name: Recruiter Test');
+  expect(draftBody).toContain('Email: recruiter@example.com');
+  expect(draftBody).toContain('Interested in discussing an AI Architect role.');
+  // The form keeps what was typed, so nothing is lost if the mail app does not open.
+  await expect(page.getByLabel(/Message/i)).toHaveValue('Interested in discussing an AI Architect role.');
 
   // 11. /admin/dashboard guard redirects to /admin/login
   await page.goto('/admin/dashboard', { waitUntil: 'networkidle' });

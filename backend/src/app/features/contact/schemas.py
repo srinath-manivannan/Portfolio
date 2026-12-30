@@ -22,3 +22,5 @@ class ContactInquiryRequest(BaseModel):
         "Freelance / Advisory",
     ] = "AI Full-Stack Engineer"
     message: str = Field(..., min_length=10, max_length=2000)
+    # Hidden form field that people never see or fill. Form-filling bots do, and are dropped.
+    website: str = Field(default="", max_length=200)

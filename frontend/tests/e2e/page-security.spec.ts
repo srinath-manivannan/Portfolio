@@ -70,7 +70,7 @@ test.describe('Page security headers', () => {
       }
       if (route === '/contact') {
         // Runs the form rules. The validation library must not try eval() to speed itself up.
-        await page.getByRole('button', { name: 'Send Inquiry' }).click();
+        await page.getByRole('button', { name: 'Send message' }).click();
         await expect(page.getByRole('alert')).toContainText('Please enter your name.');
       }
       expect(await readViolations(), `violations on ${route}`).toEqual([]);

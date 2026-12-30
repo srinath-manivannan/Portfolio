@@ -17,6 +17,15 @@ def _get_service() -> PortfolioService:
     return PortfolioService(PortfolioRepository(), get_settings())
 
 
+@router.get("/snapshot")
+async def get_snapshot(request: Request) -> JSONResponse:
+    response = success_response(request, _get_service().get_snapshot())
+    # Public data, the same for every visitor: a CDN may keep it for a minute and serve a
+    # slightly old copy while it fetches a new one. Browsers always ask again.
+    response.headers["Cache-Control"] = "public, max-age=0, s-maxage=60, stale-while-revalidate=600"
+    return response
+
+
 @router.get("/profile")
 async def get_profile(request: Request) -> JSONResponse:
     return success_response(request, _get_service().get_profile_bundle())

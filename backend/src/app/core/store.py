@@ -8,18 +8,32 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 import os
 import tempfile
 import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from app.core.config import get_settings
 from app.data.experience_data import EXPERIENCES, SKILL_GROUPS
 from app.data.profile_data import PROFILE_DATA, ROLE_LENSES, SECURITY_PILLARS
 from app.data.projects_data import GITHUB_REPOS, PROJECTS
+
+logger = logging.getLogger("portfolio.store")
+
+# Where the owner's edits currently live.
+#   file      - the configured path; survives a restart of this server
+#   temporary - the system temp folder; lost when the server instance is replaced
+#               (this is what happens on Vercel, whose code folder is read-only)
+#   memory    - nowhere on disk; lost when this process stops
+StorageMode = Literal["file", "temporary", "memory"]
+
+
+def _temp_store_path() -> Path:
+    return Path(tempfile.gettempdir()) / "portfolio_data_store" / "portfolio_store.json"
 
 
 def _seed_payload() -> Dict[str, Any]:
@@ -39,32 +53,62 @@ class PortfolioStore:
     """Thread-safe atomic JSON document store with automatic default seeding."""
 
     def __init__(self, path: str) -> None:
-        self._path = Path(path)
+        self._configured_path = Path(path)
         self._lock = threading.RLock()
+        # Known only after the first write (or a probe); None means "not found out yet".
+        self._storage_mode: Optional[StorageMode] = None
         self._data: Dict[str, Any] = self._load_or_seed()
 
+    def _targets(self) -> List[tuple[Path, StorageMode]]:
+        """Places to keep the store, best first."""
+        return [(self._configured_path, "file"), (_temp_store_path(), "temporary")]
+
+    @property
+    def storage_mode(self) -> StorageMode:
+        """Where edits are kept right now (see StorageMode)."""
+        with self._lock:
+            if self._storage_mode is None:
+                self._storage_mode = self._probe_storage_mode()
+            return self._storage_mode
+
+    def _probe_storage_mode(self) -> StorageMode:
+        """Find the first place that accepts a file, without writing the store itself."""
+        for target, mode in self._targets():
+            try:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                fd, probe = tempfile.mkstemp(dir=str(target.parent), suffix=".probe")
+                os.close(fd)
+                os.unlink(probe)
+            except OSError:
+                continue
+            return mode
+        return "memory"
+
     def _load_or_seed(self) -> Dict[str, Any]:
-        tmp_fallback = Path(tempfile.gettempdir()) / "portfolio_data_store" / "portfolio_store.json"
-        for candidate in (self._path, tmp_fallback):
+        for candidate, _mode in self._targets():
             if candidate.exists():
                 try:
                     loaded = json.loads(candidate.read_text(encoding="utf-8"))
                     if isinstance(loaded, dict) and "profile" in loaded and "projects" in loaded:
-                        self._path = candidate
                         return loaded
                 except (OSError, json.JSONDecodeError):
                     pass
         return _seed_payload()
 
     def _persist(self) -> None:
+        """Write the store to disk. A disk that cannot be written never fails the request:
+        the data stays in memory and ``storage_mode`` says so."""
         serialized = json.dumps(self._data, indent=2, ensure_ascii=False)
-        try:
-            self._atomic_write(self._path, serialized)
-        except OSError:
-            # Serverless read-only FS fallback (e.g. Vercel /tmp)
-            tmp_target = Path(tempfile.gettempdir()) / "portfolio_data_store" / "portfolio_store.json"
-            self._atomic_write(tmp_target, serialized)
-            self._path = tmp_target
+        for target, mode in self._targets():
+            try:
+                self._atomic_write(target, serialized)
+            except OSError:
+                continue
+            self._storage_mode = mode
+            return
+        if self._storage_mode != "memory":
+            logger.warning("portfolio_store_not_writable: edits are kept in memory only")
+        self._storage_mode = "memory"
 
     def _atomic_write(self, target: Path, serialized: str) -> None:
         target.parent.mkdir(parents=True, exist_ok=True)

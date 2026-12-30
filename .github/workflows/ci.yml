@@ -34,6 +34,8 @@ jobs:
           cd .. && /tmp/runtime-only/bin/python -c "import sys; sys.path.insert(0, 'api'); import index; assert index.app is not None"
       - name: Run Ruff lint
         run: ruff check src tests
+      - name: Strict type check (mypy)
+        run: PYTHONPATH=src mypy src
       - name: Run pytest suite
         run: PYTHONPATH=src pytest -v
       - name: Audit Python dependencies (a known vulnerability fails the job)
@@ -89,7 +91,12 @@ jobs:
         run: |
           # The suite opens every page many times from one address; the default limit of
           # 120 requests a minute is tested on its own in backend/tests.
-          RATE_LIMIT_RPM=5000 PYTHONPATH=backend/src python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 &
+          # The owner password is a throwaway value made for this run only; the owner test
+          # reads the same value from E2E_ADMIN_PASSWORD. Edits go to a temporary store file.
+          export E2E_ADMIN_PASSWORD="$(openssl rand -hex 16)"
+          ADMIN_PASSWORD="$E2E_ADMIN_PASSWORD" SESSION_SECRET="$(openssl rand -hex 32)" \
+            PORTFOLIO_STORE_PATH="$RUNNER_TEMP/portfolio_store.json" \
+            RATE_LIMIT_RPM=5000 PYTHONPATH=backend/src python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 &
           API_PID=$!
           (cd frontend && npx vite preview --host 127.0.0.1 --port 4173 --strictPort) &
           WEB_PID=$!

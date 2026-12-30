@@ -50,7 +50,7 @@ export function extractAdminError(err: unknown): string {
 
 export async function getAdminSession(): Promise<AdminSessionInfo> {
   if (isStaticDemoMode() || !(await ensureBackendChecked())) {
-    return { authenticated: false, configured: false, email: null, expiresAt: null };
+    return { authenticated: false, configured: false, email: null, expiresAt: null, storage: null };
   }
   const resp = await adminHttp.get<unknown>('/session');
   return unwrap<AdminSessionInfo>(resp.data, resp.headers as Record<string, unknown>);

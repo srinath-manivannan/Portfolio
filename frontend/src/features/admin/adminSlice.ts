@@ -6,7 +6,7 @@ import {
   loginAdmin,
   logoutAdmin,
 } from '@/features/admin/adminService';
-import type { AuditEntry } from '@/features/admin/admin.types';
+import type { AuditEntry, StorageMode } from '@/features/admin/admin.types';
 import type { RequestStatus } from '@/shared/types/portfolio.types';
 
 /** Stores ONLY non-sensitive session metadata — NEVER passwords or tokens (Rule 57). */
@@ -15,6 +15,7 @@ interface AdminState {
   configured: boolean;
   email: string | null;
   expiresAt: string | null;
+  storage: StorageMode | null;
   auditLog: AuditEntry[];
   sessionStatus: RequestStatus;
   loginStatus: RequestStatus;
@@ -26,6 +27,7 @@ const initialState: AdminState = {
   configured: false,
   email: null,
   expiresAt: null,
+  storage: null,
   auditLog: [],
   sessionStatus: 'idle',
   loginStatus: 'idle',
@@ -88,12 +90,14 @@ const adminSlice = createSlice({
         state.configured = action.payload.configured;
         state.email = action.payload.email;
         state.expiresAt = action.payload.expiresAt;
+        state.storage = action.payload.storage ?? null;
       })
       .addCase(checkAdminSession.rejected, (state) => {
         state.sessionStatus = 'failed';
         state.authenticated = false;
         state.email = null;
         state.expiresAt = null;
+        state.storage = null;
       })
       .addCase(signInOwner.pending, (state) => {
         state.loginStatus = 'loading';
@@ -105,6 +109,7 @@ const adminSlice = createSlice({
         state.configured = true;
         state.email = action.payload.email;
         state.expiresAt = action.payload.expiresAt;
+        state.storage = action.payload.storage ?? null;
       })
       .addCase(signInOwner.rejected, (state, action) => {
         state.loginStatus = 'failed';
@@ -115,6 +120,7 @@ const adminSlice = createSlice({
         state.authenticated = false;
         state.email = null;
         state.expiresAt = null;
+        state.storage = null;
         state.auditLog = [];
         state.error = null;
       })

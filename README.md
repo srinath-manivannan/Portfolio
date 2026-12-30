@@ -33,7 +33,7 @@ Portfolio/
 │       ├── search/    # English / Tamil / Tanglish hybrid vector + BM25 + GLiNER-style entity extraction
 │       ├── rag/       # Grounded RAG Q&A with inline citations + OpenAI -> Gemini circuit-breaker failover
 │       ├── extract/   # Uddlo freight document auto-fill + Poorvika 2-tier ticket classifier
-│       ├── voice/     # Dictate & Voice-to-Voice turn engine + WebSocket adapter + tool-calling trace
+│       ├── voice/     # Dictate & Voice-to-Voice turn engine + tool-calling trace
 │       ├── warehouse/ # 3D spatial layout, volumetric SKU fit-check, printable QR bin label payloads
 │       └── contact/   # Zod + Pydantic validated recruiter inquiry intake
 ├── frontend/src/

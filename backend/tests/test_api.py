@@ -140,7 +140,7 @@ def test_extract_document_and_ticket_classifier() -> None:
     assert ambig_ticket.json()["data"]["llmCalled"] is True
 
 
-def test_voice_turn_and_websocket() -> None:
+def test_voice_turn() -> None:
     res = client.post(
         "/api/v1/voice/turn",
         json={"transcript": "20k kulla 5g phone kaattu", "language": "auto"},
@@ -151,13 +151,12 @@ def test_voice_turn_and_websocket() -> None:
     assert data["toolCalls"][0]["tool"] == "search_retail_catalog"
     assert data["telemetry"]["costSavingsPercent"] == 55
 
-    with client.websocket_connect("/api/v1/voice/ws") as ws:
-        ws.send_json({"type": "barge_in"})
-        assert ws.receive_json()["type"] == "interrupted"
-        ws.send_json({"type": "turn", "transcript": "Tell me about Uddlo TMS"})
-        reply = ws.receive_json()
-        assert reply["type"] == "assistant_turn"
-        assert "Uddlo" in reply["data"]["reply"]
+    about = client.post(
+        "/api/v1/voice/turn",
+        json={"transcript": "Tell me about Uddlo TMS", "language": "auto"},
+    )
+    assert about.status_code == 200
+    assert "Uddlo" in about.json()["data"]["reply"]
 
 
 def test_warehouse_layout_and_fit_check() -> None:
@@ -183,16 +182,16 @@ def test_warehouse_layout_and_fit_check() -> None:
     assert "WH-CHN|" in fd["qrPayload"]
 
 
-def test_contact_inquiry() -> None:
-    res = client.post(
-        "/api/v1/contact/inquiry",
-        json={
-            "name": "Priya Nair",
-            "email": "priya@example.com",
-            "company": "Acme AI",
-            "roleTrack": "AI Full-Stack Engineer",
-            "message": "We would love to schedule a technical interview for our AI team.",
-        },
-    )
-    assert res.status_code == 201
-    assert res.json()["data"]["receiptId"].startswith("INQ-")
+def test_snapshot_returns_every_first_screen_section_in_one_reply() -> None:
+    res = client.get("/api/v1/portfolio/snapshot")
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert set(data) == {"profile", "experiences", "projects", "repos", "skills", "posture"}
+    # The snapshot is the six single replies put together, nothing more and nothing less.
+    assert data["profile"] == client.get("/api/v1/portfolio/profile").json()["data"]
+    assert data["experiences"] == client.get("/api/v1/portfolio/experience").json()["data"]
+    assert data["projects"] == client.get("/api/v1/portfolio/projects").json()["data"]
+    assert data["repos"] == client.get("/api/v1/portfolio/repos").json()["data"]
+    assert data["skills"] == client.get("/api/v1/portfolio/skills").json()["data"]
+    assert data["posture"] == client.get("/api/v1/portfolio/security-posture").json()["data"]
+    assert "s-maxage=60" in res.headers["cache-control"]

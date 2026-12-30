@@ -1,6 +1,7 @@
 export const API_ENDPOINTS = {
   healthz: '/healthz',
   portfolio: {
+    snapshot: '/portfolio/snapshot',
     profile: '/portfolio/profile',
     experience: '/portfolio/experience',
     projects: '/portfolio/projects',
@@ -21,13 +22,13 @@ export const API_ENDPOINTS = {
   },
   voice: {
     turn: '/voice/turn',
-    wsPath: '/api/v1/voice/ws',
   },
   warehouse: {
     layout: '/warehouse/layout',
     fitCheck: '/warehouse/fit-check',
   },
   contact: {
+    status: '/contact/status',
     inquiry: '/contact/inquiry',
   },
 } as const;
