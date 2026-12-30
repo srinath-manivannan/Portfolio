@@ -75,13 +75,13 @@ The one-line script is the only inline script on the site. The page security pol
 it by its exact SHA-256 hash; the build stops if the two do not match.
 
 Measured on a test machine with Lighthouse's phone profile on 30 Dec 2026 (not on real
-phones, simulated slow connection):
+phones, simulated slow connection; the home page 16 times, every other page once):
 
 | Page | Performance | First paint | Accessibility, best practices, SEO |
 |---|---|---|---|
 | Home page (ready-made HTML) | 99 | 1.5 s | 100, 100, 100 |
-| The ten other public pages (empty page first, then the app draws) | 82 to 91 | 2.8 to 3.1 s | 100, 100, 100 |
-| A role link such as `/?role=fde` (drawn by the app) | 90 | 2.2 s | 100, 100, 100 |
+| The ten other public pages (empty page first, then the app draws) | 81 to 91 | 2.8 to 3.1 s | 100, 100, 100 |
+| A role link such as `/?role=fde` (drawn by the app) | 91 | 2.2 s | 100, 100, 100 |
 
 The owner login page is kept out of search engines on purpose, so its SEO score is 66.
 
