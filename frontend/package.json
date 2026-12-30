@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build --ssr src/prerender/renderHomePage.tsx --outDir .prerender && node scripts/prerender.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
@@ -38,6 +38,8 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@emotion/cache": "^11.14.0",
+    "@emotion/server": "^11.11.0",
     "@eslint/js": "^9.17.0",
     "@playwright/test": "^1.49.1",
     "@testing-library/jest-dom": "^8.0.0",

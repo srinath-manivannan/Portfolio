@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,8 +13,36 @@ const securityHeaders = JSON.parse(
 // describes. Vercel and GitHub Actions both provide it; a local build has none.
 const buildCommit = process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? '';
 
-export default defineConfig({
-  plugins: [react()],
+/**
+ * `vite preview` answers every unknown page address with index.html. In this site index.html
+ * is the home page already drawn, so every other page address gets app.html (the empty page)
+ * instead, the same as the Docker server and Vercel do.
+ */
+function shellForOtherPages(): Plugin {
+  const shell = path.resolve(import.meta.dirname, './dist/app.html');
+  return {
+    name: 'portfolio-shell-for-other-pages',
+    configurePreviewServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const address = (req.url ?? '/').split(/[?#]/)[0] ?? '/';
+        const isPage =
+          (req.method === 'GET' || req.method === 'HEAD') &&
+          address !== '/' &&
+          !path.posix.basename(address).includes('.') &&
+          !address.startsWith('/api/') &&
+          address !== '/healthz' &&
+          address !== '/readyz';
+        if (isPage && fs.existsSync(shell)) {
+          req.url = '/app.html';
+        }
+        next();
+      });
+    },
+  };
+}
+
+export default defineConfig(({ isSsrBuild }) => ({
+  plugins: [react(), shellForOtherPages()],
   define: {
     'import.meta.env.VITE_BUILD_COMMIT': JSON.stringify(buildCommit),
   },
@@ -52,10 +80,20 @@ export default defineConfig({
       },
     },
   },
+  // The second build (`vite build --ssr`, see scripts/prerender.mjs) makes one Node file that
+  // draws the home page to HTML. Every package is bundled into it, so it runs without
+  // depending on how Node resolves each package's module format.
+  ssr: {
+    noExternal: true,
+  },
   build: {
     sourcemap: false,
-    chunkSizeWarningLimit: 900,
-    rolldownOptions: {
+    // The Node file that draws the home page needs no copy of the public folder.
+    copyPublicDir: !isSsrBuild,
+    chunkSizeWarningLimit: isSsrBuild ? 5000 : 900,
+    rolldownOptions: isSsrBuild
+      ? {}
+      : {
       output: {
         codeSplitting: {
           // Long-lived vendor chunks: they change only when a package is upgraded, so a returning
@@ -96,4 +134,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

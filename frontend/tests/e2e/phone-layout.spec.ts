@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 
 /**
  * Phone layout: nothing may be wider than the screen, and the parts that were cut off on a
@@ -19,24 +19,30 @@ const ROUTES = [
   '/admin/login',
 ];
 
-/** Elements that stick out to the right of the screen, not counting strips that scroll sideways by design. */
+/**
+ * Elements a visitor can see sticking out to the right of the screen.
+ *
+ * What counts is the part that is really shown. Content inside a strip that scrolls sideways
+ * by design, a label in the 3D scene that the scene's own frame cuts off, and text kept for
+ * screen readers in a 1 px box all end where their container ends.
+ */
 async function stickingOut(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const screenWidth = document.documentElement.clientWidth;
-    // True for content inside a strip that scrolls sideways, and for content kept in the page
-    // for screen readers only (clipped to a 1 px box, so it is never seen).
-    const insideScroller = (element: Element): boolean => {
+    /** Right edge of the part of the element that is not cut off by a container. */
+    const shownRight = (element: Element): number => {
+      let right = element.getBoundingClientRect().right;
       for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
-        const style = getComputedStyle(parent);
-        if (/(auto|scroll)/.test(style.overflowX)) return true;
-        if (style.overflowX === 'hidden' && parent.getBoundingClientRect().width <= 1) return true;
+        if (getComputedStyle(parent).overflowX !== 'visible') {
+          right = Math.min(right, parent.getBoundingClientRect().right);
+        }
       }
-      return false;
+      return right;
     };
     const found: string[] = [];
     for (const element of document.querySelectorAll('body *')) {
       const box = element.getBoundingClientRect();
-      if (box.width > 0 && box.right > screenWidth + 0.5 && box.left < screenWidth && !insideScroller(element)) {
+      if (box.width > 0 && box.left < screenWidth && shownRight(element) > screenWidth + 0.5) {
         found.push(`${element.tagName.toLowerCase()} "${(element.textContent ?? '').trim().slice(0, 40)}" right=${Math.round(box.right)}`);
       }
     }
@@ -59,6 +65,24 @@ for (const width of [360, 390]) {
     }
   });
 }
+
+test.describe('On a weak phone, where a still picture stands in for 3D', () => {
+  test.use({ deviceClass: 'weak' });
+
+  test('the two pages with 3D are no wider than a 360 px screen', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    for (const route of ['/', '/labs/warehouse']) {
+      await page.goto(route, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(300);
+      await expect(page.locator('canvas'), route).toHaveCount(0);
+      const extra = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(extra, `${route} scrolls sideways by ${extra} px`).toBeLessThanOrEqual(1);
+      expect(await stickingOut(page), `${route} has parts wider than the screen`).toEqual([]);
+    }
+  });
+});
 
 test.describe('Phone layout of the parts that used to be cut off', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

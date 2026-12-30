@@ -66,15 +66,36 @@ export function sampleGesture(gesture: GestureId, t: number, energy: number, out
     out.head.yaw = -0.1 + drift * 0.04;
     out.head.pitch = 0.02;
   } else if (gesture === 'type') {
-    const tapR = Math.sin(t * 11) * 0.035;
-    const tapL = Math.sin(t * 11 + 1.9) * 0.035;
+    const tapR = Math.sin(t * 11) * TYPE_TAP;
+    const tapL = Math.sin(t * 11 + 1.9) * TYPE_TAP;
+    // Each hand also wanders a little across the keys, at its own pace.
+    const reachR = Math.sin(t * 1.3) * TYPE_REACH;
+    const reachL = Math.sin(t * 1.7 + 1) * TYPE_REACH;
     out.weight.left = 1;
     out.weight.right = 1;
-    // Both forearms forward and slightly inward, palms down, with small alternating taps.
-    setArm(out.arm.right, 'right', -0.22, -0.9, 0.22, 0.12, -0.1 + tapR, 1, -1.35);
-    setArm(out.arm.left, 'left', -0.22, -0.9, 0.22, 0.12, -0.1 + tapL, 1, -1.35);
-    // Mostly looking at the visitor, with a glance down at the screen now and then.
-    out.head.pitch = 0.03 + Math.max(0, Math.sin(t * 0.55)) * 0.09;
+    // Elbows at the sides, forearms forward and turned in toward each other, palms down:
+    // the hands meet over the keyboard instead of resting on the desk beside the laptop.
+    setArm(out.arm.right, 'right', -0.1, -0.95, 0.28, TYPE_FOREARM_IN + reachR, -0.1 + tapR, 0.83, -1.35);
+    setArm(out.arm.left, 'left', -0.1, -0.95, 0.28, TYPE_FOREARM_IN + reachL, -0.1 + tapL, 0.83, -1.35);
+    // Eyes on the screen; once in each cycle he looks up at the visitor for a moment.
+    out.head.pitch = TYPE_HEAD_DOWN - typeLookUp(t) * (TYPE_HEAD_DOWN - TYPE_HEAD_UP) + Math.sin(t * 0.9) * 0.012;
   }
   return out;
+}
+
+/** How far the forearms turn inward while typing (share of the forearm direction, before scaling). */
+export const TYPE_FOREARM_IN = 0.54;
+const TYPE_TAP = 0.03;
+const TYPE_REACH = 0.035;
+/** Head pitch while reading the screen, and while looking up at the visitor (radians, down is positive). */
+export const TYPE_HEAD_DOWN = 0.17;
+export const TYPE_HEAD_UP = 0.02;
+/** One look at the visitor per this many seconds of typing. */
+export const TYPE_LOOK_CYCLE_S = 9;
+
+/** 0 while he reads the screen, rising smoothly to 1 and back while he looks up (about 1.8 s per cycle). */
+export function typeLookUp(t: number): number {
+  const phase = (((t % TYPE_LOOK_CYCLE_S) + TYPE_LOOK_CYCLE_S) % TYPE_LOOK_CYCLE_S) / TYPE_LOOK_CYCLE_S;
+  if (phase < 0.72 || phase > 0.92) return 0;
+  return Math.sin(((phase - 0.72) / 0.2) * Math.PI);
 }

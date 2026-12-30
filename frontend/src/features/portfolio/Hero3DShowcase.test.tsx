@@ -94,7 +94,14 @@ describe('Hero character: picture first, 3D after', () => {
     const poster = screen.getByAltText('Srinath Manivannan, shown as a 3D character');
     expect(poster).toHaveAttribute('src', AVATAR_ASSET.poster);
     expect(poster).toHaveAttribute('data-hidden', 'false');
-    expect(poster).toHaveAttribute('fetchpriority', 'high');
+    // The picture is in the page's HTML from the start, so the browser finds it at once without
+    // a hint. On a phone it sits below the first screen (measured: it starts at about 960 px on
+    // a 844 px screen), so a fixed "high" would put it ahead of the files that make the page respond.
+    expect(poster).not.toHaveAttribute('fetchpriority');
+    expect(poster).not.toHaveAttribute('loading', 'lazy');
+    // Its size is stated, so the page does not jump when the file arrives.
+    expect(poster).toHaveAttribute('width', '520');
+    expect(poster).toHaveAttribute('height', '580');
     expect(screen.queryByTestId('stage')).not.toBeInTheDocument();
     expect(screen.getByText('Srinath Manivannan')).toBeInTheDocument();
   });
@@ -143,15 +150,64 @@ describe('Hero character: picture first, 3D after', () => {
     expect(screen.getByRole('button', { name: 'View in 3D' })).toBeInTheDocument();
   });
 
-  it('without WebGL there is the picture only, and no button that could not work', async () => {
+  it('without WebGL the picture stays, the 3D buttons are switched off and the page says why', async () => {
     setDevice({ webgl: false });
-    renderHero();
+    const { user } = renderHero();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3000);
     });
     expect(screen.queryByTestId('stage')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'View in 3D' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Wave Hi' })).not.toBeInTheDocument();
+    expect(screen.getByText('Still picture · no 3D in this browser')).toBeInTheDocument();
+    for (const name of ['Wave Hi', 'Coding', 'Architect', 'At ease', '360° Spin']) {
+      const button = screen.getByRole('button', { name });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute('title', '3D is not available in this browser');
+    }
+    // The spoken greeting needs no 3D, so it stays usable.
+    expect(screen.getByRole('button', { name: 'Hear Me' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Mute greeting voice' }));
+    expect(screen.getByRole('button', { name: 'Unmute greeting voice' })).toBeInTheDocument();
+  });
+
+  it('keeps the pose buttons in the page from the start, so the hero does not grow when 3D begins', async () => {
+    setDevice({ cores: 8, memoryGb: 8 });
+    renderHero();
+    // Before 3D: the buttons are there, usable, and none is marked as the current pose.
+    const before = screen.getByRole('button', { name: 'Coding' });
+    expect(before).toBeEnabled();
+    expect(screen.queryAllByRole('button', { pressed: true })).toEqual([]);
+
+    await waitForStage();
+    avatarIsReady();
+    // After 3D has started it is the very same button: nothing was added below the picture.
+    expect(screen.getByRole('button', { name: 'Coding' })).toBe(before);
+    expect(screen.getByRole('button', { name: 'At ease' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('on a weak device, pressing a pose is a way to ask for 3D: it starts in that pose, without the arrival', async () => {
+    setDevice({ cores: 2, memoryGb: 2 });
+    const { user } = renderHero();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(screen.queryByTestId('stage')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Coding' }));
+    expect(await screen.findByTestId('stage')).toHaveAttribute('data-pose', 'laptop');
+    expect(screen.queryByRole('button', { name: 'View in 3D' })).not.toBeInTheDocument();
+    // Not marked as pressed until the character is really shown in that pose.
+    expect(screen.getByRole('button', { name: 'Coding' })).toHaveAttribute('aria-pressed', 'false');
+    avatarIsReady();
+    expect(screen.getByRole('button', { name: 'Coding' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByText('Arriving…')).not.toBeInTheDocument();
+  });
+
+  it('on a weak device, "360° Spin" also starts 3D', async () => {
+    setDevice({ cores: 2, memoryGb: 2 });
+    const { user } = renderHero();
+    await user.click(screen.getByRole('button', { name: '360° Spin' }));
+    expect(await screen.findByTestId('stage')).toHaveAttribute('data-spin', '1');
   });
 
   it('a touch screen is not told to drag', async () => {

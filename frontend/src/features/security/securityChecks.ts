@@ -49,9 +49,19 @@ export const SECURITY_CHECKS: SecurityCheck[] = [
     area: 'Pages',
     claim: 'Scripts run only from this site. Inline scripts and eval are blocked.',
     enforcedIn: 'frontend/security-headers.json',
-    proof: "script-src 'self' 'wasm-unsafe-eval'",
+    proof: "script-src 'self' 'wasm-unsafe-eval' 'sha256-",
     checkedBy: 'frontend/tests/e2e/page-security.spec.ts',
     test: 'the policy is enforced: an injected inline script does not run',
+  },
+  {
+    id: 'page-one-inline-script',
+    area: 'Pages',
+    claim:
+      'One fixed inline line is allowed, by its SHA-256 hash: it decides, before anything is drawn, whether the ready-made home page is shown. Any change to it is refused.',
+    enforcedIn: 'frontend/scripts/prerender-lib.mjs',
+    proof: 'export const GATE_SCRIPT',
+    checkedBy: 'frontend/tests/unit/prerender.test.ts',
+    test: 'the page security policy lists exactly this script by its hash, and no other',
   },
   {
     id: 'page-csp-all-routes',
@@ -418,7 +428,7 @@ export const SECURITY_CHECKS: SecurityCheck[] = [
 
 /** Things a reader should know that no test can make go away. */
 export const KNOWN_LIMITS: string[] = [
-  'Styles may be written into the page at run time (the policy allows inline styles). The UI library needs this. Scripts get no such exception.',
+  'Styles may be written into the page at run time (the policy allows inline styles). The UI library needs this. Scripts get one exception only: the fixed line listed above.',
   'WebAssembly may be compiled, because the 3D model decoder needs it. Text-to-code eval stays blocked.',
   'The rate limit and the login lockout are counted in the memory of each server instance. With several instances, each keeps its own count.',
   'Signing out cannot cancel a copied session cookie on another server instance. A session ends by itself after its time limit.',

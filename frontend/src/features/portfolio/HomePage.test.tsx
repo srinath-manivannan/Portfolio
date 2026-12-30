@@ -59,6 +59,21 @@ describe('Home page', () => {
     expect(shown.filter((title) => expected.includes(title ?? ''))).toEqual(expected);
   });
 
+  it('says which role view is chosen in a way a screen reader can read, not by colour alone', async () => {
+    const { user } = renderWithProviders(<HomePage />);
+    const picker = screen.getByRole('group', { name: /HIRING FOR A ROLE\?/ });
+    const pressed = () =>
+      within(picker)
+        .getAllByRole('button', { pressed: true })
+        .map((chip) => chip.textContent);
+    expect(pressed()).toEqual([lens('all').label]);
+
+    await user.click(within(picker).getByRole('button', { name: lens('mern').label }));
+    expect(pressed()).toEqual([lens('mern').label]);
+    // The copy-link chip is an action, not a choice: it carries no pressed state.
+    expect(within(picker).getByRole('button', { name: 'Copy link to this view' })).not.toHaveAttribute('aria-pressed');
+  });
+
   it('picking a role changes the pitch, the priority skills and the order of the systems', async () => {
     const { user, store } = renderWithProviders(<HomePage />);
     const frontend = lens('frontend');

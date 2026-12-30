@@ -28,6 +28,20 @@ interface RiggedAvatarProps {
 }
 
 const _mid = new Vector3();
+const DESK_WIDTH = 1.9;
+const DESK_DEPTH = 0.86;
+/** One leg near each corner of the desk top: [x, z]. */
+const DESK_LEGS: [number, number][] = [
+  [-DESK_WIDTH / 2 + 0.08, -DESK_DEPTH / 2 + 0.08],
+  [DESK_WIDTH / 2 - 0.08, -DESK_DEPTH / 2 + 0.08],
+  [-DESK_WIDTH / 2 + 0.08, DESK_DEPTH / 2 - 0.08],
+  [DESK_WIDTH / 2 - 0.08, DESK_DEPTH / 2 - 0.08],
+];
+/** How far the body is turned away from the camera while typing (radians; negative is toward the page text). */
+const TYPE_STANCE_YAW = -0.62;
+/** Where the laptop sits relative to the point between the wrists, in scene units. */
+const LAPTOP_BELOW_WRISTS = 0.1;
+const LAPTOP_AHEAD_OF_WRISTS = 0.25;
 
 /** A rigged GLB character driven by AvatarRig: idle animation, gestures and head look. */
 export function RiggedAvatar({
@@ -108,7 +122,9 @@ export function RiggedAvatar({
       group.position.z = MathUtils.lerp(-1.4, 0, eased);
       group.scale.setScalar(MathUtils.lerp(0.9, 1, eased));
       // Turn the body to the front (idle clips often stand at an angle), plus spins and a slight lean to the pointer.
-      const yawGoal = spinRef.current - rig.idleYaw + lookRef.current.x * 0.1;
+      // At the desk he stands turned a little to one side, so the keyboard and his hands can be seen.
+      const stanceYaw = gesture === 'type' ? TYPE_STANCE_YAW : 0;
+      const yawGoal = spinRef.current - rig.idleYaw + stanceYaw + lookRef.current.x * 0.1;
       group.rotation.y = seededRef.current ? MathUtils.lerp(group.rotation.y, yawGoal, damp(6, dt)) : yawGoal;
       seededRef.current = true;
     }
@@ -135,9 +151,11 @@ export function RiggedAvatar({
         propsFrame.worldToLocal(mid);
         const k = deskSeededRef.current ? damp(5, dt) : 1;
         deskSeededRef.current = true;
+        // The wrists rest at the near edge of the laptop and the fingers reach the keys, so
+        // the laptop's centre is a hand's length in front of the wrists.
         laptop.position.x = MathUtils.lerp(laptop.position.x, mid.x, k);
-        laptop.position.y = MathUtils.lerp(laptop.position.y, mid.y - 0.09, k);
-        laptop.position.z = MathUtils.lerp(laptop.position.z, mid.z + 0.05, k);
+        laptop.position.y = MathUtils.lerp(laptop.position.y, mid.y - LAPTOP_BELOW_WRISTS, k);
+        laptop.position.z = MathUtils.lerp(laptop.position.z, mid.z + LAPTOP_AHEAD_OF_WRISTS, k);
         desk.position.set(0, laptop.position.y - 0.04, laptop.position.z + 0.12);
       }
     } else {
@@ -152,19 +170,20 @@ export function RiggedAvatar({
       <group ref={propsRef} rotation={[0, rig.idleYaw, 0]}>
       {gesture === 'type' && (
         <group ref={deskRef}>
-          {/* Standing desk: top, front edge strip and two side panels. */}
+          {/* Standing desk: top, front edge strip and four slim legs (he is seen at an angle,
+              and wide side panels would hide him). */}
           <mesh castShadow receiveShadow>
-            <boxGeometry args={[2.1, 0.05, 0.86]} />
+            <boxGeometry args={[DESK_WIDTH, 0.05, DESK_DEPTH]} />
             <meshStandardMaterial color="#F8FAFC" metalness={0.05} roughness={0.55} />
           </mesh>
-          <mesh position={[0, 0, 0.431]}>
-            <boxGeometry args={[2.1, 0.052, 0.006]} />
+          <mesh position={[0, 0, DESK_DEPTH / 2 + 0.001]}>
+            <boxGeometry args={[DESK_WIDTH, 0.052, 0.006]} />
             <meshStandardMaterial color="#10B981" emissive="#10B981" emissiveIntensity={0.25} roughness={0.4} />
           </mesh>
-          {[-0.98, 0.98].map((x) => (
-            <mesh key={x} position={[x, -0.95, 0.02]} castShadow>
-              <boxGeometry args={[0.05, 1.85, 0.7]} />
-              <meshStandardMaterial color="#E2E8F0" metalness={0.1} roughness={0.5} />
+          {DESK_LEGS.map(([x, z]) => (
+            <mesh key={`${x}:${z}`} position={[x, -0.95, z]} castShadow>
+              <boxGeometry args={[0.055, 1.85, 0.055]} />
+              <meshStandardMaterial color="#CBD5E1" metalness={0.35} roughness={0.45} />
             </mesh>
           ))}
         </group>

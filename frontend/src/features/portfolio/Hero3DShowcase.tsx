@@ -25,7 +25,7 @@ export function Hero3DShowcase() {
   const theme = useTheme();
   const navigate = useNavigate();
   const isDark = theme.palette.mode === 'dark';
-  const { settings: quality, finePointer, canStart3d } = useDeviceTier();
+  const { settings: quality, finePointer, canStart3d, known: deviceKnown } = useDeviceTier();
 
   const studioValue = useMemo(
     () => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('studio') : null),
@@ -137,7 +137,9 @@ export function Hero3DShowcase() {
     : !characterShown
       ? stageWanted
         ? 'Loading 3D…'
-        : 'Srinath Manivannan'
+        : deviceKnown && !canStart3d
+          ? 'Still picture · no 3D in this browser'
+          : 'Srinath Manivannan'
       : arriving
         ? 'Arriving…'
         : finePointer
@@ -226,7 +228,6 @@ export function Hero3DShowcase() {
           width={520}
           height={580}
           decoding="async"
-          fetchPriority="high"
         />
         {stageWanted && (
           <ErrorBoundary fallbackTitle="3D stage paused">
@@ -295,22 +296,29 @@ export function Hero3DShowcase() {
         </Stack>
       </Paper>
 
-      {stageWanted && (
-        <HeroPoseControls
-          activePose={activePose}
-          rigged={rigged}
-          speaking={speaking}
-          muted={muted}
-          isDark={isDark}
-          studioMode={studioMode}
-          fileInputRef={fileInputRef}
-          onSelectPose={handleSelectPose}
-          onSpin={() => setSpinNonce((n) => n + 1)}
-          onVoice={handleVoiceGreet}
-          onToggleMute={handleToggleMute}
-          onGlbUpload={handleGlbUpload}
-        />
-      )}
+      {/* Always shown, so the hero has one height from the first paint on (see HeroPoseControls). */}
+      <HeroPoseControls
+        activePose={characterShown ? activePose : null}
+        posesUnavailable={deviceKnown && !canStart3d}
+        rigged={rigged}
+        speaking={speaking}
+        muted={muted}
+        isDark={isDark}
+        studioMode={studioMode}
+        fileInputRef={fileInputRef}
+        onSelectPose={(pose) => {
+          // Before 3D runs, picking a pose is how a visitor asks for it.
+          setStageWanted(true);
+          handleSelectPose(pose);
+        }}
+        onSpin={() => {
+          setStageWanted(true);
+          setSpinNonce((n) => n + 1);
+        }}
+        onVoice={handleVoiceGreet}
+        onToggleMute={handleToggleMute}
+        onGlbUpload={handleGlbUpload}
+      />
     </Box>
   );
 }

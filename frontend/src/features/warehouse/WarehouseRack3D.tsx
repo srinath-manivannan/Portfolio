@@ -204,8 +204,9 @@ export function WarehouseRack3D({
             style={{
               padding: '2px 8px',
               borderRadius: 999,
+              // White text on these two fills passes WCAG AA for small text (5.5:1 and 6.3:1).
               background: isRecommended
-                ? '#059669'
+                ? '#047857'
                 : isSelected
                   ? '#4F46E5'
                   : isDark

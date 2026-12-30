@@ -2,13 +2,17 @@ import { lazy, Suspense, useEffect, useMemo } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { whenIdle } from '@/shared/browser/whenIdle';
 import { buildAppTheme } from '@/shared/theme/theme';
 import { loadPortfolio } from '@/features/portfolio/portfolioSlice';
+import HomePage from '@/features/portfolio/HomePage';
 import { AppShell } from '@/shared/components/AppShell';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { LoadingPanel } from '@/shared/components/StateFeedback';
 
-const HomePage = lazy(() => import('@/features/portfolio/HomePage'));
+// The home page is part of the first load: most visits start there, and loading it as a
+// separate file would add one more round trip before anything is shown.
+// Every other page is fetched when it is opened.
 const LabsPage = lazy(() => import('@/features/labs/LabsPage'));
 const SystemsPage = lazy(() => import('@/features/systems/SystemsPage'));
 const ExperiencePage = lazy(() => import('@/features/experience/ExperiencePage'));
@@ -19,6 +23,13 @@ const AdminLoginPage = lazy(() => import('@/features/admin/AdminLoginPage'));
 const AdminDashboardPage = lazy(() => import('@/features/admin/AdminDashboardPage'));
 const NotFoundPage = lazy(() => import('@/shared/components/NotFoundPage'));
 import { AdminGuard } from '@/features/admin/AdminGuard';
+
+/**
+ * Set on <html> once the app is running in the page. Until then the home page is only the
+ * HTML made at build time: it can be read, but its buttons do nothing yet. The browser tests
+ * wait for this mark before they press anything.
+ */
+export const APP_READY_ATTR = 'data-app-ready';
 
 /** Every page inside the shared shell. Needs a router around it (the app uses BrowserRouter). */
 export function AppRoutes() {
@@ -55,9 +66,15 @@ export function App() {
   const colorMode = useAppSelector((s) => s.ui.colorMode);
   const theme = useMemo(() => buildAppTheme(colorMode), [colorMode]);
 
+  // The first screen is drawn from the data built into the bundle. The live copy (which
+  // carries the owner's edits) and the API check are fetched once that screen has been
+  // painted, so they do not compete with it for the network.
+  useEffect(() => whenIdle(() => void dispatch(loadPortfolio())), [dispatch]);
+
   useEffect(() => {
-    void dispatch(loadPortfolio());
-  }, [dispatch]);
+    document.documentElement.setAttribute(APP_READY_ATTR, '');
+    return () => document.documentElement.removeAttribute(APP_READY_ATTR);
+  }, []);
 
   return (
     <ThemeProvider theme={theme}>

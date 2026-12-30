@@ -1,7 +1,7 @@
-import { Suspense, useMemo } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Suspense, useLayoutEffect, useMemo, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
-import { ACESFilmicToneMapping, CanvasTexture, NeutralToneMapping } from 'three';
+import { ACESFilmicToneMapping, CanvasTexture, NeutralToneMapping, Vector3 } from 'three';
 import { AvatarStudioStandee } from '@/features/portfolio/AvatarStudioStandee';
 import {
   ArchitectActionProps,
@@ -11,6 +11,7 @@ import {
   WaveActionProps,
   type AvatarPoseId,
 } from '@/features/portfolio/AvatarStageProps';
+import { AVATAR_HEIGHT, FLOOR_Y, HEAD_TOP_Y, STAGE_GROUP_Y, stageCamera, type Point3 } from '@/features/portfolio/stageCamera';
 import type { AvatarExpression } from '@/three/avatar/AvatarRig';
 import { RiggedAvatar } from '@/three/avatar/RiggedAvatar';
 import type { GestureId } from '@/three/avatar/gestures';
@@ -45,10 +46,40 @@ const POSE_GESTURE: Record<AvatarPoseId, GestureId> = {
   walk: 'idle',
 };
 
-const FLOOR_Y = -1.64;
-const AVATAR_HEIGHT = 3.3;
-/** Camera height for the rigged character: a portrait view from mid-thigh up. */
-const PORTRAIT_Y = 0.86;
+/**
+ * Points the camera at the view's target on every device.
+ *
+ * With a mouse the drag-to-turn control does this. A touch screen has no such control (a
+ * drag there must scroll the page), and a camera that is only given a position looks at the
+ * centre of the floor: the character's head was cut off on phones that way.
+ */
+function CameraAim({ target }: { target: Point3 }) {
+  const camera = useThree((state) => state.camera);
+  const [x, y, z] = target;
+  useLayoutEffect(() => {
+    camera.lookAt(x, y, z);
+  }, [camera, x, y, z]);
+  return null;
+}
+
+/**
+ * Writes onto the canvas where the top of the character's head is in the picture
+ * (`data-head-top`: 1 is the top edge, 0 the middle), read from the live camera. The browser
+ * tests use it to make sure the head is in the picture on a phone, a tablet and a laptop.
+ */
+function FramingProbe() {
+  const gl = useThree((state) => state.gl);
+  const point = useMemo(() => new Vector3(), []);
+  const last = useRef<number | null>(null);
+  useFrame(({ camera }) => {
+    const y = point.set(0, HEAD_TOP_Y, 0).project(camera).y;
+    if (last.current === null || Math.abs(y - last.current) > 0.004) {
+      last.current = y;
+      gl.domElement.dataset.headTop = y.toFixed(3);
+    }
+  });
+  return null;
+}
 
 /** Soft round shadow under the feet: cheap grounding that works on every device tier. */
 function useBlobShadowTexture(): CanvasTexture {
@@ -89,20 +120,14 @@ export default function HeroAvatar3DStage({
     pose === 'architect' ? '#818CF8' : pose === 'laptop' ? '#38BDF8' : pose === 'walk' ? '#34D399' : '#10B981';
   const isRigged = Boolean(glbUrl);
   const blobTexture = useBlobShadowTexture();
-  const faceShot = framing === 'face';
+  const view = stageCamera(framing, isRigged);
 
   return (
     <Canvas
       shadows={quality.shadows}
       dpr={[1, quality.maxDpr]}
       frameloop={active ? 'always' : 'never'}
-      camera={
-        faceShot
-          ? { position: [0, 1.32, 1.9], fov: 26 }
-          : isRigged
-            ? { position: [0, PORTRAIT_Y + 0.22, 4.35], fov: 34 }
-            : { position: [0, 0.22, 6.35], fov: 37 }
-      }
+      camera={{ position: view.position, fov: view.fov }}
       gl={{
         antialias: true,
         alpha: true,
@@ -115,6 +140,9 @@ export default function HeroAvatar3DStage({
       role="img"
       aria-label="3D character of Srinath Manivannan standing on a small stage"
     >
+      <CameraAim target={view.target} />
+      {isRigged && <FramingProbe />}
+
       {/* Studio lighting built in code: no image downloads. Neutral on the character, colour on the rim. */}
       <Environment resolution={quality.envResolution} frames={1}>
         <Lightformer
@@ -166,7 +194,7 @@ export default function HeroAvatar3DStage({
       <pointLight position={[-4, 3, -3]} intensity={isRigged ? 0.5 : 1.15} color={isRigged ? '#EAFFF5' : '#10B981'} />
       <pointLight position={[4, 2, -3]} intensity={isRigged ? 0.45 : 0.95} color={isRigged ? '#EEF0FF' : '#6366F1'} />
 
-      <group position={[0, -0.05, 0]}>
+      <group position={[0, STAGE_GROUP_Y, 0]}>
         {glbUrl ? (
           <Suspense fallback={null}>
             <RiggedAvatar
@@ -213,9 +241,10 @@ export default function HeroAvatar3DStage({
             far={3.2}
           />
         )}
-        {pose === 'wave' && <WaveActionProps accent={accent} />}
+        {pose === 'wave' && <WaveActionProps accent={accent} compact={isRigged} />}
         {pose === 'laptop' && !isRigged && <LaptopActionProps />}
-        {pose === 'architect' && <ArchitectActionProps />}
+        {/* The floating system nodes sit at the far sides, outside the close portrait view. */}
+        {pose === 'architect' && !isRigged && <ArchitectActionProps />}
         {speaking && <VoicePulseRings />}
       </group>
 
@@ -225,7 +254,7 @@ export default function HeroAvatar3DStage({
           enablePan={false}
           enableDamping
           dampingFactor={0.07}
-          target={faceShot ? [0, 1.3, 0] : isRigged ? [0, PORTRAIT_Y, 0] : [0, 0, 0]}
+          target={view.target}
           minPolarAngle={Math.PI * 0.3}
           maxPolarAngle={Math.PI * 0.64}
           minAzimuthAngle={isRigged ? -Infinity : -Math.PI * 0.22}

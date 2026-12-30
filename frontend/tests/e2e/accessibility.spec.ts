@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
+import { appReady, switchToDarkMode } from './helpers';
 
 /**
  * Runs the axe-core rule set for WCAG 2.0, 2.1 and 2.2 levels A and AA on every page, in light
@@ -59,7 +60,7 @@ for (const mode of ['light', 'dark'] as const) {
     for (const route of ROUTES) {
       test(`${route} has no WCAG A or AA violation`, async ({ page }) => {
         await page.goto(route);
-        if (mode === 'dark') await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+        if (mode === 'dark') await switchToDarkMode(page);
         await settle(page);
         expect(await violations(page)).toEqual([]);
       });
@@ -87,9 +88,49 @@ test.describe('Accessibility, phone width', () => {
   });
 });
 
+// The two pages with 3D look different on a weak device: a still picture or the 2D plan, and
+// a button to start 3D. Every other page is the same on every device.
+test.describe('Accessibility on a weak device, where a still picture stands in for 3D', () => {
+  test.use({ deviceClass: 'weak' });
+  const PAGES_WITH_3D = ['/', '/labs/warehouse'];
+
+  for (const route of PAGES_WITH_3D) {
+    test(`${route} has no WCAG A or AA violation on a laptop`, async ({ page }) => {
+      await page.goto(route);
+      await appReady(page);
+      await settle(page);
+      await expect(page.locator('canvas')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'View in 3D' })).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    });
+
+    test(`${route} has no WCAG A or AA violation on a laptop in dark mode`, async ({ page }) => {
+      await page.goto(route);
+      await switchToDarkMode(page);
+      await settle(page);
+      expect(await violations(page)).toEqual([]);
+    });
+  }
+
+  test.describe('at phone width', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+    for (const route of PAGES_WITH_3D) {
+      test(`${route} has no WCAG A or AA violation`, async ({ page }) => {
+        await page.goto(route);
+        await appReady(page);
+        await settle(page);
+        await expect(page.locator('canvas')).toHaveCount(0);
+        expect(await violations(page)).toEqual([]);
+      });
+    }
+  });
+});
+
 test.describe('Accessibility, dialogs and results', () => {
   test('the site search dialog has no violation', async ({ page }) => {
     await page.goto('/');
+    await appReady(page);
     await page.getByRole('button', { name: /Open the site search/ }).click();
     await expect(page.getByRole('dialog', { name: 'Search this site' })).toBeVisible();
     await page.waitForTimeout(400);

@@ -16,7 +16,9 @@ beforeAll(async () => {
   dist = fs.mkdtempSync(path.join(os.tmpdir(), 'portfolio-dist-'));
   fs.mkdirSync(path.join(dist, 'assets'));
   fs.mkdirSync(path.join(dist, 'avatars'));
-  fs.writeFileSync(path.join(dist, 'index.html'), '<!doctype html><div id="root"></div>');
+  // The home page arrives already drawn; every other page gets the empty page.
+  fs.writeFileSync(path.join(dist, 'index.html'), '<!doctype html><div id="root"><h1>Home, drawn</h1></div>');
+  fs.writeFileSync(path.join(dist, 'app.html'), '<!doctype html><div id="root"></div>');
   fs.writeFileSync(path.join(dist, 'assets', 'app-abc123.js'), 'export const a = 1;');
   fs.writeFileSync(path.join(dist, 'avatars', 'model.glb'), Buffer.from([0x67, 0x6c, 0x54, 0x46]));
   fs.writeFileSync(path.join(dist, 'robots.txt'), 'User-agent: *\nAllow: /\n');
@@ -43,11 +45,37 @@ describe('Docker static server', () => {
     }
   });
 
-  it('sends page routes it does not know to index.html so the app can route them', async () => {
-    for (const route of ['/labs/search', '/metrics?role=ai', '/contact']) {
+  it('sends every page address except the home page to the empty page, so the app can draw it', async () => {
+    for (const route of ['/labs/search', '/metrics?role=ai', '/contact', '/a-page-that-does-not-exist']) {
       const res = await fetch(`${base}${route}`);
       expect(res.status, route).toBe(200);
-      expect(await res.text()).toContain('id="root"');
+      expect(res.headers.get('cache-control')).toBe('no-cache');
+      const body = await res.text();
+      expect(body, route).toContain('<div id="root"></div>');
+      expect(body, route).not.toContain('Home, drawn');
+    }
+  });
+
+  it('sends the home page already drawn, also with a query string', async () => {
+    for (const route of ['/', '/?role=ai-llm']) {
+      const res = await fetch(`${base}${route}`);
+      expect(res.status, route).toBe(200);
+      expect(await res.text(), route).toContain('<h1>Home, drawn</h1>');
+    }
+  });
+
+  it('falls back to index.html for every page when a build has no empty page', async () => {
+    const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'portfolio-plain-'));
+    fs.writeFileSync(path.join(plain, 'index.html'), '<!doctype html><div id="root">only page</div>');
+    const single = createStaticServer({ distDir: plain, headers });
+    await new Promise<void>((resolve) => single.listen(0, '127.0.0.1', resolve));
+    try {
+      const res = await fetch(`http://127.0.0.1:${(single.address() as AddressInfo).port}/contact`);
+      expect(res.status).toBe(200);
+      expect(await res.text()).toContain('only page');
+    } finally {
+      await new Promise<void>((resolve) => single.close(() => resolve()));
+      fs.rmSync(plain, { recursive: true, force: true });
     }
   });
 

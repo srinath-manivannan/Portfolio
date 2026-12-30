@@ -1,21 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Link as RouterLink, useLocation } from 'react-router';
-import {
-  Box,
-  Button,
-  Chip,
-  Container,
-  Drawer,
-  IconButton,
-  Stack,
-  Tooltip,
-  Typography,
-  useTheme,
-} from '@mui/material';
-import { Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { Box, Button, Chip, Container, IconButton, Stack, Typography, useTheme } from '@mui/material';
+import { Menu, Moon, Search, Sun } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { setCommandOpen, toggleColorMode } from '@/shared/state/uiSlice';
-import { CommandSearchDialog } from '@/shared/components/CommandSearchDialog';
+import { isNavItemActive, NAV_ITEMS } from '@/shared/components/navItems';
 import { SiteFooter } from '@/shared/components/SiteFooter';
 import { applyRouteMeta } from '@/shared/seo/routeTitles';
 import { useRoleLensUrlSync } from '@/shared/state/useRoleLensUrlSync';
@@ -32,15 +21,29 @@ const STATUS_TEXT: Record<BackendMode, { label: string; detail: string }> = {
   },
 };
 
-const NAV_ITEMS = [
-  { label: 'Overview', to: '/' },
-  { label: 'AI Labs', to: '/labs/search' },
-  { label: 'Systems', to: '/systems' },
-  { label: 'Experience', to: '/experience' },
-  { label: 'Metrics', to: '/metrics' },
-  { label: 'Security', to: '/security' },
-  { label: 'Contact', to: '/contact' },
-];
+// The search dialog and the phone menu are not needed to show a page, and they bring the text
+// field, list, dialog and drawer code with them. They are fetched the first time they are
+// asked for. Pointing at, touching or tabbing to their button starts the download, so the
+// dialog is usually ready by the time the click arrives.
+const loadSearchDialog = () => import('@/shared/components/CommandSearchDialog');
+const loadMobileNav = () => import('@/shared/components/MobileNavDrawer');
+const CommandSearchDialog = lazy(() => loadSearchDialog().then((module) => ({ default: module.CommandSearchDialog })));
+const MobileNavDrawer = lazy(loadMobileNav);
+
+/** Props that start a download as soon as the visitor shows they are about to press a button. */
+const warmUpOn = (load: () => Promise<unknown>) => {
+  const start = (): void => void load().catch(() => undefined);
+  return { onPointerEnter: start, onTouchStart: start, onFocus: start };
+};
+
+/** True from the first time `value` is true. A dialog stays mounted after its first use. */
+function useLatch(value: boolean): boolean {
+  const [latched, setLatched] = useState(value);
+  useEffect(() => {
+    if (value) setLatched(true);
+  }, [value]);
+  return latched || value;
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const theme = useTheme();
@@ -49,8 +52,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const colorMode = useAppSelector((s) => s.ui.colorMode);
+  const commandOpen = useAppSelector((s) => s.ui.commandOpen);
   const backendMode = useAppSelector((s) => s.portfolio.backendMode);
   const profile = useAppSelector((s) => s.portfolio.profile);
+  const searchWanted = useLatch(commandOpen);
+  const menuWanted = useLatch(mobileOpen);
 
   useRoleLensUrlSync();
 
@@ -69,11 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [dispatch]);
 
-  const isActive = (to: string) => {
-    if (to === '/') return location.pathname === '/';
-    if (to.startsWith('/labs')) return location.pathname.startsWith('/labs');
-    return location.pathname.startsWith(to);
-  };
+  const isActive = (to: string): boolean => isNavItemActive(to, location.pathname);
 
   const isDark = theme.palette.mode === 'dark';
   const status = STATUS_TEXT[backendMode];
@@ -182,6 +184,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 variant="outlined"
                 size="small"
                 onClick={() => dispatch(setCommandOpen(true))}
+                {...warmUpOn(loadSearchDialog)}
                 startIcon={<Search size={14} />}
                 aria-keyshortcuts="Control+K Meta+K"
                 sx={{
@@ -217,26 +220,22 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Box>
               </Button>
 
-              <Tooltip title={status.detail}>
-                <Chip
-                  size="small"
-                  variant="outlined"
-                  label={
-                    <Stack direction="row" spacing={0.75} alignItems="center">
-                      <span
-                        className={styles.pulseDot}
-                        style={{ backgroundColor: statusColor }}
-                      />
-                      <span className="mono" style={{ fontSize: '0.68rem' }}>
-                        {statusLabel}
-                      </span>
-                    </Stack>
-                  }
-                  role="status"
-                  aria-label={`${statusLabel}. ${status.detail}`}
-                  sx={{ display: { xs: 'none', md: 'inline-flex' }, borderColor: 'divider' }}
-                />
-              </Tooltip>
+              <Chip
+                size="small"
+                variant="outlined"
+                label={
+                  <Stack direction="row" spacing={0.75} alignItems="center">
+                    <span className={styles.pulseDot} style={{ backgroundColor: statusColor }} />
+                    <span className="mono" style={{ fontSize: '0.68rem' }}>
+                      {statusLabel}
+                    </span>
+                  </Stack>
+                }
+                role="status"
+                title={status.detail}
+                aria-label={`${statusLabel}. ${status.detail}`}
+                sx={{ display: { xs: 'none', md: 'inline-flex' }, borderColor: 'divider' }}
+              />
 
               <IconButton
                 size="small"
@@ -250,6 +249,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <IconButton
                 size="small"
                 onClick={() => setMobileOpen(true)}
+                {...warmUpOn(loadMobileNav)}
                 aria-label="Open navigation menu"
                 aria-haspopup="dialog"
                 aria-expanded={mobileOpen}
@@ -268,45 +268,17 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Container>
       </Box>
 
-      <Drawer
-        anchor="right"
-        open={mobileOpen}
-        onClose={() => setMobileOpen(false)}
-        PaperProps={{ role: 'dialog', 'aria-modal': true, 'aria-label': 'Navigation menu' }}
-      >
-        <Box sx={{ width: 280, p: 2.5 }}>
-          <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
-            <Typography variant="subtitle1" component="p" fontWeight={700}>
-              Navigation
-            </Typography>
-            <IconButton onClick={() => setMobileOpen(false)} aria-label="Close navigation menu">
-              <X size={18} />
-            </IconButton>
-          </Stack>
-          <Stack component="nav" aria-label="Primary navigation" spacing={0.75}>
-            {NAV_ITEMS.map((item) => (
-              <Button
-                key={item.to}
-                component={RouterLink}
-                to={item.to}
-                onClick={() => setMobileOpen(false)}
-                aria-current={isActive(item.to) ? 'page' : undefined}
-                variant={isActive(item.to) ? 'contained' : 'text'}
-                sx={{ justifyContent: 'flex-start', minHeight: 44 }}
-              >
-                {item.label}
-              </Button>
-            ))}
-          </Stack>
-          <Chip
-            size="small"
-            variant="outlined"
-            label={statusLabel}
-            title={status.detail}
-            sx={{ mt: 3, fontFamily: 'var(--font-mono)' }}
+      {menuWanted && (
+        <Suspense fallback={null}>
+          <MobileNavDrawer
+            open={mobileOpen}
+            onClose={() => setMobileOpen(false)}
+            pathname={location.pathname}
+            statusLabel={statusLabel}
+            statusDetail={status.detail}
           />
-        </Box>
-      </Drawer>
+        </Suspense>
+      )}
 
       <Box component="main" id="main-content" className={styles.main}>
         {children}
@@ -314,7 +286,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <SiteFooter profile={profile} />
 
-      <CommandSearchDialog />
+      {searchWanted && (
+        <Suspense fallback={null}>
+          <CommandSearchDialog />
+        </Suspense>
+      )}
     </Box>
   );
 }

@@ -138,14 +138,19 @@ export function ChecksLedger() {
         {BUILD_COMMIT ? (
           <>
             The links open the files at commit{' '}
+            {/* Inside a sentence a link must not be told apart by colour alone, so it is always underlined. */}
             <Link
               href={`${REPO_URL}/commit/${BUILD_COMMIT}`}
               target="_blank"
               rel="noopener noreferrer"
               className="mono"
-              underline="hover"
+              underline="always"
             >
               {BUILD_COMMIT.slice(0, 7)}
+              <Box component="span" sx={visuallyHidden}>
+                {' '}
+                (opens GitHub in a new tab)
+              </Box>
             </Link>
             , the one this page was built from.
           </>

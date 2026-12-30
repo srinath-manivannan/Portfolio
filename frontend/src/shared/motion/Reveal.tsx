@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Box, type SxProps, type Theme } from '@mui/material';
+import { useIsClient } from '@/shared/browser/useIsClient';
 
 interface RevealProps {
   children: ReactNode;
@@ -15,7 +16,10 @@ interface RevealProps {
  */
 export function Reveal({ children, delay = 0, sx }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(() => typeof IntersectionObserver !== 'function');
+  const isClient = useIsClient();
+  // Content that came with the page's HTML is already on screen, so it simply stays shown:
+  // hiding it again to play the entrance would make the page flicker.
+  const [shown, setShown] = useState(() => !isClient || typeof IntersectionObserver !== 'function');
 
   useEffect(() => {
     const node = ref.current;

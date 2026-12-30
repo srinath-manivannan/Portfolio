@@ -30,8 +30,9 @@ export const AVATAR_ASSET: {
   thumb: '/avatars/srinath-3d-thumb.webp',
 };
 
+// True on every device: a drag only turns him where there is a mouse (the status line says so there).
 export const ARRIVAL_GREETING =
-  "Hi! Vanakkam, I'm Srinath — welcome! Drag to turn me around, or try the live demos.";
+  "Hi! Vanakkam, I'm Srinath — welcome! Pick a pose below, or try the live demos.";
 
 export const ARRIVAL_SPEECH =
   'Hi! Vanakkam, I am Srinath Manivannan. Welcome to my interactive AI portfolio!';
@@ -95,3 +96,11 @@ export function pickPreferredVoice(): SpeechSynthesisVoice | null {
     null
   );
 }
+
+/**
+ * Height of the whole character column on a wide screen (status line, picture, speech bubble
+ * and pose buttons). The home page gives the hero row this height up front, so the text
+ * beside it sits at its final place even while the column is still arriving.
+ * A browser test compares it with the real column (tests/e2e/visual-stability.spec.ts).
+ */
+export const HERO_STAGE_HEIGHT_WIDE = 788;

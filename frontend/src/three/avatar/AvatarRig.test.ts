@@ -174,6 +174,23 @@ describe('AvatarRig', () => {
     expect(arms.Left.hand.getWorldPosition(new Vector3()).z).toBeGreaterThan(0.1);
   });
 
+  it('typing brings the hands together over the keyboard: closer to each other than the elbows are', () => {
+    const { root, arms } = buildHumanoid();
+    const rig = new AvatarRig(root, []);
+    run(rig, 1.5, { gesture: 'type' });
+    root.updateMatrixWorld(true);
+    const at = (object: Bone): Vector3 => object.getWorldPosition(new Vector3());
+    const betweenHands = at(arms.Left.hand).distanceTo(at(arms.Right.hand));
+    const betweenElbows = at(arms.Left.fore).distanceTo(at(arms.Right.fore));
+    const betweenShoulders = at(arms.Left.upper).distanceTo(at(arms.Right.upper));
+    // Before this the hands rested as far apart as the shoulders, on the desk beside the laptop.
+    expect(betweenHands).toBeLessThan(betweenElbows * 0.6);
+    expect(betweenHands).toBeLessThan(betweenShoulders * 0.75);
+    // And they stay in front of the elbows, at about elbow height.
+    expect(at(arms.Right.hand).z).toBeGreaterThan(at(arms.Right.fore).z + 0.1);
+    expect(Math.abs(at(arms.Right.hand).y - at(arms.Right.fore).y)).toBeLessThan(0.08);
+  });
+
   it('the head turns toward where the visitor points, in the right direction', () => {
     const left = buildHumanoid();
     const rigLeft = new AvatarRig(left.root, []);

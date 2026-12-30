@@ -90,23 +90,36 @@ const WAVE_SPARKS: Array<[number, number, number]> = [
   [1.58, -0.18, -0.55],
 ];
 
-export function WaveActionProps({ accent }: { accent: string }) {
+interface WaveActionPropsOptions {
+  accent: string;
+  /**
+   * The close portrait view of the rigged character shows less to the left and right. The
+   * rings then stay smaller and nearer the hand, and the gems at the far sides are left out,
+   * so nothing is cut off by the edge of the picture.
+   */
+  compact?: boolean;
+}
+
+export function WaveActionProps({ accent, compact = false }: WaveActionPropsOptions) {
   const ring1 = useRef<Mesh>(null);
   const ring2 = useRef<Mesh>(null);
   const sparkRefs = useRef<Array<Mesh | null>>([]);
+  const ringStart = compact ? 0.4 : 0.55;
+  const ringGrowth = compact ? 0.55 : 1.1;
+  const ringCentre: [number, number, number] = compact ? [-0.86, 1.12, -0.52] : [-1.02, 1.12, -0.52];
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
     const dt = Math.min(delta, 0.05);
     if (ring1.current) {
       const p1 = (t * 0.65) % 1;
-      ring1.current.scale.setScalar(0.55 + p1 * 1.1);
+      ring1.current.scale.setScalar(ringStart + p1 * ringGrowth);
       const mat = ring1.current.material;
       if ('opacity' in mat) mat.opacity = (1 - p1) * 0.38;
     }
     if (ring2.current) {
       const p2 = (t * 0.65 + 0.5) % 1;
-      ring2.current.scale.setScalar(0.55 + p2 * 1.1);
+      ring2.current.scale.setScalar(ringStart + p2 * ringGrowth);
       const mat = ring2.current.material;
       if ('opacity' in mat) mat.opacity = (1 - p2) * 0.28;
     }
@@ -120,16 +133,16 @@ export function WaveActionProps({ accent }: { accent: string }) {
   return (
     <group>
       {/* Soft sonar rings cleanly BEHIND raised waving right hand */}
-      <mesh ref={ring1} position={[-1.02, 1.12, -0.52]}>
+      <mesh ref={ring1} position={ringCentre}>
         <ringGeometry args={[0.45, 0.5, 48]} />
         <meshBasicMaterial color={accent} transparent opacity={0.38} side={DoubleSide} depthWrite={false} />
       </mesh>
-      <mesh ref={ring2} position={[-1.02, 1.12, -0.52]}>
+      <mesh ref={ring2} position={ringCentre}>
         <ringGeometry args={[0.45, 0.5, 48]} />
         <meshBasicMaterial color="#38BDF8" transparent opacity={0.28} side={DoubleSide} depthWrite={false} />
       </mesh>
       {/* Subtle flanking background gems strictly outside silhouette */}
-      {WAVE_SPARKS.map((pos, idx) => (
+      {(compact ? [] : WAVE_SPARKS).map((pos, idx) => (
         <mesh
           key={idx}
           ref={(el) => {

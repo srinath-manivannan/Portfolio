@@ -1,10 +1,13 @@
 import type { ChangeEvent, RefObject } from 'react';
-import { Button, IconButton, Paper, Stack, Tooltip } from '@mui/material';
+import { Button, IconButton, Paper, Stack } from '@mui/material';
 import { Brain, Footprints, Hand, Laptop, RotateCw, Upload, Volume2, VolumeX } from 'lucide-react';
 import type { AvatarPoseId } from '@/features/portfolio/AvatarStageProps';
 
 interface HeroPoseControlsProps {
-  activePose: AvatarPoseId;
+  /** The pose the character is in, or null while only the still picture is shown. */
+  activePose: AvatarPoseId | null;
+  /** True when this browser cannot draw 3D at all: the pose and turn buttons are switched off. */
+  posesUnavailable: boolean;
   rigged: boolean;
   speaking: boolean;
   muted: boolean;
@@ -26,9 +29,18 @@ const POSE_BUTTONS: Array<{ id: AvatarPoseId; label: string; icon: JSX.Element; 
   { id: 'walk', label: 'Walk', riggedLabel: 'At ease', icon: <Footprints size={14} /> },
 ];
 
-/** Pose buttons, turn, and the optional spoken greeting for the hero character. */
+const NO_3D_HINT = '3D is not available in this browser';
+
+/**
+ * Pose buttons, turn, and the optional spoken greeting for the hero character.
+ *
+ * Always in the page, also while only the still picture is shown: the hero then keeps one
+ * height from the first paint on, instead of growing (and pushing the page down) at the
+ * moment 3D starts. Pressing a pose before that starts 3D in that pose.
+ */
 export function HeroPoseControls({
   activePose,
+  posesUnavailable,
   rigged,
   speaking,
   muted,
@@ -75,6 +87,8 @@ export function HeroPoseControls({
               startIcon={btn.icon}
               onClick={() => onSelectPose(btn.id)}
               aria-pressed={activePose === btn.id}
+              disabled={posesUnavailable}
+              title={posesUnavailable ? NO_3D_HINT : undefined}
               sx={{ borderRadius: 99, px: 1.3 }}
             >
               {rigged && btn.riggedLabel ? btn.riggedLabel : btn.label}
@@ -87,6 +101,8 @@ export function HeroPoseControls({
             variant="outlined"
             startIcon={<RotateCw size={13} />}
             onClick={onSpin}
+            disabled={posesUnavailable}
+            title={posesUnavailable ? NO_3D_HINT : undefined}
             sx={{ borderRadius: 99, px: 1.25, py: 0.35, fontSize: '0.76rem', borderColor: 'divider' }}
           >
             360° Spin
@@ -101,16 +117,16 @@ export function HeroPoseControls({
           >
             {speaking ? 'Stop' : 'Hear Me'}
           </Button>
-          <Tooltip title={muted ? 'Unmute greeting voice' : 'Mute greeting voice'}>
-            <IconButton
-              size="small"
-              onClick={onToggleMute}
-              aria-label={muted ? 'Unmute greeting voice' : 'Mute greeting voice'}
-              sx={{ border: '1px solid', borderColor: 'divider', width: 30, height: 30 }}
-            >
-              {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-            </IconButton>
-          </Tooltip>
+          {/* A plain title, not the library tooltip: that would add its positioning code to the first load. */}
+          <IconButton
+            size="small"
+            onClick={onToggleMute}
+            title={muted ? 'Unmute greeting voice' : 'Mute greeting voice'}
+            aria-label={muted ? 'Unmute greeting voice' : 'Mute greeting voice'}
+            sx={{ border: '1px solid', borderColor: 'divider', width: 30, height: 30 }}
+          >
+            {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+          </IconButton>
           {studioMode && (
             <Button
               size="small"

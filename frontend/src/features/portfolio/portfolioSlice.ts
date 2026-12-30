@@ -43,6 +43,15 @@ const initialState: PortfolioState = {
   error: null,
 };
 
+/**
+ * True when two pieces of site data hold the same content. Both come from JSON with a fixed
+ * key order (the server writes the same model the bundle was exported from), so comparing
+ * the JSON text is exact and cheap for a few kilobytes.
+ */
+export function sameContent(current: unknown, incoming: unknown): boolean {
+  return current === incoming || JSON.stringify(current) === JSON.stringify(incoming);
+}
+
 export const loadPortfolio = createAsyncThunk('portfolio/loadAll', async () => {
   return fetchPortfolioSnapshot();
 });
@@ -59,12 +68,14 @@ const portfolioSlice = createSlice({
       })
       .addCase(loadPortfolio.fulfilled, (state, action) => {
         state.status = 'succeeded';
-        state.profile = action.payload.profile;
-        state.experiences = action.payload.experiences;
-        state.projects = action.payload.projects;
-        state.repos = action.payload.repos;
-        state.skills = action.payload.skills;
-        state.posture = action.payload.posture;
+        // The live copy is normally the same as the data built into the page. Each part is
+        // replaced only when it really differs, so an unchanged page is not drawn a second time.
+        if (!sameContent(state.profile, action.payload.profile)) state.profile = action.payload.profile;
+        if (!sameContent(state.experiences, action.payload.experiences)) state.experiences = action.payload.experiences;
+        if (!sameContent(state.projects, action.payload.projects)) state.projects = action.payload.projects;
+        if (!sameContent(state.repos, action.payload.repos)) state.repos = action.payload.repos;
+        if (!sameContent(state.skills, action.payload.skills)) state.skills = action.payload.skills;
+        if (!sameContent(state.posture, action.payload.posture)) state.posture = action.payload.posture;
         state.backendMode = action.payload.backendLive ? 'live' : 'in-browser';
       })
       .addCase(loadPortfolio.rejected, (state, action) => {

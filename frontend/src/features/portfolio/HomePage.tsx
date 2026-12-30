@@ -15,6 +15,7 @@ import { useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { setRoleLens } from '@/shared/state/uiSlice';
 import { ROLE_PARAM, roleParamFor } from '@/shared/state/roleParam';
+import { HERO_STAGE_HEIGHT_WIDE } from '@/features/portfolio/avatarConfig';
 import { Hero3DShowcase } from '@/features/portfolio/Hero3DShowcase';
 import { HomeLabsSection } from '@/features/portfolio/HomeLabsSection';
 import { CountUp } from '@/shared/motion/CountUp';
@@ -80,7 +81,9 @@ export default function HomePage() {
           aria-hidden="true"
           sx={{
             position: 'absolute',
-            top: '-18%',
+            // A fixed offset, not a share of the section's height: the browser may paint
+            // while the section is still arriving and growing, and this glow must not move then.
+            top: { xs: -260, lg: -160 },
             right: '6%',
             width: 600,
             height: 600,
@@ -92,7 +95,15 @@ export default function HomePage() {
           }}
         />
         <Container maxWidth="xl" sx={{ position: 'relative' }}>
-          <Grid2 container spacing={{ xs: 5, lg: 4 }} alignItems="center">
+          {/* The row has its final height from the start on a wide screen. Without it the text
+              column would be centred against its own height first and move down when the
+              character column arrives (the browser may paint between the two). */}
+          <Grid2
+            container
+            spacing={{ xs: 5, lg: 4 }}
+            alignItems="center"
+            sx={{ minHeight: { lg: HERO_STAGE_HEIGHT_WIDE } }}
+          >
             <Grid2 size={{ xs: 12, lg: 6 }}>
               <Stack spacing={3}>
                 <Chip
@@ -179,6 +190,7 @@ export default function HomePage() {
 
                 <Box pt={1}>
                   <Typography
+                    id="role-picker-label"
                     variant="caption"
                     color="text.secondary"
                     className="mono"
@@ -186,13 +198,22 @@ export default function HomePage() {
                   >
                     HIRING FOR A ROLE? PICK IT AND THE PAGE RE-ORDERS FOR YOU:
                   </Typography>
-                  <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+                  <Stack
+                    role="group"
+                    aria-labelledby="role-picker-label"
+                    direction="row"
+                    spacing={0.75}
+                    flexWrap="wrap"
+                    useFlexGap
+                  >
                     {roleLenses.map((lens) => (
                       <Chip
                         key={lens.id}
                         label={lens.label}
                         clickable
                         size="small"
+                        // The filled colour shows the choice to the eye; this tells a screen reader.
+                        aria-pressed={lens.id === activeLens.id}
                         color={lens.id === activeLens.id ? 'primary' : 'default'}
                         variant={lens.id === activeLens.id ? 'filled' : 'outlined'}
                         onClick={() => dispatch(setRoleLens(lens.id))}

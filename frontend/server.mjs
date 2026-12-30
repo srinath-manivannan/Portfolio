@@ -1,6 +1,6 @@
 // Static server for the Docker image. No dependencies outside Node.
-// Serves dist/ with the shared security headers (security-headers.json), sends unknown page
-// paths to index.html so the single-page app can route them, and answers 404 for missing files.
+// Serves dist/ with the shared security headers (security-headers.json), sends page addresses
+// to the app (index.html for the home page, app.html for the rest) and answers 404 for missing files.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -69,7 +69,10 @@ export function resolveInside(root, rawPath) {
  */
 export function createStaticServer({ distDir, headers }) {
   const root = path.resolve(distDir);
-  const indexFile = path.join(root, 'index.html');
+  // index.html is the home page, already drawn when the site was built.
+  // app.html is the same page with nothing drawn: the app fills it in the browser.
+  const homeFile = path.join(root, 'index.html');
+  const shellFile = path.join(root, 'app.html');
 
   /**
    * @param {import('node:http').ServerResponse} res
@@ -172,7 +175,10 @@ export function createStaticServer({ distDir, headers }) {
       return;
     }
 
-    sendFile(res, indexFile, CACHE_HTML, headOnly);
+    // A page address. The home page has its own file; every other page gets the empty page,
+    // so a visitor never sees the home page flash by on the way to another one.
+    const pageFile = rawPath === '/' || !fs.existsSync(shellFile) ? homeFile : shellFile;
+    sendFile(res, pageFile, CACHE_HTML, headOnly);
   });
 }
 

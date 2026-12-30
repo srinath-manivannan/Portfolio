@@ -46,34 +46,60 @@ describe('page security headers', () => {
     const csp = parseCsp(shared['Content-Security-Policy'] ?? '');
     expect(csp.get('default-src')).toEqual(["'self'"]);
     // 'wasm-unsafe-eval' lets the 3D model decoder start its WebAssembly module. It does not allow eval().
-    expect(csp.get('script-src')).toEqual(["'self'", "'wasm-unsafe-eval'"]);
+    // The hash allows one fixed one-line script in the home page and nothing else; that it is
+    // the hash of that exact script is checked in prerender.test.ts.
+    const scriptSources = csp.get('script-src') ?? [];
+    expect(scriptSources.slice(0, 2)).toEqual(["'self'", "'wasm-unsafe-eval'"]);
+    expect(scriptSources).toHaveLength(3);
+    expect(scriptSources[2]).toMatch(/^'sha256-[A-Za-z0-9+/]{43}='$/);
     expect(csp.get('object-src')).toEqual(["'none'"]);
     expect(csp.get('base-uri')).toEqual(["'self'"]);
     expect(csp.get('form-action')).toEqual(["'self'"]);
     expect(csp.get('frame-ancestors')).toEqual(["'none'"]);
   });
 
-  it('never allows inline scripts, eval or scripts from any other host', () => {
+  it('never allows inline scripts in general, eval or scripts from any other host', () => {
     const csp = parseCsp(shared['Content-Security-Policy'] ?? '');
     const scriptSources = csp.get('script-src') ?? [];
-    for (const banned of ["'unsafe-inline'", "'unsafe-eval'", '*', 'https:', 'http:', 'data:', 'blob:']) {
+    for (const banned of ["'unsafe-inline'", "'unsafe-eval'", "'unsafe-hashes'", "'strict-dynamic'", '*', 'https:', 'http:', 'data:', 'blob:']) {
       expect(scriptSources).not.toContain(banned);
     }
+    // No nonce either: a nonce would allow any inline script that carries it.
+    expect(scriptSources.some((source) => source.startsWith("'nonce-"))).toBe(false);
     for (const sources of csp.values()) {
       expect(sources).not.toContain('*');
     }
   });
 
   it('does not answer a missing build file with the page', () => {
-    // A year-long cache on /assets is only safe when a missing file is a 404, never index.html.
-    const fallback = vercel.rewrites.find((rule) => rule.destination === '/index.html');
+    // A year-long cache on /assets is only safe when a missing file is a 404, never a page.
+    const fallback = vercel.rewrites.find((rule) => rule.destination === '/app.html');
     expect(fallback).toBeDefined();
     const pattern = new RegExp(`^${fallback?.source ?? ''}$`);
     expect(pattern.test('/labs/search')).toBe(true);
-    expect(pattern.test('/')).toBe(true);
     for (const notAPage of ['/assets/old-chunk.js', '/avatars/none.glb', '/api/v1/x', '/healthz']) {
       expect(pattern.test(notAPage), notAPage).toBe(false);
     }
+  });
+
+  it('sends every page address except the home page to the empty page', () => {
+    // index.html is the home page already drawn. Any other address must get app.html, or a
+    // visitor would see the home page flash by before the page they asked for.
+    expect(vercel.rewrites.some((rule) => rule.destination === '/index.html')).toBe(false);
+    const fallback = vercel.rewrites.find((rule) => rule.destination === '/app.html');
+    const pattern = new RegExp(`^${fallback?.source ?? ''}$`);
+    expect(pattern.test('/')).toBe(false);
+    for (const page of ['/systems', '/labs/voice', '/admin/login', '/a-page-that-does-not-exist']) {
+      expect(pattern.test(page), page).toBe(true);
+    }
+  });
+
+  it('the build really writes both pages the servers point to', () => {
+    const buildScript = (readJson(path.join(frontendRoot, 'package.json')) as { scripts: Record<string, string> }).scripts.build ?? '';
+    expect(buildScript).toContain('node scripts/prerender.mjs');
+    const step = fs.readFileSync(path.join(frontendRoot, 'scripts/prerender.mjs'), 'utf8');
+    expect(step).toContain("path.join(dist, 'app.html')");
+    expect(step).toContain("path.join(dist, 'index.html')");
   });
 
   it('caches hashed build files for a year and nothing else that long', () => {
