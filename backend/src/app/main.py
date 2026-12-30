@@ -133,7 +133,7 @@ def create_app() -> FastAPI:
             request,
             {
                 "status": "ready",
-                "vectorEngine": "pinecone" if settings.has_pinecone else "embedded-hybrid-bm25-cosine",
+                "vectorEngine": "embedded-hybrid-bm25-cosine",
             },
         )
 

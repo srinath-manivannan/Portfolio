@@ -27,7 +27,7 @@ The canonical address in `frontend/index.html`, `robots.txt` and `sitemap.xml` i
 Portfolio/
 ├── backend/src/app/
 │   ├── core/          # Config, Request-ID logging, OWASP middleware, Hybrid Vector+BM25 engine, LLM adapters
-│   ├── data/          # Verified resume corpus, catalog, warehouse layout, freight docs, 217-rule posture
+│   ├── data/          # Resume data, demo catalog, warehouse layout, sample freight documents
 │   └── features/      # Strict modular monolith: routes -> controller -> service -> repository + schemas
 │       ├── portfolio/ # Profile, role-lenses, experience, systems, skills, security posture
 │       ├── search/    # English / Tamil / Tanglish hybrid vector + BM25 + GLiNER-style entity extraction
@@ -52,7 +52,7 @@ Portfolio/
 3. **Voice-to-Voice & Dictate Studio (`/labs/voice`)** — Web Speech STT (`en-IN` / `ta-IN`), SpeechSynthesis TTS, 60fps reactive canvas waveform, barge-in interruption, and a tool-calling trace.
 4. **3D Warehouse Layout Planner (`/labs/warehouse`)** — Split 2D blueprint + interactive Three.js 3D viewport, volumetric SKU fit-check, capacity heatmap, and printable QR bin labels.
 5. **AI Document Auto-Fill & Ticket Classifier (`/labs/extract`)** — US freight Rate Confirmation / BOL extraction into a 15-status TMS load + 2-tier support ticket classifier demonstrating LLM call savings.
-6. **Security & 217-Rule Posture (`/security`)** — Live `/healthz`, OWASP header checks, single-request Axios queue telemetry, and Distroless container verification.
+6. **Security checks (`/security`)** — A header check that runs in the visitor's browser, three bad requests the visitor can send to watch the API refuse them, and a list of rules where each one names the file that sets it and the test that guards it.
 
 ## Quick Start (Zero External Keys Required)
 
@@ -72,16 +72,20 @@ Open `http://localhost:8080`.
 
 ### Optional Live AI / Vector Providers
 Set environment variables (see `.env.example`, never commit `.env`):
-- `GEMINI_API_KEY` — live Gemini synthesis & voice turn reasoning
-- `OPENAI_API_KEY` — primary LLM provider (with automatic failover to Gemini)
-- `PINECONE_API_KEY` + `PINECONE_INDEX_HOST` — external Pinecone vector retrieval (defaults to built-in hybrid BM25 + hashed trigram cosine vector engine when unset)
+- `OPENAI_API_KEY` — the RAG demo writes its answer with OpenAI
+- `GEMINI_API_KEY` — the RAG demo falls back to Gemini when OpenAI fails
+
+Without a key every demo still works: the answers then come from the rule engines, and each result says so on screen. Search and retrieval always use the built-in BM25 + hashed-vector index.
 
 ### Docker (Distroless, Zero Alpine)
 ```bash
 docker compose up --build
 ```
 
-## Quality & Security Standards (217 Rules)
+## Quality & Security Standards
+
+Each line below is checked by a test or a CI step. The `/security` page lists them with links.
+
 - Strict TypeScript (`strict: true`, zero `any`) and `<= 500` lines per handwritten source file
 - Zero `localStorage` / `sessionStorage` app persistence
 - Layered backend (`routes -> controller -> service -> repository`), Pydantic `extra="forbid"`, `/api/v1` versioning

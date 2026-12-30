@@ -4,7 +4,9 @@ export interface VoiceToolCall {
   tool: string;
   args: Record<string, string | number | boolean | null>;
   status: string;
-  resultCount: number;
+  /** How many records the tool returned; null when the tool returns a fixed answer. */
+  resultCount: number | null;
+  /** Measured where the tool ran (server or browser). */
   latencyMs: number;
 }
 
@@ -15,13 +17,13 @@ export interface VoiceTurnResponse {
   speechLocale: string;
   toolCalls: VoiceToolCall[];
   suggestedRoute: string | null;
-  telemetry: {
-    serverTurnMs: number;
+  /** Time for the whole turn, measured where it ran. */
+  turnMs: number;
+  /** Figures from the production agent built at work. Not measured by this demo. */
+  productionFigures: {
     targetTtfaMs: number;
     bargeInTargetMs: number;
     costSavingsPercent: number;
-    baselineCostPerMinUsd: number;
-    optimizedCostPerMinUsd: number;
   };
   /** Set by the client: who actually served this result. */
   servedBy?: ServedBy;

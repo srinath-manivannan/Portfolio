@@ -5,7 +5,6 @@ import {
   Button,
   Chip,
   Grid2,
-  LinearProgress,
   Paper,
   Stack,
   TextField,
@@ -14,6 +13,7 @@ import {
 import { FileText, Sparkles, Tag, Truck } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { RunModeChip } from '@/shared/honesty/RunModeChip';
+import { formatMs } from '@/shared/honesty/formatMs';
 import {
   loadExtractSamples,
   runDocumentExtraction,
@@ -123,10 +123,9 @@ export default function ExtractLab() {
                   <Chip
                     size="small"
                     variant="outlined"
-                    label={`avg conf ${Math.round(docResult.avgConfidence * 100)}%`}
+                    label={`${formatMs(docResult.latencyMs)} · measured`}
                     className="mono"
                   />
-                  <Chip size="small" variant="outlined" label={`${docResult.latencyMs} ms`} className="mono" />
                   <RunModeChip servedBy={docResult.servedBy} />
                 </Stack>
 
@@ -146,7 +145,7 @@ export default function ExtractLab() {
                             {field.label}
                           </Typography>
                           <Typography variant="caption" color="primary.main" className="mono">
-                            {Math.round(field.confidence * 100)}%
+                            found
                           </Typography>
                         </Stack>
                         <Typography variant="body2" fontWeight={600} noWrap>
@@ -198,7 +197,7 @@ export default function ExtractLab() {
                 <Chip
                   size="small"
                   color="primary"
-                  label={`Session saved: ${savedPct}%`}
+                  label={`Routed by rules this session: ${savedPct}%`}
                   className="mono"
                 />
               )}
@@ -242,10 +241,8 @@ export default function ExtractLab() {
 
             {ticketResult && (
               <Stack spacing={2}>
-                <Alert severity={ticketResult.llmCallSaved ? 'success' : 'info'}>
+                <Alert severity={ticketResult.needsLlm ? 'info' : 'success'}>
                   <strong>{ticketResult.tier}</strong> — {ticketResult.rationale}
-                  {ticketResult.llmCalled &&
-                    ' In production this ticket goes to the LLM. This demo does not call one.'}
                 </Alert>
                 <Box>
                   <RunModeChip servedBy={ticketResult.servedBy} />
@@ -285,29 +282,30 @@ export default function ExtractLab() {
                   <Grid2 size={6}>
                     <Paper variant="outlined" sx={{ p: 1.5 }}>
                       <Typography variant="caption" color="text.secondary" className="mono">
-                        ILLUSTRATIVE LATENCY / LANG
+                        MEASURED TIME / LANGUAGE
                       </Typography>
                       <Typography variant="subtitle2" fontWeight={700} className="mono">
-                        {ticketResult.estimatedLatencyMs} ms · {ticketResult.language}
+                        {formatMs(ticketResult.latencyMs)} · {ticketResult.language}
                       </Typography>
                     </Paper>
                   </Grid2>
                 </Grid2>
 
                 <Box>
-                  <Stack direction="row" justifyContent="space-between" mb={0.5}>
-                    <Typography variant="caption" className="mono" color="text.secondary">
-                      ILLUSTRATIVE CONFIDENCE
-                    </Typography>
-                    <Typography variant="caption" className="mono" color="primary.main">
-                      {Math.round(ticketResult.confidence * 100)}%
-                    </Typography>
+                  <Typography variant="caption" className="mono" color="text.secondary" display="block" mb={0.6}>
+                    KEYWORDS THE RULES MATCHED ({ticketResult.matchedSignals.length})
+                  </Typography>
+                  <Stack direction="row" spacing={0.6} flexWrap="wrap" useFlexGap>
+                    {ticketResult.matchedSignals.length > 0 ? (
+                      ticketResult.matchedSignals.map((signal) => (
+                        <Chip key={signal} size="small" variant="outlined" label={signal} className="mono" />
+                      ))
+                    ) : (
+                      <Typography variant="body2" color="text.secondary">
+                        None.
+                      </Typography>
+                    )}
                   </Stack>
-                  <LinearProgress
-                    variant="determinate"
-                    value={Math.round(ticketResult.confidence * 100)}
-                    sx={{ height: 6, borderRadius: 4 }}
-                  />
                 </Box>
 
                 <Typography variant="caption" color="text.secondary">

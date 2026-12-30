@@ -82,7 +82,7 @@ const extractSlice = createSlice({
         state.ticketResult = action.payload.result;
         state.ticketHistory.push({
           text: action.payload.text,
-          llmSaved: action.payload.result.llmCallSaved,
+          llmSaved: !action.payload.result.needsLlm,
         });
       })
       .addCase(runTicketClassification.rejected, (state) => {

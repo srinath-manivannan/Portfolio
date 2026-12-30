@@ -11,7 +11,7 @@ const TITLES: Array<{ match: RegExp; title: string }> = [
   { match: /^\/systems/, title: `Systems and GitHub · ${SITE}` },
   { match: /^\/experience/, title: `Experience · ${SITE}` },
   { match: /^\/metrics/, title: `Metrics and methods · ${SITE}` },
-  { match: /^\/security/, title: `Security posture · ${SITE}` },
+  { match: /^\/security/, title: `Security checks · ${SITE}` },
   { match: /^\/contact/, title: `Contact · ${SITE}` },
   { match: /^\/admin/, title: `Owner area · ${SITE}` },
 ];

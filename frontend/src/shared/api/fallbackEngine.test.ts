@@ -39,13 +39,19 @@ describe('Multilingual fallbackEngine & UI slice', () => {
     const failover = fallbackRag('ChurnGuard failover', true);
     expect(failover.failoverTriggered).toBe(true);
     expect(failover.providerUsed).toBe('gemini-failover');
-    expect(failover.chunks.length).toBe(3);
+    expect(failover.chunks.length).toBeGreaterThan(0);
+    expect(failover.chunks[0]?.source).toMatch(/churnguard/i);
 
     const uddlo = fallbackRag('Tell me about Uddlo trucking TMS Stripe RBAC', false);
     expect(`${uddlo.chunks[0]?.source} ${uddlo.chunks[0]?.section}`).toMatch(/uddlo/i);
 
-    const security = fallbackRag('217 rules OWASP Distroless headers', false);
-    expect(`${security.chunks[0]?.source} ${security.chunks[0]?.section}`).toMatch(/security|217|architecture/i);
+    const security = fallbackRag('security headers rate limit checks', false);
+    expect(`${security.chunks[0]?.source} ${security.chunks[0]?.section}`).toMatch(/security/i);
+
+    // A question the notes do not cover gets an honest "not found", not a random passage.
+    const unrelated = fallbackRag('who won the world cup', false);
+    expect(unrelated.chunks).toEqual([]);
+    expect(unrelated.answer).toMatch(/could not find/i);
 
     const voice = fallbackRag('barge-in voice agent Gemini Live cost', false);
     expect(`${voice.chunks[0]?.source} ${voice.chunks[0]?.section}`).toMatch(/voice/i);
@@ -72,9 +78,13 @@ describe('Multilingual fallbackEngine & UI slice', () => {
     expect(extracted.structured.loadNumber).toBe('HX-2026-88412');
 
     const fastPath = fallbackClassifyTicket('UPI payment deducted but order failed');
-    expect(fastPath.llmCallSaved).toBe(true);
+    expect(fastPath.needsLlm).toBe(false);
+    expect(fastPath.tier).toBe('Tier-1 Deterministic Fast Path');
     const escalated = fallbackClassifyTicket('App crashed and promo code maybe applied twice');
-    expect(escalated.llmCalled).toBe(true);
+    expect(escalated.needsLlm).toBe(true);
+    // The demo never calls a model and must say so.
+    expect(escalated.tier).toMatch(/not called in this demo/);
+    expect(escalated.rationale).toMatch(/does not call one/);
   });
 
   it('updates theme mode and recruiter role lens in Redux uiSlice', () => {

@@ -60,9 +60,6 @@ class Settings(BaseModel):
     gemini_model: str = Field(default="gemini-2.0-flash")
     openai_api_key: str = Field(default="")
     openai_model: str = Field(default="gpt-4o-mini")
-    pinecone_api_key: str = Field(default="")
-    pinecone_index_host: str = Field(default="")
-    sentry_dsn: str = Field(default="")
 
     @property
     def has_gemini(self) -> bool:
@@ -71,10 +68,6 @@ class Settings(BaseModel):
     @property
     def has_openai(self) -> bool:
         return bool(self.openai_api_key.strip())
-
-    @property
-    def has_pinecone(self) -> bool:
-        return bool(self.pinecone_api_key.strip() and self.pinecone_index_host.strip())
 
     @property
     def has_contact_delivery(self) -> bool:
@@ -159,7 +152,4 @@ def get_settings() -> Settings:
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.0-flash"),
         openai_api_key=os.getenv("OPENAI_API_KEY", ""),
         openai_model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
-        pinecone_api_key=os.getenv("PINECONE_API_KEY", ""),
-        pinecone_index_host=os.getenv("PINECONE_INDEX_HOST", ""),
-        sentry_dsn=os.getenv("SENTRY_DSN", ""),
     )

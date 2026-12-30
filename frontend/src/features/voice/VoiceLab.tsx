@@ -19,6 +19,7 @@ import { recordBargeIn, submitVoiceTurn } from '@/features/voice/voiceSlice';
 import { AudioWaveform } from '@/features/voice/AudioWaveform';
 import { LoadingPanel } from '@/shared/components/StateFeedback';
 import { RunModeChip } from '@/shared/honesty/RunModeChip';
+import { formatMs } from '@/shared/honesty/formatMs';
 
 interface BrowserSpeechResultEvent {
   results: ArrayLike<{ 0: { transcript: string } }>;
@@ -152,7 +153,7 @@ export default function VoiceLab() {
             <Box>
               <Typography variant="h5" component="h2">Voice Agent Turn &amp; Barge-In</Typography>
               <Typography variant="body2" color="text.secondary">
-                Uses your browser&apos;s own speech recognition and speech voice (en-IN / ta-IN). The tool-call trace is real for this demo&apos;s search engine. The production agent streams audio through the Gemini Live API over WebSockets; this demo does not.
+                Uses your browser&apos;s own speech recognition and speech voice (en-IN / ta-IN). A keyword router (no model) picks the tool. The search tool runs this demo&apos;s real search engine; the other three tools return fixed answers. Times in the trace are measured. The production agent streams audio through the Gemini Live API over WebSockets; this demo does not.
               </Typography>
             </Box>
             <ToggleButtonGroup
@@ -309,7 +310,7 @@ export default function VoiceLab() {
                 <Stack direction="row" spacing={1} alignItems="center">
                   <Wrench size={16} color="#10B981" />
                   <Typography variant="subtitle2" fontWeight={700}>
-                    Live Tool-Calling Trace
+                    Tool-call trace · turn took {formatMs(latest.turnMs)}
                   </Typography>
                 </Stack>
                 {latest.toolCalls.map((tc, idx) => (
@@ -322,7 +323,8 @@ export default function VoiceLab() {
                         {tc.tool}()
                       </Typography>
                       <Typography variant="caption" className="mono" color="text.secondary">
-                        {tc.latencyMs} ms
+                        {formatMs(tc.latencyMs)}
+                        {tc.resultCount !== null && ` · ${tc.resultCount} result${tc.resultCount === 1 ? '' : 's'}`}
                       </Typography>
                     </Stack>
                     <Typography variant="caption" className="mono" color="text.secondary" display="block" mt={0.5}>
@@ -337,12 +339,12 @@ export default function VoiceLab() {
                   </Typography>
                   <Stack direction="row" spacing={1} mt={1} flexWrap="wrap" useFlexGap>
                     <RunModeChip servedBy={latest.servedBy} />
-                    <Chip size="small" label={`TTFA ~${latest.telemetry.targetTtfaMs} ms`} className="mono" />
-                    <Chip size="small" label={`Barge-in <${latest.telemetry.bargeInTargetMs} ms`} className="mono" />
+                    <Chip size="small" label={`TTFA ~${latest.productionFigures.targetTtfaMs} ms`} className="mono" />
+                    <Chip size="small" label={`Barge-in <${latest.productionFigures.bargeInTargetMs} ms`} className="mono" />
                     <Chip
                       size="small"
                       color="primary"
-                      label={`-${latest.telemetry.costSavingsPercent}% AI cost/min`}
+                      label={`-${latest.productionFigures.costSavingsPercent}% AI cost/min`}
                       className="mono"
                     />
                   </Stack>

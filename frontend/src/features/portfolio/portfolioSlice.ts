@@ -1,7 +1,6 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import {
   FALLBACK_EXPERIENCES,
-  FALLBACK_POSTURE,
   FALLBACK_PROFILE,
   FALLBACK_PROJECTS,
   FALLBACK_REPOS,
@@ -25,7 +24,8 @@ interface PortfolioState {
   projects: ProjectItem[];
   repos: GithubRepoItem[];
   skills: SkillGroup[];
-  posture: SecurityPosture;
+  /** Facts from the running API; null until it answers, and when there is none. */
+  posture: SecurityPosture | null;
   backendMode: BackendMode;
   status: RequestStatus;
   error: string | null;
@@ -37,7 +37,7 @@ const initialState: PortfolioState = {
   projects: FALLBACK_PROJECTS,
   repos: FALLBACK_REPOS,
   skills: FALLBACK_SKILLS,
-  posture: FALLBACK_POSTURE,
+  posture: null,
   backendMode: 'checking',
   status: 'idle',
   error: null,

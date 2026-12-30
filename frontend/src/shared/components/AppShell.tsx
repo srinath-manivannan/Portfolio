@@ -314,7 +314,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {profile.name} · {profile.location}
               </Typography>
               <Typography variant="caption" color="text.secondary">
-                Built with React, Strict TypeScript, MUI v6, Redux Toolkit, Three.js &amp; Python FastAPI · 217-Rule Compliant
+                Built with React, strict TypeScript, MUI v6, Redux Toolkit, Three.js &amp; Python FastAPI
               </Typography>
             </Box>
             <Stack direction="row" spacing={2}>

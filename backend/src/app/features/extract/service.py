@@ -1,4 +1,11 @@
-"""Document extraction & two-tier ticket classifier business logic."""
+"""Document field extraction and the first tier of a two-tier ticket classifier.
+
+Both are rule engines (regular expressions and keyword lists). The classifier decides
+whether a ticket can be routed by rules alone (tier 1) or needs the LLM (tier 2). This demo
+never calls an LLM: for tier 2 it says so and shows the rule engine's best guess.
+
+The browser has a TypeScript port (frontend/src/shared/demo/extractEngine.ts); keep both equal.
+"""
 
 from __future__ import annotations
 
@@ -10,21 +17,25 @@ from app.core.vector_engine import detect_language
 from app.features.extract.repository import ExtractRepository
 from app.features.extract.schemas import DocumentExtractRequest, TicketClassifyRequest
 
-_FIELD_PATTERNS: List[Tuple[str, str, str, float]] = [
-    ("loadNumber", "Load #", r"Load\s*#?\s*[:\-]\s*([A-Z0-9\-]+)", 0.99),
-    ("carrier", "Carrier", r"Carrier\s*[:\-]\s*([^\n]+)", 0.96),
-    ("mcNumber", "MC #", r"MC\s*#?\s*[:\-]\s*([A-Z0-9\-]+)", 0.98),
-    ("origin", "Origin", r"Origin\s*[:\-]\s*([^\n]+)", 0.95),
-    ("destination", "Destination", r"Destination\s*[:\-]\s*([^\n]+)", 0.95),
-    ("pickupDate", "Pickup", r"Pickup(?:\s+Date)?\s*[:\-]\s*([^\n]+)", 0.93),
-    ("deliveryDate", "Delivery", r"Delivery(?:\s+Date)?\s*[:\-]\s*([^\n]+)", 0.93),
-    ("equipment", "Equipment", r"Equipment\s*[:\-]\s*([^\n]+)", 0.94),
-    ("weight", "Weight", r"Weight\s*[:\-]\s*([^\n]+)", 0.97),
-    ("rate", "Linehaul Rate", r"(?:Linehaul\s+)?Rate\s*[:\-]\s*(\$?[0-9,]+(?:\.[0-9]{2})?)", 0.98),
-    ("commodity", "Commodity", r"Commodity\s*[:\-]\s*([^\n]+)", 0.91),
+# (key, label, pattern). A field is either found by its pattern or it is not; there is no
+# model here, so there is no confidence score to report.
+FIELD_PATTERNS: List[Tuple[str, str, str]] = [
+    ("loadNumber", "Load #", r"Load\s*#?\s*[:\-]\s*([A-Z0-9\-]+)"),
+    ("carrier", "Carrier", r"Carrier\s*[:\-]\s*([^\n]+)"),
+    ("mcNumber", "MC #", r"MC\s*#?\s*[:\-]\s*([A-Z0-9\-]+)"),
+    ("origin", "Origin", r"Origin\s*[:\-]\s*([^\n]+)"),
+    ("destination", "Destination", r"Destination\s*[:\-]\s*([^\n]+)"),
+    ("pickupDate", "Pickup", r"Pickup(?:\s+Date)?\s*[:\-]\s*([^\n]+)"),
+    ("deliveryDate", "Delivery", r"Delivery(?:\s+Date)?\s*[:\-]\s*([^\n]+)"),
+    ("equipment", "Equipment", r"Equipment\s*[:\-]\s*([^\n]+)"),
+    ("weight", "Weight", r"Weight\s*[:\-]\s*([^\n]+)"),
+    ("rate", "Linehaul Rate", r"(?:Linehaul\s+)?Rate\s*[:\-]\s*(\$?[0-9,]+(?:\.[0-9]{2})?)"),
+    ("commodity", "Commodity", r"Commodity\s*[:\-]\s*([^\n]+)"),
 ]
+# ASCII-only and case-insensitive, the same meaning the patterns have in JavaScript.
+_FIELD_FLAGS = re.IGNORECASE | re.ASCII
 
-_TICKET_RULES: List[Dict[str, Any]] = [
+TICKET_RULES: List[Dict[str, Any]] = [
     {
         "category": "Billing & Payment",
         "priority": "P1 - High",
@@ -56,8 +67,19 @@ _TICKET_RULES: List[Dict[str, Any]] = [
 ]
 
 
+# Words that make a ticket uncertain even when one category matches ("I think", "maybe").
+AMBIGUITY_MARKERS: Tuple[str, ...] = ("maybe", "think", "weird", "not sure", "twice", "also")
+
+TIER_1 = "Tier-1 Deterministic Fast Path"
+TIER_2 = "Tier-2 · needs the LLM (not called in this demo)"
+BENCHMARK_NOTE = (
+    "Figure from my work at Poorvika: 95% accuracy (38/40 test issues), 25–42% fewer LLM calls. "
+    "Not measured by this demo."
+)
+
+
 class ExtractService:
-    """Implements Uddlo freight auto-fill & Poorvika 2-tier ticket classification."""
+    """Freight document field extraction and tier-1 ticket routing."""
 
     def __init__(self, repo: ExtractRepository) -> None:
         self.repo = repo
@@ -84,17 +106,16 @@ class ExtractService:
 
         fields: List[Dict[str, Any]] = []
         structured: Dict[str, Optional[str]] = {}
-        for key, label, pattern, base_conf in _FIELD_PATTERNS:
-            match = re.search(pattern, text, re.IGNORECASE)
+        for key, label, pattern in FIELD_PATTERNS:
+            match = re.search(pattern, text, _FIELD_FLAGS)
             if match:
                 val = match.group(1).strip()
                 structured[key] = val
-                fields.append({"key": key, "label": label, "value": val, "confidence": base_conf})
+                fields.append({"key": key, "label": label, "value": val})
             else:
                 structured[key] = None
 
         matched_count = len(fields)
-        avg_conf = round(sum(f["confidence"] for f in fields) / matched_count, 3) if matched_count else 0.0
         initial_status = (
             "Invoiced" if detected_type == "invoice"
             else "Loaded" if detected_type == "bill_of_lading"
@@ -106,8 +127,7 @@ class ExtractService:
         return {
             "docType": detected_type,
             "extractedCount": matched_count,
-            "totalSchemaFields": len(_FIELD_PATTERNS),
-            "avgConfidence": avg_conf,
+            "totalSchemaFields": len(FIELD_PATTERNS),
             "fields": fields,
             "structured": structured,
             "tmsWorkflow": {
@@ -123,56 +143,64 @@ class ExtractService:
         low = req.text.lower()
         lang = detect_language(req.text)
 
-        scored: List[Tuple[Dict[str, Any], int, List[str]]] = []
-        for rule in _TICKET_RULES:
+        scored: List[Tuple[Dict[str, Any], List[str]]] = []
+        for rule in TICKET_RULES:
             hits = [kw for kw in rule["keywords"] if kw in low]
             if hits:
-                scored.append((rule, len(hits), hits))
-        scored.sort(key=lambda item: item[1], reverse=True)
+                scored.append((rule, hits))
+        # Most matched keywords first; the order of TICKET_RULES breaks ties.
+        scored.sort(key=lambda item: len(item[1]), reverse=True)
 
-        ambiguous_markers = ["crash", "twice", "maybe", "think", "weird", "also", "and"]
-        is_ambiguous = len(scored) > 1 or any(m in low for m in ambiguous_markers)
+        clear_winner = bool(scored) and (len(scored) == 1 or len(scored[0][1]) > len(scored[1][1]))
+        has_ambiguity_word = any(marker in low for marker in AMBIGUITY_MARKERS)
 
-        if scored and not (is_ambiguous and scored[0][1] == 1 and len(scored) >= 1 and "promo" in low):
-            top_rule, hit_count, hits = scored[0]
-            confidence = round(min(0.98, 0.78 + 0.08 * hit_count), 2)
-            # Clear single-intent ticket handled deterministically without calling an LLM!
-            if not (len(scored) > 1 and scored[0][1] == scored[1][1]):
-                tier = "Tier-1 Deterministic Fast Path"
-                llm_called = False
-                reason = f"High-confidence lexical match ({', '.join(hits)}) — LLM call bypassed."
-            else:
-                tier = "Tier-2 LLM Escalation"
-                llm_called = True
-                reason = "Multi-intent overlap detected — escalated to LLM for disambiguation."
+        if clear_winner and not has_ambiguity_word:
+            top_rule, hits = scored[0]
+            needs_llm = False
+            tier = TIER_1
             category = top_rule["category"]
             priority = top_rule["priority"]
             team = top_rule["team"]
             sla = top_rule["sla"]
+            reason = f"Clear keyword match ({', '.join(hits)}). Routed by rules; no LLM call needed."
         else:
-            tier = "Tier-2 LLM Escalation"
-            llm_called = True
-            confidence = 0.89
-            category = "App & Checkout Bug" if "app" in low or "promo" in low else "General Support"
-            priority = "P2 - Medium"
-            team = "Product Engineering" if category == "App & Checkout Bug" else "Customer Care"
-            sla = "2 hours"
-            hits = []
-            reason = "Ambiguous / multi-signal issue escalated to Tier-2 LLM classifier."
+            needs_llm = True
+            tier = TIER_2
+            if scored:
+                top_rule, hits = scored[0]
+                category = top_rule["category"]
+                priority = top_rule["priority"]
+                team = top_rule["team"]
+                sla = top_rule["sla"]
+                why = (
+                    "the wording is uncertain" if clear_winner
+                    else "more than one category matches equally"
+                )
+                reason = (
+                    f"Not clear enough for rules alone: {why}. In production this ticket goes to the "
+                    "LLM. This demo does not call one; the values shown are the rule engine's best guess."
+                )
+            else:
+                hits = []
+                category = "General Support"
+                priority = "P2 - Medium"
+                team = "Customer Care"
+                sla = "2 hours"
+                reason = (
+                    "No rule matched. In production this ticket goes to the LLM. This demo does not "
+                    "call one; the values shown are the default queue."
+                )
 
-        latency_ms = round((time.perf_counter() - started) * 1000.0 + (210.0 if llm_called else 4.2), 2)
         return {
             "language": lang,
             "category": category,
             "priority": priority,
             "assignedTeam": team,
             "slaTarget": sla,
-            "confidence": confidence,
             "tier": tier,
-            "llmCalled": llm_called,
-            "llmCallSaved": not llm_called,
+            "needsLlm": needs_llm,
             "matchedSignals": hits,
             "rationale": reason,
-            "estimatedLatencyMs": latency_ms,
-            "benchmarkNote": "Figure from my work at Poorvika: 95% accuracy (38/40 test issues), 25–42% fewer LLM calls. Not measured by this demo.",
+            "latencyMs": round((time.perf_counter() - started) * 1000.0, 2),
+            "benchmarkNote": BENCHMARK_NOTE,
         }

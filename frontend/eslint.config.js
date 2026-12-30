@@ -24,4 +24,26 @@ export default tseslint.config(
       'no-console': ['error', { allow: ['warn', 'error'] }],
     },
   },
+  {
+    // The site keeps nothing in the browser between visits. This covers the app code only:
+    // the Security page reads the key counts to prove it (with a named exception there), and
+    // the browser tests read them to check it.
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...['localStorage', 'sessionStorage', 'indexedDB', 'caches'].map((name) => ({
+          name,
+          message: 'This site keeps nothing in browser storage. Keep state in Redux or in memory.',
+        })),
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...['localStorage', 'sessionStorage', 'indexedDB'].map((property) => ({
+          property,
+          message: 'This site keeps nothing in browser storage. Keep state in Redux or in memory.',
+        })),
+      ],
+    },
+  },
 );

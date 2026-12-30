@@ -19,6 +19,7 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { executeSearch, setSearchQuery, setSearchScope } from '@/features/search/searchSlice';
 import { EmptyPanel, ErrorPanel, LoadingPanel } from '@/shared/components/StateFeedback';
 import { RunModeChip } from '@/shared/honesty/RunModeChip';
+import { formatMs } from '@/shared/honesty/formatMs';
 
 const PRESETS: Array<{ label: string; query: string; scope: 'catalog' | 'portfolio' | 'all' }> = [
   { label: 'Tanglish · 20k 5G', query: '20k kulla best 5g phone', scope: 'catalog' },
@@ -135,7 +136,7 @@ export default function SearchLab() {
                   <Typography variant="subtitle2" fontWeight={700}>
                     Query Pipeline Inspector
                   </Typography>
-                  <Chip size="small" color="primary" label={`${response.totalMs} ms`} className="mono" />
+                  <Chip size="small" color="primary" label={`${formatMs(response.totalMs)} · measured`} className="mono" />
                 </Stack>
                 <Box>
                   <RunModeChip servedBy={response.servedBy} />
@@ -193,7 +194,7 @@ export default function SearchLab() {
                           {t.stage}
                         </Typography>
                         <Typography variant="caption" className="mono" color="primary.main">
-                          {t.ms} ms
+                          {formatMs(t.ms)}
                         </Typography>
                       </Stack>
                     ))}

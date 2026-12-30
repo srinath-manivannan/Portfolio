@@ -1,4 +1,4 @@
-"""Optional dependency-injected LLM & Pinecone adapters (Rules 12, 69, 87).
+"""Optional dependency-injected LLM adapters (Rules 12, 69, 87).
 
 Uses httpx with strict timeouts and graceful deterministic fallback whenever
 API keys are unset or an upstream provider fails.

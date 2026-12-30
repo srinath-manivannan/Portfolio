@@ -139,7 +139,13 @@ test('Static Vercel simulation: Light-first premium UI, all 12 routes, zero cras
 
   // 9. /security
   await page.goto('/security', { waitUntil: 'networkidle' });
-  await expect(page.getByText(/217-Rule Compliance Posture/i)).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole('heading', { name: /What this site enforces/i })).toBeVisible({
+    timeout: 8000,
+  });
+  // No API on a static host: the page says so instead of showing settings it cannot know.
+  await expect(page.getByText(/No Python API is answering/i)).toBeVisible();
+  await expect(page.getByText('not answering', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('live-headers-result')).toHaveText(/^(\d+) of \1 match$/);
   await assertHealthyPage();
 
   // 10. /contact

@@ -1,9 +1,10 @@
-import axios from 'axios';
+import axios, { type AxiosResponse } from 'axios';
 import {
   assertApiEnvelope,
   ensureBackendChecked,
   isStaticDemoMode,
 } from '@/shared/api/httpClient';
+import { requestQueue } from '@/shared/api/requestQueue';
 import type {
   AdminSessionInfo,
   AuditEntry,
@@ -33,6 +34,17 @@ function unwrap<T>(data: unknown, headers: Record<string, unknown> | undefined):
   return assertApiEnvelope<T>(data, ct).data;
 }
 
+/**
+ * Sends one owner request through the shared queue, so owner calls obey the same
+ * "one API request at a time" rule as the rest of the site, and unwraps the reply.
+ */
+function send<T>(request: (signal: AbortSignal) => Promise<AxiosResponse<unknown>>): Promise<T> {
+  return requestQueue.enqueue(async (signal) => {
+    const resp = await request(signal);
+    return unwrap<T>(resp.data, resp.headers as Record<string, unknown>);
+  });
+}
+
 export function extractAdminError(err: unknown): string {
   if (axios.isAxiosError(err)) {
     const status = err.response?.status;
@@ -52,67 +64,66 @@ export async function getAdminSession(): Promise<AdminSessionInfo> {
   if (isStaticDemoMode() || !(await ensureBackendChecked())) {
     return { authenticated: false, configured: false, email: null, expiresAt: null, storage: null };
   }
-  const resp = await adminHttp.get<unknown>('/session');
-  return unwrap<AdminSessionInfo>(resp.data, resp.headers as Record<string, unknown>);
+  return send<AdminSessionInfo>((signal) => adminHttp.get<unknown>('/session', { signal }));
 }
 
 export async function loginAdmin(email: string, password: string): Promise<AdminSessionInfo> {
   if (isStaticDemoMode() || !(await ensureBackendChecked())) {
     throw new Error(STATIC_LOGIN_ERROR);
   }
-  const resp = await adminHttp.post<unknown>('/login', { email, password });
-  return unwrap<AdminSessionInfo>(resp.data, resp.headers as Record<string, unknown>);
+  return send<AdminSessionInfo>((signal) =>
+    adminHttp.post<unknown>('/login', { email, password }, { signal }),
+  );
 }
 
 export async function logoutAdmin(): Promise<void> {
   if (isStaticDemoMode()) return;
-  const resp = await adminHttp.post<unknown>('/logout');
-  unwrap<unknown>(resp.data, resp.headers as Record<string, unknown>);
+  await send<unknown>((signal) => adminHttp.post<unknown>('/logout', undefined, { signal }));
 }
 
 export async function saveProfile(payload: ProfileUpdatePayload): Promise<void> {
-  const resp = await adminHttp.put<unknown>('/profile', payload);
-  unwrap<unknown>(resp.data, resp.headers as Record<string, unknown>);
+  await send<unknown>((signal) => adminHttp.put<unknown>('/profile', payload, { signal }));
 }
 
 export async function saveProject(payload: ProjectUpsertPayload, isNew: boolean): Promise<void> {
-  const resp = isNew
-    ? await adminHttp.post<unknown>('/projects', payload)
-    : await adminHttp.put<unknown>(`/projects/${encodeURIComponent(payload.id)}`, payload);
-  unwrap<unknown>(resp.data, resp.headers as Record<string, unknown>);
+  await send<unknown>((signal) =>
+    isNew
+      ? adminHttp.post<unknown>('/projects', payload, { signal })
+      : adminHttp.put<unknown>(`/projects/${encodeURIComponent(payload.id)}`, payload, { signal }),
+  );
 }
 
 export async function removeProject(projectId: string): Promise<void> {
-  const resp = await adminHttp.delete<unknown>(`/projects/${encodeURIComponent(projectId)}`);
-  unwrap<unknown>(resp.data, resp.headers as Record<string, unknown>);
+  await send<unknown>((signal) =>
+    adminHttp.delete<unknown>(`/projects/${encodeURIComponent(projectId)}`, { signal }),
+  );
 }
 
 export async function saveExperience(
   payload: ExperienceUpsertPayload,
   isNew: boolean,
 ): Promise<void> {
-  const resp = isNew
-    ? await adminHttp.post<unknown>('/experience', payload)
-    : await adminHttp.put<unknown>(`/experience/${encodeURIComponent(payload.id)}`, payload);
-  unwrap<unknown>(resp.data, resp.headers as Record<string, unknown>);
+  await send<unknown>((signal) =>
+    isNew
+      ? adminHttp.post<unknown>('/experience', payload, { signal })
+      : adminHttp.put<unknown>(`/experience/${encodeURIComponent(payload.id)}`, payload, { signal }),
+  );
 }
 
 export async function removeExperience(expId: string): Promise<void> {
-  const resp = await adminHttp.delete<unknown>(`/experience/${encodeURIComponent(expId)}`);
-  unwrap<unknown>(resp.data, resp.headers as Record<string, unknown>);
+  await send<unknown>((signal) =>
+    adminHttp.delete<unknown>(`/experience/${encodeURIComponent(expId)}`, { signal }),
+  );
 }
 
 export async function fetchAuditLog(): Promise<AuditEntry[]> {
-  const resp = await adminHttp.get<unknown>('/audit-log');
-  return unwrap<AuditEntry[]>(resp.data, resp.headers as Record<string, unknown>);
+  return send<AuditEntry[]>((signal) => adminHttp.get<unknown>('/audit-log', { signal }));
 }
 
 export async function exportStoreBackup(): Promise<Record<string, unknown>> {
-  const resp = await adminHttp.get<unknown>('/export');
-  return unwrap<Record<string, unknown>>(resp.data, resp.headers as Record<string, unknown>);
+  return send<Record<string, unknown>>((signal) => adminHttp.get<unknown>('/export', { signal }));
 }
 
 export async function resetStoreDefaults(): Promise<void> {
-  const resp = await adminHttp.post<unknown>('/reset');
-  unwrap<unknown>(resp.data, resp.headers as Record<string, unknown>);
+  await send<unknown>((signal) => adminHttp.post<unknown>('/reset', undefined, { signal }));
 }

@@ -9,7 +9,7 @@ const LAB_CARDS = [
   { id: 'voice', title: 'Voice-to-Voice & Dictate', badge: 'At work: <300 ms barge-in', desc: 'Speak in en-IN/ta-IN or pick a scenario, then follow the tool-call trace and try a barge-in interrupt in your browser.', route: '/labs/voice', icon: Mic, accent: '#0D9488' },
   { id: 'warehouse', title: '3D Warehouse Planner', badge: 'Three.js + QR Labels', desc: 'Split 2D blueprint and interactive 3D orbit racks with volumetric SKU fit checking, heatmap utilization, and printable QR bin labels.', route: '/labs/warehouse', icon: BoxIcon, accent: '#D97706' },
   { id: 'extract', title: 'Doc Auto-Fill & Classifier', badge: 'At work: 95% · fewer LLM calls', desc: 'Extract US freight Rate Confirmations into a 15-status TMS workflow and run 2-tier EN/TA/Tanglish ticket triage.', route: '/labs/extract', icon: FileText, accent: '#0284C7' },
-  { id: 'security', title: '217-Rule Security Room', badge: 'Distroless · OWASP', desc: 'Inspect live FastAPI health probes, active OWASP headers, single-active-request Axios queue telemetry, and CI security gates.', route: '/security', icon: ShieldCheck, accent: '#7C3AED' },
+  { id: 'security', title: 'Security Checks You Can Run', badge: 'Every rule has a test', desc: 'Your browser checks the page headers live, you send bad requests and watch the API refuse them, and every rule links to its code and its test.', route: '/security', icon: ShieldCheck, accent: '#7C3AED' },
 ];
 
 /** Home page grid of the interactive demos. */

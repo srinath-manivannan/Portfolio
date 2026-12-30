@@ -9,8 +9,15 @@ const securityHeaders = JSON.parse(
   fs.readFileSync(path.resolve(import.meta.dirname, './security-headers.json'), 'utf8'),
 ) as Record<string, string>;
 
+// The commit this build was made from, so the Security page can link to the exact files it
+// describes. Vercel and GitHub Actions both provide it; a local build has none.
+const buildCommit = process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? '';
+
 export default defineConfig({
   plugins: [react()],
+  define: {
+    'import.meta.env.VITE_BUILD_COMMIT': JSON.stringify(buildCommit),
+  },
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
@@ -23,7 +30,6 @@ export default defineConfig({
       '/api': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,
-        ws: true,
       },
       '/healthz': {
         target: 'http://127.0.0.1:8000',
@@ -39,7 +45,6 @@ export default defineConfig({
       '/api': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,
-        ws: true,
       },
       '/healthz': {
         target: 'http://127.0.0.1:8000',

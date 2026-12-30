@@ -20,8 +20,9 @@ import {
   setSimulateOutage,
   submitRagQuestion,
 } from '@/features/rag/ragSlice';
-import { ErrorPanel, LoadingPanel } from '@/shared/components/StateFeedback';
+import { EmptyPanel, ErrorPanel, LoadingPanel } from '@/shared/components/StateFeedback';
 import { RunModeChip } from '@/shared/honesty/RunModeChip';
+import { formatMs } from '@/shared/honesty/formatMs';
 import { isLiveModelGeneration } from '@/shared/honesty/runMode';
 
 const SAMPLE_QUESTIONS = [
@@ -91,7 +92,7 @@ export default function RagLab() {
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleAsk();
               }}
-              placeholder="Ask about Uddlo, Poorvika metrics, ChurnGuard RAG, or 217-rule security..."
+              placeholder="Ask about Uddlo, the voice agent, ChurnGuard RAG or this site's security checks..."
             />
             <Button
               variant="contained"
@@ -157,7 +158,7 @@ export default function RagLab() {
                     className="mono"
                   />
                   <Chip size="small" variant="outlined" label={`vector: ${active.vectorStore}`} className="mono" />
-                  <Chip size="small" variant="outlined" label={`${active.latencyMs} ms`} className="mono" />
+                  <Chip size="small" variant="outlined" label={`${formatMs(active.latencyMs)} · measured`} className="mono" />
                 </Stack>
 
                 {active.failoverTriggered && active.failoverReason && (
@@ -188,7 +189,9 @@ export default function RagLab() {
                   <Typography variant="caption" className="mono" color="primary.main">
                     {isLiveModelGeneration(active.generationMode)
                       ? 'ANSWER WRITTEN BY A LIVE AI MODEL'
-                      : 'ANSWER BUILT FROM THE RETRIEVED FACTS · NO AI MODEL'}
+                      : active.chunks.length === 0
+                        ? 'NOTHING RELEVANT FOUND · NO AI MODEL ASKED'
+                        : 'ANSWER BUILT FROM THE RETRIEVED FACTS · NO AI MODEL'}
                   </Typography>
                   <Typography variant="body1" mt={1} sx={{ whiteSpace: 'pre-line', lineHeight: 1.7 }}>
                     {active.answer}
@@ -201,8 +204,16 @@ export default function RagLab() {
           <Grid2 size={{ xs: 12, lg: 5 }}>
             <Paper sx={{ p: 2.5, height: '100%' }}>
               <Typography variant="subtitle2" fontWeight={700} mb={1.5}>
-                Retrieval X-Ray (Top-{active.chunks.length} Chunks)
+                {active.chunks.length === 0
+                  ? 'Retrieval X-Ray'
+                  : `Retrieval X-Ray (Top-${active.chunks.length} Chunks)`}
               </Typography>
+              {active.chunks.length === 0 && (
+                <EmptyPanel
+                  title="No passage scored high enough"
+                  subtitle="The engine drops weak matches instead of answering from an unrelated passage. So it says it does not know."
+                />
+              )}
               <Stack spacing={1.5}>
                 {active.chunks.map((chunk) => (
                   <Box

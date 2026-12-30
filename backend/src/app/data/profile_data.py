@@ -1,4 +1,4 @@
-"""Profile, role-lens definitions, metrics, education, awards, and security posture."""
+"""Profile, role-lens definitions, metrics, education and awards."""
 
 from __future__ import annotations
 
@@ -135,50 +135,5 @@ ROLE_LENSES: List[Dict[str, Any]] = [
         ),
         "prioritySkills": ["React", "Redux", "Next.js", "TypeScript", "JavaScript", "HTML", "CSS", "Three.js"],
         "featuredProjectIds": ["warehouse-3d", "chat-widget", "uddlo-tms", "convex-agile", "churnguard", "voice-agent"],
-    },
-]
-
-SECURITY_PILLARS: List[Dict[str, Any]] = [
-    {
-        "id": "architecture",
-        "ruleRange": "Rules 1–29",
-        "title": "Layered Modular Monolith",
-        "status": "enforced",
-        "detail": "Strict routes -> controller -> service -> repository separation, Pydantic extra='forbid', /api/v1 versioning, zero any types.",
-    },
-    {
-        "id": "frontend-discipline",
-        "ruleRange": "Rules 39–69",
-        "title": "Redux + Single-Queue HTTP Client",
-        "status": "enforced",
-        "detail": "MUI v6 layout, CSS Modules, RTK feature slices, typed hooks, single active Axios request queue with abort/dedup.",
-    },
-    {
-        "id": "privacy-storage",
-        "ruleRange": "Rules 57–58, 84, 87",
-        "title": "Zero Browser Storage & Secret Hygiene",
-        "status": "enforced",
-        "detail": "Zero localStorage/sessionStorage for app data, zero bundled .env secrets, runtime env validation via single config module.",
-    },
-    {
-        "id": "edge-owasp",
-        "ruleRange": "Rules 29, 89, 165–170",
-        "title": "OWASP Headers, CORS & Rate Limiting",
-        "status": "enforced",
-        "detail": "CSP, HSTS, X-Frame-Options: DENY, nosniff, Referrer-Policy, strict CORS allowlist, 256 KB body cap, sliding-window rate limiter.",
-    },
-    {
-        "id": "supply-chain",
-        "ruleRange": "Rules 98–99, 156–164",
-        "title": "Distroless Containers & CI Gates",
-        "status": "enforced",
-        "detail": "Google Distroless Python 3.12 & Node 22 images (zero Alpine), .aiignore, GitHub Actions CI with pytest, tsc, lint, vitest & Playwright.",
-    },
-    {
-        "id": "observability",
-        "ruleRange": "Rules 90–93, 168",
-        "title": "Request-ID Scrubbed Logs & Health Probes",
-        "status": "enforced",
-        "detail": "Every response carries X-Request-ID and latency telemetry; logs redact bearer tokens and API keys; /healthz & /readyz active.",
     },
 ]

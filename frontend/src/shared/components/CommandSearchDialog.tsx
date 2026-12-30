@@ -26,7 +26,7 @@ const QUICK_ROUTES = [
   { title: '3D Warehouse Layout Planner', subtitle: 'Three.js Orbit + Fit Check + QR Labels', route: '/labs/warehouse' },
   { title: 'Document Auto-Fill & Ticket Classifier', subtitle: 'Uddlo TMS + Poorvika 2-tier triage', route: '/labs/extract' },
   { title: 'Systems & GitHub Archive', subtitle: 'Architecture blueprints + 12 public repos', route: '/systems' },
-  { title: 'Security & 217-Rule Posture', subtitle: 'OWASP headers, Distroless & live queue metrics', route: '/security' },
+  { title: 'Security checks', subtitle: 'Live header check, API refusal tests, every rule with its test', route: '/security' },
   { title: 'Metrics and methods', subtitle: 'Every number, its baseline and its test size', route: '/metrics' },
 ];
 

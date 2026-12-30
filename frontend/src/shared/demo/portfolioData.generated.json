@@ -1,0 +1,1256 @@
+{
+ "profile": {
+  "name": "Srinath Manivannan",
+  "monogram": "SM.",
+  "headline": "Full-Stack AI Engineer",
+  "tagline": "LLM Search · Real-Time Voice Agents · RAG Systems · MERN & Python",
+  "location": "Chennai, India",
+  "availability": "Open to AI Engineer, AI Full-Stack and Forward Deployed Engineer roles",
+  "email": "srinathmpro2001@gmail.com",
+  "phone": "+91 81444 29317",
+  "githubUrl": "https://github.com/srinath-manivannan",
+  "linkedinUrl": "https://linkedin.com/in/srinath-manivannan-57a751197",
+  "uddloUrl": "https://uddlo.com",
+  "summary": "AI Engineer with 3.5+ years of software engineering experience building production multilingual LLM search, real-time voice-to-voice agents, RAG pipelines, and end-to-end MERN & Python platforms including Uddlo, a US trucking TMS.",
+  "metrics": [
+   {
+    "id": "search-latency",
+    "label": "Search Median",
+    "value": "~420 ms",
+    "detail": "English, Tamil & Tanglish"
+   },
+   {
+    "id": "budget-acc",
+    "label": "Budget Accuracy",
+    "value": "97.5%",
+    "detail": "39/40 (up from 21/40)"
+   },
+   {
+    "id": "barge-in",
+    "label": "Voice Barge-In",
+    "value": "<300 ms",
+    "detail": "~500 ms first audio"
+   },
+   {
+    "id": "voice-cost",
+    "label": "AI Cost Cut",
+    "value": "-55%",
+    "detail": "Per call minute"
+   },
+   {
+    "id": "auto-tests",
+    "label": "Search Regression Cases",
+    "value": "992",
+    "detail": "Plus ~900 voice-agent tests"
+   },
+   {
+    "id": "tms-lifecycle",
+    "label": "TMS Workflow",
+    "value": "15+ states",
+    "detail": "Web + offline Android"
+   }
+  ],
+  "education": {
+   "degree": "B.E. Electronics and Communication Engineering",
+   "institution": "Mailam Engineering College",
+   "period": "2019 – 2023",
+   "cgpa": "8.7 / 10",
+   "honors": "First Class with Distinction"
+  },
+  "awards": [
+   {
+    "title": "CEO Recognition for Excellence",
+    "org": "Vanan Services Inc., New York",
+    "year": "2025",
+    "detail": "Awarded for shipping React/Node.js operational dashboards and n8n/GPT automations."
+   },
+   {
+    "title": "Outstanding Student Award",
+    "org": "Mailam Engineering College",
+    "year": "2023",
+    "detail": "Graduated First Class with Distinction (CGPA 8.7/10)."
+   },
+   {
+    "title": "Featured on SUN TV & Newspapers",
+    "org": "Innovation Project Showcase",
+    "year": "2023",
+    "detail": "Engineering innovation project recognized in regional broadcast television and press."
+   }
+  ],
+  "certifications": [
+   {
+    "title": "Postman API Student Expert",
+    "issuer": "Postman"
+   },
+   {
+    "title": "Advanced Prompt Engineering",
+    "issuer": "upGrad"
+   },
+   {
+    "title": "Mentor — 10+ MERN & AI Batches",
+    "issuer": "Community & Training"
+   }
+  ],
+  "roleLenses": [
+   {
+    "id": "all",
+    "label": "All roles",
+    "eyebrow": "AI SYSTEMS · FULL-STACK ARCHITECTURE · PRODUCTION DELIVERY",
+    "heroTitle": "I architect production AI systems that survive real traffic.",
+    "heroSub": "From sub-500ms multilingual LLM search and Gemini Live voice agents to a full US trucking SaaS TMS — engineered with measurable evals, CI gates, and security rigor.",
+    "prioritySkills": [
+     "Generative AI",
+     "RAG",
+     "AI Agents",
+     "FastAPI",
+     "React",
+     "TypeScript",
+     "Cloudflare Workers",
+     "AWS"
+    ],
+    "featuredProjectIds": [
+     "uddlo-tms",
+     "poorvika-search",
+     "voice-agent",
+     "churnguard",
+     "warehouse-3d",
+     "ticket-classifier"
+    ]
+   },
+   {
+    "id": "ai-engineer",
+    "label": "AI & LLM Engineer",
+    "eyebrow": "LLM EVALUATION · HYBRID SEARCH · VOICE & RAG AGENTS",
+    "heroTitle": "Eval-gated LLM apps with measurable latency and cost discipline.",
+    "heroSub": "97.5% budget-query accuracy across 992 regression cases, <300ms barge-in voice agents at 55% lower cost per minute, and 95% ticket classification with 25–42% fewer LLM calls.",
+    "prioritySkills": [
+     "RAG",
+     "Tool Calling",
+     "LLM Evaluation",
+     "Prompt Engineering",
+     "Gemini",
+     "OpenAI",
+     "Pinecone",
+     "FastAPI"
+    ],
+    "featuredProjectIds": [
+     "poorvika-search",
+     "voice-agent",
+     "ticket-classifier",
+     "churnguard",
+     "chat-widget",
+     "uddlo-tms"
+    ]
+   },
+   {
+    "id": "ai-fullstack",
+    "label": "AI Full-Stack",
+    "eyebrow": "END-TO-END AI PRODUCTS · PYTHON + TYPESCRIPT + REACT",
+    "heroTitle": "Full-stack product craft paired with real-time AI pipelines.",
+    "heroSub": "Shipping complete vertical slices: React/Next.js/Three.js frontends, FastAPI/Express APIs, WebSocket streaming, vector retrieval, automated tests, and hardened Docker deployments.",
+    "prioritySkills": [
+     "React",
+     "TypeScript",
+     "Next.js",
+     "FastAPI",
+     "Node.js",
+     "WebSockets",
+     "Gemini",
+     "Docker"
+    ],
+    "featuredProjectIds": [
+     "uddlo-tms",
+     "poorvika-search",
+     "voice-agent",
+     "warehouse-3d",
+     "churnguard",
+     "chat-widget"
+    ]
+   },
+   {
+    "id": "fde",
+    "label": "Forward Deployed (FDE)",
+    "eyebrow": "0→1 CLIENT DELIVERY · ENTERPRISE OPS · MEASURABLE ROI",
+    "heroTitle": "Turning ambiguous enterprise workflows into live production systems.",
+    "heroSub": "Partnered directly with Haulxp Inc. (US trucking TMS), Poorvika retail ops (4 AI products), and Vanan Services NY (CEO Recognition) — from discovery to delivery.",
+    "prioritySkills": [
+     "AI Agents",
+     "REST APIs",
+     "WebSockets",
+     "AWS",
+     "Cloudflare Workers",
+     "CI/CD",
+     "Automated Testing",
+     "Prompt Engineering"
+    ],
+    "featuredProjectIds": [
+     "uddlo-tms",
+     "poorvika-search",
+     "ticket-classifier",
+     "voice-agent",
+     "warehouse-3d",
+     "convex-agile"
+    ]
+   },
+   {
+    "id": "mern",
+    "label": "MERN / Backend",
+    "eyebrow": "TYPESCRIPT · NODE.JS · EXPRESS · MONGODB · FASTAPI · CLOUD",
+    "heroTitle": "Clean layered backends, strict contracts, and resilient SaaS architecture.",
+    "heroSub": "Built Uddlo end-to-end with 15+ status workflows, Stripe billing, 5-role RBAC, JWT + 2FA, live GPS WebSockets, automated CI/CD, Prometheus, Sentry, and k6 load testing.",
+    "prioritySkills": [
+     "MongoDB",
+     "Express",
+     "Node.js",
+     "TypeScript",
+     "FastAPI",
+     "SQL",
+     "AWS",
+     "REST APIs"
+    ],
+    "featuredProjectIds": [
+     "uddlo-tms",
+     "poorvika-search",
+     "ticket-classifier",
+     "convex-agile",
+     "churnguard",
+     "voice-agent"
+    ]
+   },
+   {
+    "id": "frontend",
+    "label": "Frontend",
+    "eyebrow": "REACT · NEXT.JS · THREE.JS · STRICT TYPESCRIPT · ACCESSIBILITY",
+    "heroTitle": "High-craft interfaces engineered for clarity, speed, and 3D interaction.",
+    "heroSub": "Built an interactive 2D-to-3D warehouse planner in Three.js, embeddable AI chat widgets, Redux/Jira workflow tools, and strict TypeScript architectures with zero junk renders.",
+    "prioritySkills": [
+     "React",
+     "Redux",
+     "Next.js",
+     "TypeScript",
+     "JavaScript",
+     "HTML",
+     "CSS",
+     "Three.js"
+    ],
+    "featuredProjectIds": [
+     "warehouse-3d",
+     "chat-widget",
+     "uddlo-tms",
+     "convex-agile",
+     "churnguard",
+     "voice-agent"
+    ]
+   }
+  ],
+  "providers": {
+   "gemini": "local-engine",
+   "openai": "local-engine"
+  }
+ },
+ "experiences": [
+  {
+   "id": "poorvika",
+   "role": "Software Developer (AI Products)",
+   "company": "Poorvika Mobiles Pvt. Ltd.",
+   "location": "Chennai, India",
+   "period": "Jan 2026 – Present",
+   "current": true,
+   "summary": "Builds AI products end to end: product search, voice agent, chat widget, ticket classifier and 3D warehouse planner.",
+   "bullets": [
+    "Engineered AI product search for English, Tamil, and Tanglish (Cloudflare Workers, Clef LLM, GLiNER, Typesense): ~420 ms median latency, budget-query accuracy 39/40 (97.5%, up from 21/40), gated by a 992-case regression suite.",
+    "Developed a real-time voice-to-voice shopping agent with tool calling (FastAPI, Gemini Live API, WebSockets): barge-in under 300 ms, ~500 ms first audio, ~55% lower AI cost per call minute, ~900 automated tests.",
+    "Built an AI ticket classifier: accuracy up from 62.5% to 95% (38/40 test issues), 25–42% fewer LLM calls.",
+    "Created an embeddable AI chat widget (tool calling, guided mode, guardrails) and a 2D-to-3D warehouse layout planner with QR bin labeling (React, Three.js)."
+   ],
+   "stack": [
+    "Python",
+    "FastAPI",
+    "Gemini Live API",
+    "Cloudflare Workers",
+    "GLiNER",
+    "Typesense",
+    "WebSockets",
+    "React",
+    "Three.js"
+   ]
+  },
+  {
+   "id": "vanan",
+   "role": "Web App Developer (AI)",
+   "company": "Vanan Services Inc.",
+   "location": "New York (Remote)",
+   "period": "Jun 2025 – Dec 2025",
+   "current": false,
+   "summary": "Delivered client-facing web dashboards and intelligent operations automations across US remote workflows.",
+   "bullets": [
+    "Delivered React and Node.js operational dashboards and automated daily business workflows with n8n and GPT.",
+    "Awarded CEO Recognition for Excellence for delivery speed, ownership, and measurable workflow impact."
+   ],
+   "stack": [
+    "React",
+    "Node.js",
+    "Express",
+    "n8n",
+    "GPT",
+    "REST APIs"
+   ]
+  },
+  {
+   "id": "hepl",
+   "role": "Trainee Software Developer",
+   "company": "HEPL (CavinKare Group)",
+   "location": "Puducherry, India",
+   "period": "Feb 2024 – Mar 2025",
+   "current": false,
+   "summary": "Built enterprise internal platforms integrating agile project governance and AI reporting.",
+   "bullets": [
+    "Built Convex Agile (React, Redux), a hybrid waterfall-and-agile project management tool integrated with Jira.",
+    "Delivered ReportLens, an automated reporting workspace powered by OpenAI APIs."
+   ],
+   "stack": [
+    "React",
+    "Redux",
+    "JavaScript",
+    "Jira API",
+    "OpenAI",
+    "REST APIs"
+   ]
+  },
+  {
+   "id": "capgemini",
+   "role": "Full Stack Developer Intern",
+   "company": "Capgemini CSR Programme",
+   "location": "India",
+   "period": "Jul 2023 – Jan 2024",
+   "current": false,
+   "summary": "Intensive 7-month full-stack software engineering internship covering web architecture, APIs, and databases.",
+   "bullets": [
+    "Completed full-stack web application modules across frontend UI, RESTful APIs, relational/document data modeling, and Git workflows."
+   ],
+   "stack": [
+    "JavaScript",
+    "React",
+    "Node.js",
+    "SQL",
+    "Git"
+   ]
+  },
+  {
+   "id": "vijay",
+   "role": "Software Programmer",
+   "company": "Vijay & Co",
+   "location": "Tindivanam, India",
+   "period": "Dec 2022 – May 2023",
+   "current": false,
+   "summary": "Early-career software development supporting business operations and web tooling.",
+   "bullets": [
+    "Developed and maintained application features and internal software utilities alongside senior stakeholders."
+   ],
+   "stack": [
+    "JavaScript",
+    "HTML",
+    "CSS",
+    "SQL"
+   ]
+  }
+ ],
+ "projects": [
+  {
+   "id": "uddlo-tms",
+   "title": "Uddlo — US Trucking TMS (SaaS)",
+   "org": "Engineering Partner · Haulxp Inc.",
+   "period": "Live at uddlo.com",
+   "category": "SaaS & AI",
+   "liveUrl": "https://uddlo.com",
+   "githubUrl": null,
+   "labRoute": "/labs/extract",
+   "tagline": "End-to-end US freight Transport Management System: web app + offline-first Android driver app.",
+   "impact": [
+    "15+ status load lifecycle from dispatch to delivery & driver settlements",
+    "Live GPS tracking over WebSockets, invoicing, and Stripe subscriptions",
+    "Gemini AI document auto-fill (Rate Conf / BOL) & fleet chatbot",
+    "5-role RBAC with JWT authentication and 2FA hardening"
+   ],
+   "stack": [
+    "TypeScript",
+    "React",
+    "Express",
+    "MongoDB",
+    "AWS",
+    "WebSockets",
+    "Gemini AI",
+    "Stripe"
+   ],
+   "architecture": {
+    "nodes": [
+     {
+      "id": "web",
+      "label": "Web App",
+      "sub": "React + TS",
+      "col": 0,
+      "row": 0
+     },
+     {
+      "id": "android",
+      "label": "Driver App",
+      "sub": "Offline-first",
+      "col": 0,
+      "row": 1
+     },
+     {
+      "id": "api",
+      "label": "Express API",
+      "sub": "RBAC + 2FA + WS",
+      "col": 1,
+      "row": 0
+     },
+     {
+      "id": "gemini",
+      "label": "Gemini AI",
+      "sub": "Doc Auto-Fill",
+      "col": 2,
+      "row": 0
+     },
+     {
+      "id": "mongo",
+      "label": "MongoDB",
+      "sub": "Loads & Invoices",
+      "col": 2,
+      "row": 1
+     },
+     {
+      "id": "stripe",
+      "label": "Stripe",
+      "sub": "SaaS Billing",
+      "col": 1,
+      "row": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "web",
+      "to": "api"
+     },
+     {
+      "from": "android",
+      "to": "api"
+     },
+     {
+      "from": "api",
+      "to": "gemini"
+     },
+     {
+      "from": "api",
+      "to": "mongo"
+     },
+     {
+      "from": "api",
+      "to": "stripe"
+     }
+    ]
+   }
+  },
+  {
+   "id": "poorvika-search",
+   "title": "Multilingual AI Product Search",
+   "org": "Poorvika Mobiles Pvt. Ltd.",
+   "period": "2026",
+   "category": "Search & NLP",
+   "liveUrl": null,
+   "githubUrl": null,
+   "labRoute": "/labs/search",
+   "tagline": "English, Tamil, and Tanglish retail product search running at the edge.",
+   "impact": [
+    "~420 ms median query latency on Cloudflare Workers edge runtime",
+    "Budget-query accuracy jumped from 21/40 (52.5%) to 39/40 (97.5%)",
+    "992-case automated regression suite gates every production release"
+   ],
+   "stack": [
+    "Cloudflare Workers",
+    "Clef LLM",
+    "GLiNER",
+    "Typesense",
+    "Python"
+   ],
+   "architecture": {
+    "nodes": [
+     {
+      "id": "query",
+      "label": "User Query",
+      "sub": "EN / TA / Tanglish",
+      "col": 0,
+      "row": 0
+     },
+     {
+      "id": "edge",
+      "label": "CF Worker",
+      "sub": "Edge Router",
+      "col": 1,
+      "row": 0
+     },
+     {
+      "id": "gliner",
+      "label": "GLiNER + Clef",
+      "sub": "Entities & Budget",
+      "col": 2,
+      "row": 0
+     },
+     {
+      "id": "typesense",
+      "label": "Typesense",
+      "sub": "Hybrid Rank",
+      "col": 2,
+      "row": 1
+     },
+     {
+      "id": "eval",
+      "label": "Eval Gate",
+      "sub": "992 cases",
+      "col": 1,
+      "row": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "query",
+      "to": "edge"
+     },
+     {
+      "from": "edge",
+      "to": "gliner"
+     },
+     {
+      "from": "gliner",
+      "to": "typesense"
+     },
+     {
+      "from": "typesense",
+      "to": "eval"
+     }
+    ]
+   }
+  },
+  {
+   "id": "voice-agent",
+   "title": "Real-Time Voice Shopping Agent",
+   "org": "Poorvika Mobiles Pvt. Ltd.",
+   "period": "2026",
+   "category": "Voice AI",
+   "liveUrl": null,
+   "githubUrl": "https://github.com/srinath-manivannan/Voice-search",
+   "labRoute": "/labs/voice",
+   "tagline": "Bidirectional voice-to-voice shopping assistant with live catalog tool calling.",
+   "impact": [
+    "Barge-in interruption handled in under 300 ms",
+    "~500 ms time-to-first-audio (TTFA) over WebSockets",
+    "~55% lower AI cost per call minute backed by ~900 automated tests"
+   ],
+   "stack": [
+    "Python",
+    "FastAPI",
+    "Gemini Live API",
+    "WebSockets",
+    "Tool Calling"
+   ],
+   "architecture": {
+    "nodes": [
+     {
+      "id": "mic",
+      "label": "Client Audio",
+      "sub": "PCM / Barge-in",
+      "col": 0,
+      "row": 0
+     },
+     {
+      "id": "ws",
+      "label": "FastAPI WS",
+      "sub": "Session Duplex",
+      "col": 1,
+      "row": 0
+     },
+     {
+      "id": "live",
+      "label": "Gemini Live",
+      "sub": "Audio + Tools",
+      "col": 2,
+      "row": 0
+     },
+     {
+      "id": "tools",
+      "label": "Catalog Tools",
+      "sub": "Search & Filter",
+      "col": 2,
+      "row": 1
+     },
+     {
+      "id": "tests",
+      "label": "Pytest Suite",
+      "sub": "~900 tests",
+      "col": 1,
+      "row": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "mic",
+      "to": "ws"
+     },
+     {
+      "from": "ws",
+      "to": "live"
+     },
+     {
+      "from": "live",
+      "to": "tools"
+     },
+     {
+      "from": "tools",
+      "to": "ws"
+     },
+     {
+      "from": "ws",
+      "to": "tests"
+     }
+    ]
+   }
+  },
+  {
+   "id": "ticket-classifier",
+   "title": "Two-Tier AI Ticket Classifier & Extractor",
+   "org": "Poorvika Mobiles Pvt. Ltd.",
+   "period": "2026",
+   "category": "LLM Ops",
+   "liveUrl": null,
+   "githubUrl": "https://github.com/srinath-manivannan/doc-Extracter_PVK",
+   "labRoute": "/labs/extract",
+   "tagline": "Hybrid deterministic + LLM issue triage cutting inference calls while raising accuracy.",
+   "impact": [
+    "Accuracy up from 62.5% (25/40) to 95% (38/40 test issues)",
+    "25–42% fewer LLM calls via confident deterministic fast-path routing"
+   ],
+   "stack": [
+    "Python",
+    "FastAPI",
+    "LLM Evaluation",
+    "Guardrails"
+   ],
+   "architecture": {
+    "nodes": [
+     {
+      "id": "ticket",
+      "label": "Support Ticket",
+      "sub": "EN / TA / Tanglish",
+      "col": 0,
+      "row": 0
+     },
+     {
+      "id": "tier1",
+      "label": "Tier-1 Rules",
+      "sub": "Fast Path (-42%)",
+      "col": 1,
+      "row": 0
+     },
+     {
+      "id": "tier2",
+      "label": "Tier-2 LLM",
+      "sub": "Ambiguous Only",
+      "col": 2,
+      "row": 0
+     },
+     {
+      "id": "queue",
+      "label": "Ops Queue",
+      "sub": "95% (38/40)",
+      "col": 1,
+      "row": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "ticket",
+      "to": "tier1"
+     },
+     {
+      "from": "tier1",
+      "to": "queue"
+     },
+     {
+      "from": "tier1",
+      "to": "tier2"
+     },
+     {
+      "from": "tier2",
+      "to": "queue"
+     }
+    ]
+   }
+  },
+  {
+   "id": "warehouse-3d",
+   "title": "3D Warehouse Layout Planner",
+   "org": "Poorvika Mobiles Pvt. Ltd.",
+   "period": "2026",
+   "category": "3D & Frontend",
+   "liveUrl": "https://3-d-warehouse-ruby.vercel.app",
+   "githubUrl": "https://github.com/srinath-manivannan/3D-warehouse",
+   "labRoute": "/labs/warehouse",
+   "tagline": "Draw in 2D, inspect in 3D, check volumetric rack fit, and print QR bin labels.",
+   "impact": [
+    "Interactive Three.js walkthrough with live rack capacity checks",
+    "Prints scannable QR labels directly per warehouse bin"
+   ],
+   "stack": [
+    "React",
+    "TypeScript",
+    "Three.js",
+    "QR Labels"
+   ],
+   "architecture": {
+    "nodes": [
+     {
+      "id": "plan2d",
+      "label": "2D Blueprint",
+      "sub": "Grid Editor",
+      "col": 0,
+      "row": 0
+     },
+     {
+      "id": "fit",
+      "label": "Fit Engine",
+      "sub": "Volumetric Math",
+      "col": 1,
+      "row": 0
+     },
+     {
+      "id": "scene3d",
+      "label": "Three.js 3D",
+      "sub": "Orbit & Heatmap",
+      "col": 2,
+      "row": 0
+     },
+     {
+      "id": "qr",
+      "label": "QR Labels",
+      "sub": "Printable PDF/SVG",
+      "col": 1,
+      "row": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "plan2d",
+      "to": "fit"
+     },
+     {
+      "from": "fit",
+      "to": "scene3d"
+     },
+     {
+      "from": "fit",
+      "to": "qr"
+     }
+    ]
+   }
+  },
+  {
+   "id": "churnguard",
+   "title": "ChurnGuard — RAG Retention App",
+   "org": "Personal project",
+   "period": "2025 – 2026",
+   "category": "RAG & Resilience",
+   "liveUrl": "https://churnguard-3veb.vercel.app",
+   "githubUrl": "https://github.com/srinath-manivannan/churnguard",
+   "labRoute": "/labs/rag",
+   "tagline": "Customer retention platform with Pinecone RAG chat and OpenAI-to-Gemini failover.",
+   "impact": [
+    "Chunking, embedding, ranking & Pinecone vector retrieval pipeline",
+    "OpenAI-to-Gemini failover so chat keeps working when the first provider fails"
+   ],
+   "stack": [
+    "Next.js",
+    "TypeScript",
+    "Pinecone",
+    "OpenAI",
+    "Gemini"
+   ],
+   "architecture": {
+    "nodes": [
+     {
+      "id": "docs",
+      "label": "Docs / Tickets",
+      "sub": "Chunk + Embed",
+      "col": 0,
+      "row": 0
+     },
+     {
+      "id": "pine",
+      "label": "Pinecone DB",
+      "sub": "Vector Top-K",
+      "col": 1,
+      "row": 0
+     },
+     {
+      "id": "openai",
+      "label": "OpenAI Primary",
+      "sub": "Circuit Breaker",
+      "col": 2,
+      "row": 0
+     },
+     {
+      "id": "gemini",
+      "label": "Gemini Failover",
+      "sub": "Auto Fallback",
+      "col": 2,
+      "row": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "docs",
+      "to": "pine"
+     },
+     {
+      "from": "pine",
+      "to": "openai"
+     },
+     {
+      "from": "openai",
+      "to": "gemini"
+     }
+    ]
+   }
+  },
+  {
+   "id": "chat-widget",
+   "title": "Embeddable AI Chat Widget",
+   "org": "Poorvika Mobiles Pvt. Ltd.",
+   "period": "2026",
+   "category": "Agents",
+   "liveUrl": null,
+   "githubUrl": null,
+   "labRoute": "/labs/voice",
+   "tagline": "Drop-in storefront chat box with tool calling, guided shopping mode, and guardrails.",
+   "impact": [
+    "Answers catalogue questions and guides buyers step-by-step",
+    "Hard guardrails prevent off-topic hallucinations and price leaks"
+   ],
+   "stack": [
+    "FastAPI",
+    "WebSockets",
+    "Gemini",
+    "JavaScript"
+   ],
+   "architecture": {
+    "nodes": [
+     {
+      "id": "embed",
+      "label": "Store Widget",
+      "sub": "Vanilla JS",
+      "col": 0,
+      "row": 0
+     },
+     {
+      "id": "guard",
+      "label": "Guardrails",
+      "sub": "Policy Filter",
+      "col": 1,
+      "row": 0
+     },
+     {
+      "id": "agent",
+      "label": "Guided Agent",
+      "sub": "Gemini + Tools",
+      "col": 2,
+      "row": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "embed",
+      "to": "guard"
+     },
+     {
+      "from": "guard",
+      "to": "agent"
+     }
+    ]
+   }
+  },
+  {
+   "id": "convex-agile",
+   "title": "Convex Agile & ReportLens",
+   "org": "HEPL (CavinKare Group)",
+   "period": "2024 – 2025",
+   "category": "Enterprise Web",
+   "liveUrl": null,
+   "githubUrl": null,
+   "labRoute": "/experience",
+   "tagline": "Waterfall-and-agile project suite linked to Jira alongside OpenAI report generation.",
+   "impact": [
+    "Unified sprint and waterfall milestones synced bi-directionally with Jira",
+    "Automated executive status reports via ReportLens (OpenAI)"
+   ],
+   "stack": [
+    "React",
+    "Redux",
+    "Jira API",
+    "OpenAI"
+   ],
+   "architecture": {
+    "nodes": [
+     {
+      "id": "ui",
+      "label": "Convex UI",
+      "sub": "React + Redux",
+      "col": 0,
+      "row": 0
+     },
+     {
+      "id": "jira",
+      "label": "Jira Sync",
+      "sub": "Webhooks / REST",
+      "col": 1,
+      "row": 0
+     },
+     {
+      "id": "report",
+      "label": "ReportLens",
+      "sub": "OpenAI Summary",
+      "col": 2,
+      "row": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "ui",
+      "to": "jira"
+     },
+     {
+      "from": "jira",
+      "to": "report"
+     }
+    ]
+   }
+  }
+ ],
+ "repos": [
+  {
+   "name": "3D-warehouse",
+   "category": "3D & Spatial",
+   "language": "JavaScript",
+   "stars": 0,
+   "updated": "2026-07-21",
+   "summary": "Interactive 2D-to-3D warehouse layout planner and spatial rack visualization deployed live.",
+   "githubUrl": "https://github.com/srinath-manivannan/3D-warehouse",
+   "liveUrl": "https://3-d-warehouse-ruby.vercel.app"
+  },
+  {
+   "name": "Voice-search",
+   "category": "Voice AI",
+   "language": "Python",
+   "stars": 0,
+   "updated": "2026-11-29",
+   "summary": "Python voice search pipeline built for real-time speech queries and product discovery.",
+   "githubUrl": "https://github.com/srinath-manivannan/Voice-search",
+   "liveUrl": null
+  },
+  {
+   "name": "churnguard",
+   "category": "RAG & AI",
+   "language": "TypeScript",
+   "stars": 0,
+   "updated": "2026-04-01",
+   "summary": "Next.js & Pinecone customer retention RAG app with automatic OpenAI-to-Gemini failover.",
+   "githubUrl": "https://github.com/srinath-manivannan/churnguard",
+   "liveUrl": "https://churnguard-3veb.vercel.app"
+  },
+  {
+   "name": "doc-Extracter_PVK",
+   "category": "AI Extraction",
+   "language": "Python",
+   "stars": 0,
+   "updated": "2026-08-26",
+   "summary": "Structured Python document extraction utility converting unstructured files into clean fields.",
+   "githubUrl": "https://github.com/srinath-manivannan/doc-Extracter_PVK",
+   "liveUrl": null
+  },
+  {
+   "name": "EMC-DEMO-AI",
+   "category": "AI Engineering",
+   "language": "TypeScript",
+   "stars": 1,
+   "updated": "2026-08-23",
+   "summary": "Live AI engineering showcase and interactive demo application built in TypeScript.",
+   "githubUrl": "https://github.com/srinath-manivannan/EMC-DEMO-AI",
+   "liveUrl": null
+  },
+  {
+   "name": "Pinecone",
+   "category": "RAG & AI",
+   "language": "HTML / Vector",
+   "stars": 0,
+   "updated": "2026-07-27",
+   "summary": "Vector database retrieval experiment demonstrating semantic indexing and similarity search.",
+   "githubUrl": "https://github.com/srinath-manivannan/Pinecone",
+   "liveUrl": null
+  },
+  {
+   "name": "Real-Time-Communication-WebSockets-",
+   "category": "Full-Stack & Realtime",
+   "language": "TypeScript",
+   "stars": 0,
+   "updated": "2025-12-11",
+   "summary": "Bidirectional WebSocket messaging and real-time event sync architecture in TypeScript.",
+   "githubUrl": "https://github.com/srinath-manivannan/Real-Time-Communication-WebSockets-",
+   "liveUrl": null
+  },
+  {
+   "name": "leaflet-loaction-and-whether-mapping-",
+   "category": "Geospatial Web",
+   "language": "JavaScript",
+   "stars": 0,
+   "updated": "2026-07-27",
+   "summary": "Interactive geospatial mapping and live weather overlay using Leaflet.js.",
+   "githubUrl": "https://github.com/srinath-manivannan/leaflet-loaction-and-whether-mapping-",
+   "liveUrl": null
+  },
+  {
+   "name": "StyleBazaar",
+   "category": "Full-Stack & Mentoring",
+   "language": "JavaScript",
+   "stars": 0,
+   "updated": "2026-07-12",
+   "summary": "Modern e-commerce storefront architecture with catalog browsing and cart workflows.",
+   "githubUrl": "https://github.com/srinath-manivannan/StyleBazaar",
+   "liveUrl": null
+  },
+  {
+   "name": "nextjs-auth-app",
+   "category": "Full-Stack & Mentoring",
+   "language": "JavaScript",
+   "stars": 0,
+   "updated": "2025-12-22",
+   "summary": "Authentication flows and protected route patterns built with Next.js.",
+   "githubUrl": "https://github.com/srinath-manivannan/nextjs-auth-app",
+   "liveUrl": null
+  },
+  {
+   "name": "Task-Tracker-app",
+   "category": "Full-Stack & Mentoring",
+   "language": "TypeScript",
+   "stars": 0,
+   "updated": "2025-12-13",
+   "summary": "Typed task management SPA featuring workflow states and clean CRUD patterns.",
+   "githubUrl": "https://github.com/srinath-manivannan/Task-Tracker-app",
+   "liveUrl": null
+  },
+  {
+   "name": "week-8---anna-mess---CRUD",
+   "category": "Full-Stack & Mentoring",
+   "language": "JavaScript",
+   "stars": 0,
+   "updated": "2026-08-03",
+   "summary": "React CRUD teaching app with dynamic menu, cart tracking, and order workflows for mentored cohorts.",
+   "githubUrl": "https://github.com/srinath-manivannan/week-8---anna-mess---CRUD",
+   "liveUrl": null
+  }
+ ],
+ "skills": [
+  {
+   "category": "AI & LLM Systems",
+   "roleTags": [
+    "all",
+    "ai-engineer",
+    "ai-fullstack",
+    "fde"
+   ],
+   "skills": [
+    {
+     "name": "Generative AI",
+     "level": "Production"
+    },
+    {
+     "name": "RAG",
+     "level": "Production"
+    },
+    {
+     "name": "AI Agents",
+     "level": "Production"
+    },
+    {
+     "name": "Tool Calling",
+     "level": "Production"
+    },
+    {
+     "name": "LLM Evaluation",
+     "level": "Production"
+    },
+    {
+     "name": "Prompt Engineering",
+     "level": "Production"
+    },
+    {
+     "name": "Gemini / Live API",
+     "level": "Production"
+    },
+    {
+     "name": "OpenAI",
+     "level": "Production"
+    },
+    {
+     "name": "Pinecone",
+     "level": "Production"
+    },
+    {
+     "name": "GLiNER / Typesense",
+     "level": "Production"
+    }
+   ]
+  },
+  {
+   "category": "Full-Stack & Languages",
+   "roleTags": [
+    "all",
+    "ai-fullstack",
+    "mern",
+    "frontend",
+    "fde"
+   ],
+   "skills": [
+    {
+     "name": "TypeScript",
+     "level": "Production"
+    },
+    {
+     "name": "JavaScript",
+     "level": "Production"
+    },
+    {
+     "name": "Python",
+     "level": "Production"
+    },
+    {
+     "name": "React",
+     "level": "Production"
+    },
+    {
+     "name": "Redux Toolkit",
+     "level": "Production"
+    },
+    {
+     "name": "Next.js",
+     "level": "Production"
+    },
+    {
+     "name": "Node.js",
+     "level": "Production"
+    },
+    {
+     "name": "Express",
+     "level": "Production"
+    },
+    {
+     "name": "FastAPI",
+     "level": "Production"
+    },
+    {
+     "name": "MongoDB",
+     "level": "Production"
+    },
+    {
+     "name": "SQL",
+     "level": "Working"
+    },
+    {
+     "name": "Three.js",
+     "level": "Production"
+    },
+    {
+     "name": "HTML / CSS",
+     "level": "Production"
+    }
+   ]
+  },
+  {
+   "category": "Cloud, Edge & Protocols",
+   "roleTags": [
+    "all",
+    "ai-engineer",
+    "ai-fullstack",
+    "mern",
+    "fde"
+   ],
+   "skills": [
+    {
+     "name": "AWS (EC2, S3, App Runner, VPC)",
+     "level": "Production"
+    },
+    {
+     "name": "Cloudflare Workers",
+     "level": "Production"
+    },
+    {
+     "name": "Cloudflare Workers AI",
+     "level": "Production"
+    },
+    {
+     "name": "Cloudflare Pages & R2",
+     "level": "Production"
+    },
+    {
+     "name": "REST APIs",
+     "level": "Production"
+    },
+    {
+     "name": "WebSockets",
+     "level": "Production"
+    }
+   ]
+  },
+  {
+   "category": "Quality, Security & Ops",
+   "roleTags": [
+    "all",
+    "ai-engineer",
+    "mern",
+    "fde",
+    "frontend"
+   ],
+   "skills": [
+    {
+     "name": "Automated Testing",
+     "level": "Production"
+    },
+    {
+     "name": "CI/CD (GitHub Actions, GitLab CI)",
+     "level": "Production"
+    },
+    {
+     "name": "Docker",
+     "level": "Production"
+    },
+    {
+     "name": "Git",
+     "level": "Production"
+    },
+    {
+     "name": "Prometheus",
+     "level": "Working"
+    },
+    {
+     "name": "Sentry",
+     "level": "Production"
+    },
+    {
+     "name": "k6 Load Testing",
+     "level": "Working"
+    },
+    {
+     "name": "5-Role RBAC / JWT / 2FA",
+     "level": "Production"
+    }
+   ]
+  }
+ ]
+}

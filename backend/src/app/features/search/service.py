@@ -1,4 +1,4 @@
-"""Search business logic with GLiNER-style entity & budget filtering."""
+"""Search business logic: rule-based query analysis, hybrid ranking, budget filter."""
 
 from __future__ import annotations
 
@@ -8,6 +8,11 @@ from typing import Any, Dict, List
 from app.core.vector_engine import analyze_query
 from app.features.search.repository import SearchRepository
 from app.features.search.schemas import SearchQueryRequest
+
+# A result must share at least this much with the query; scores below it are noise from
+# hash collisions. A product that passed an explicit filter (budget, category or brand) is
+# kept even below it: "phones under 20000" should list every such phone, best match first.
+MIN_RELEVANCE = 0.14
 
 
 class SearchService:
@@ -25,6 +30,13 @@ class SearchService:
         results: List[Dict[str, Any]] = []
         filtered_out_by_budget = 0
 
+        has_filter = (
+            analysis.max_budget is not None
+            or analysis.min_budget is not None
+            or analysis.category is not None
+            or bool(analysis.brands)
+        )
+
         if req.scope in ("catalog", "all"):
             raw_scores = self.repo.catalog_index.score_all(analysis.normalized, analysis.tokens)
             for doc_id, hybrid, bm25_s, vec_s in raw_scores:
@@ -37,7 +49,14 @@ class SearchService:
                     continue
                 if analysis.category and item["category"] != analysis.category:
                     continue
-                if analysis.brands and item["brand"].lower() not in analysis.brands:
+                # A brand word matches the brand itself or a product-line tag: "iphone" and
+                # "macbook" are Apple products, "pixel" is Google, "xiaomi" makes Redmi.
+                if analysis.brands and not any(
+                    brand == item["brand"].lower() or brand in item["tags"]
+                    for brand in analysis.brands
+                ):
+                    continue
+                if hybrid < MIN_RELEVANCE and not has_filter:
                     continue
                 boost = 0.08 if item["rating"] >= 4.5 else 0.0
                 results.append({
@@ -57,7 +76,7 @@ class SearchService:
         if req.scope in ("portfolio", "all"):
             raw_p = self.repo.portfolio_index.score_all(analysis.normalized, analysis.tokens)
             for doc_id, hybrid, bm25_s, vec_s in raw_p:
-                if hybrid < 0.14 and req.scope == "all":
+                if hybrid < MIN_RELEVANCE:
                     continue
                 doc = self.repo.portfolio_docs[doc_id]
                 results.append({
@@ -88,10 +107,10 @@ class SearchService:
                 ],
                 "filteredOutByBudget": filtered_out_by_budget,
             },
+            # Measured on this request, in this process. Nothing is rounded up or added.
             "pipelineTimings": [
-                {"stage": "Language Detect & Entity Parse (GLiNER-style)", "ms": max(t_parse, 0.2)},
-                {"stage": "Hybrid Vector (Cosine) + BM25 Rank", "ms": max(t_rank, 0.4)},
-                {"stage": "Hard Budget Constraint Gate", "ms": 0.1},
+                {"stage": "Language detect and entity parse (rules)", "ms": t_parse},
+                {"stage": "BM25 + vector rank, budget filter", "ms": t_rank},
             ],
             "totalMs": total_ms,
             "totalMatches": len(results),

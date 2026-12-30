@@ -97,9 +97,16 @@ test('Full-stack portfolio E2E, 3D Avatar, 5 AI Labs & Owner Guard', async ({ pa
   await expect(page).toHaveTitle(/Metrics and methods/);
   await expect(page.getByText('95% (38 of 40)')).toBeVisible();
 
-  // Security Posture Room
+  // Security page: the header check runs live against the repository list, and the API
+  // reports its own settings
   await page.goto('/security', { waitUntil: 'networkidle' });
-  await expect(page.getByText(/217-Rule Compliance Posture/i)).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole('heading', { name: /What this site enforces/i })).toBeVisible({
+    timeout: 8000,
+  });
+  await expect(page.getByTestId('live-headers-result')).toHaveText(/^(\d+) of \1 match$/);
+  await expect(page.getByText('answering', { exact: true })).toBeVisible();
+  await expect(page.getByText('Largest request body')).toBeVisible();
+  await expect(page.getByText('256 KB')).toBeVisible();
 
   // Contact form on a live backend that has no email key: no false "delivered", no failed
   // request in the console, and a ready email draft instead.

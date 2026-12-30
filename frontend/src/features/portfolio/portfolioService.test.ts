@@ -7,12 +7,36 @@ const api = vi.hoisted(() => ({
 vi.mock('@/shared/api/httpClient', () => api);
 
 import { FALLBACK_PROFILE } from '@/shared/api/fallbackData';
-import { bundledSnapshot, fetchPortfolioSnapshot, isCompleteSnapshot } from './portfolioService';
+import {
+  bundledSnapshot,
+  fetchPortfolioSnapshot,
+  isCompleteSnapshot,
+  isSecurityPosture,
+} from './portfolioService';
+
+/** What the running API reports about itself (see backend get_security_posture). */
+const posture = () => ({
+  apiVersion: '2.0.0',
+  environment: 'production',
+  rateLimitRpm: 120,
+  maxRequestBytes: 262144,
+  corsOriginCount: 1,
+  trustsProxyHeaders: true,
+  sessionTtlMinutes: 60,
+  contactDelivery: false,
+  apiDocsEnabled: false,
+  activeHeaders: ['X-Content-Type-Options', 'X-Frame-Options'],
+  llm: { primary: 'none', failover: 'none' },
+});
 
 const live = () => {
   const { backendLive: _unused, ...sections } = bundledSnapshot();
   void _unused;
-  return { ...sections, profile: { ...sections.profile, headline: 'From the API' } };
+  return {
+    ...sections,
+    posture: posture(),
+    profile: { ...sections.profile, headline: 'From the API' },
+  };
 };
 
 beforeEach(() => vi.clearAllMocks());
@@ -54,5 +78,26 @@ describe('isCompleteSnapshot', () => {
     }
     const noLenses = { ...live(), profile: { ...live().profile, roleLenses: [] } };
     expect(isCompleteSnapshot(noLenses)).toBe(false);
+  });
+
+  it('the bundled data carries no API settings, so it is not a live reply', () => {
+    expect(bundledSnapshot().posture).toBeNull();
+    expect(isCompleteSnapshot(bundledSnapshot())).toBe(false);
+  });
+});
+
+describe('isSecurityPosture', () => {
+  it('accepts the API report and rejects one with a missing or mistyped field', () => {
+    expect(isSecurityPosture(posture())).toBe(true);
+    for (const key of Object.keys(posture())) {
+      const { [key]: _dropped, ...rest } = posture() as Record<string, unknown>;
+      void _dropped;
+      expect(isSecurityPosture(rest), `without ${key}`).toBe(false);
+    }
+    expect(isSecurityPosture({ ...posture(), rateLimitRpm: '120' })).toBe(false);
+    expect(isSecurityPosture({ ...posture(), llm: { primary: 'openai' } })).toBe(false);
+    expect(isSecurityPosture({ ...posture(), activeHeaders: [1, 2] })).toBe(false);
+    // The old report shape (a status word and hand-written "pillars") is no longer accepted.
+    expect(isSecurityPosture({ status: 'compliant', pillars: [], rateLimitRpm: 120 })).toBe(false);
   });
 });

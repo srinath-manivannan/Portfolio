@@ -19,7 +19,7 @@ from typing import Any, Dict, List, Literal, Optional
 
 from app.core.config import get_settings
 from app.data.experience_data import EXPERIENCES, SKILL_GROUPS
-from app.data.profile_data import PROFILE_DATA, ROLE_LENSES, SECURITY_PILLARS
+from app.data.profile_data import PROFILE_DATA, ROLE_LENSES
 from app.data.projects_data import GITHUB_REPOS, PROJECTS
 
 logger = logging.getLogger("portfolio.store")
@@ -44,7 +44,6 @@ def _seed_payload() -> Dict[str, Any]:
         "projects": copy.deepcopy(PROJECTS),
         "repos": copy.deepcopy(GITHUB_REPOS),
         "skills": copy.deepcopy(SKILL_GROUPS),
-        "securityPillars": copy.deepcopy(SECURITY_PILLARS),
         "auditLog": [],
     }
 
@@ -160,10 +159,6 @@ class PortfolioStore:
     def get_skills(self) -> List[Dict[str, Any]]:
         with self._lock:
             return copy.deepcopy(self._data["skills"])
-
-    def get_security_pillars(self) -> List[Dict[str, Any]]:
-        with self._lock:
-            return copy.deepcopy(self._data["securityPillars"])
 
     def get_audit_log(self) -> List[Dict[str, Any]]:
         with self._lock:

@@ -1,4 +1,12 @@
-"""Voice-to-voice & dictate service with tool-calling trace and cost telemetry."""
+"""Voice turn service: keyword router, tool-call trace, measured timings.
+
+The router is a set of keyword rules, not a model. One tool is real in this demo
+(`search_retail_catalog` runs the demo search engine); the other three return fixed answers.
+Every `latencyMs` is measured on this request. The figures under `productionFigures` come
+from the production agent built at work and are not measured here.
+
+The browser has a TypeScript port (frontend/src/shared/demo/voiceEngine.ts); keep both equal.
+"""
 
 from __future__ import annotations
 
@@ -6,14 +14,31 @@ import time
 from typing import Any, Dict, List
 
 from app.core.vector_engine import analyze_query
+from app.data.projects_data import PROJECTS
+from app.data.warehouse_data import WAREHOUSE_RACKS
 from app.features.search.repository import SearchRepository
 from app.features.search.schemas import SearchQueryRequest
 from app.features.search.service import SearchService
 from app.features.voice.schemas import VoiceTurnRequest
 
+SEARCH_WORDS = ("phone", "laptop", "under", "budget", "smartwatch", "audio", "5g")
+WAREHOUSE_WORDS = ("warehouse", "rack", "3d", "qr", "bin")
+TMS_WORDS = ("uddlo", "tms", "freight", "truck", "haulxp")
+
+# From the production voice agent (see the Metrics page). Not measured by this demo.
+PRODUCTION_FIGURES: Dict[str, int] = {
+    "targetTtfaMs": 500,
+    "bargeInTargetMs": 300,
+    "costSavingsPercent": 55,
+}
+
+
+def _ms_since(started: float) -> float:
+    return round((time.perf_counter() - started) * 1000.0, 2)
+
 
 class VoiceService:
-    """Processes spoken utterances and emits structured tool-call traces."""
+    """Routes one spoken utterance to a tool and builds the spoken reply."""
 
     def __init__(self, search_service: SearchService) -> None:
         self.search_service = search_service
@@ -28,7 +53,8 @@ class VoiceService:
         reply_text = ""
         suggested_route: str | None = None
 
-        if any(k in low for k in ["phone", "laptop", "under", "budget", "smartwatch", "audio", "5g"]):
+        tool_started = time.perf_counter()
+        if any(k in low for k in SEARCH_WORDS):
             search_res = self.search_service.search(
                 SearchQueryRequest(query=req.transcript, scope="catalog", limit=3)
             )
@@ -38,7 +64,7 @@ class VoiceService:
                 "args": {"query": req.transcript, "maxBudgetInr": analysis.max_budget, "lang": lang},
                 "status": "ok",
                 "resultCount": len(top_items),
-                "latencyMs": max(search_res["totalMs"], 1.2),
+                "latencyMs": _ms_since(tool_started),
             })
             if top_items:
                 names = ", ".join(f"{it['title']} at ₹{it['priceInr']:,}" for it in top_items[:2])
@@ -51,26 +77,28 @@ class VoiceService:
             else:
                 reply_text = "I checked the catalog but found no exact match under that constraint. Try raising the budget slightly."
             suggested_route = "/labs/search"
-        elif any(k in low for k in ["warehouse", "rack", "3d", "qr", "bin"]):
+        elif any(k in low for k in WAREHOUSE_WORDS):
+            rack_count = len(WAREHOUSE_RACKS)
             tool_calls.append({
                 "tool": "open_warehouse_planner",
                 "args": {"mode": "3d-orbit", "heatmap": True},
                 "status": "ok",
-                "resultCount": 7,
-                "latencyMs": 1.4,
+                "resultCount": rack_count,
+                "latencyMs": _ms_since(tool_started),
             })
             reply_text = (
-                "The 3D Warehouse Layout Planner lets you inspect 7 racks in 2D and Three.js 3D, "
+                f"The 3D Warehouse Layout Planner lets you inspect {rack_count} racks in 2D and Three.js 3D, "
                 "run volumetric SKU fit checks, and print scannable QR bin labels."
             )
             suggested_route = "/labs/warehouse"
-        elif any(k in low for k in ["uddlo", "tms", "freight", "truck", "haulxp"]):
+        elif any(k in low for k in TMS_WORDS):
+            found = sum(1 for project in PROJECTS if project["id"] == "uddlo-tms")
             tool_calls.append({
                 "tool": "get_project_architecture",
                 "args": {"projectId": "uddlo-tms"},
                 "status": "ok",
-                "resultCount": 1,
-                "latencyMs": 1.1,
+                "resultCount": found,
+                "latencyMs": _ms_since(tool_started),
             })
             reply_text = (
                 "Uddlo is a production US trucking TMS built end to end with React, TypeScript, Express, "
@@ -83,8 +111,8 @@ class VoiceService:
                 "tool": "get_career_metrics",
                 "args": {"focus": "ai-engineering"},
                 "status": "ok",
-                "resultCount": 6,
-                "latencyMs": 0.9,
+                "resultCount": None,
+                "latencyMs": _ms_since(tool_started),
             })
             if lang == "ta":
                 reply_text = (
@@ -106,7 +134,6 @@ class VoiceService:
                 )
             suggested_route = "/experience"
 
-        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         return {
             "transcript": req.transcript,
             "detectedLanguage": lang,
@@ -114,14 +141,8 @@ class VoiceService:
             "speechLocale": "ta-IN" if lang == "ta" else "en-IN",
             "toolCalls": tool_calls,
             "suggestedRoute": suggested_route,
-            "telemetry": {
-                "serverTurnMs": elapsed_ms,
-                "targetTtfaMs": 500,
-                "bargeInTargetMs": 300,
-                "costSavingsPercent": 55,
-                "baselineCostPerMinUsd": 0.18,
-                "optimizedCostPerMinUsd": 0.081,
-            },
+            "turnMs": _ms_since(t0),
+            "productionFigures": dict(PRODUCTION_FIGURES),
         }
 
 

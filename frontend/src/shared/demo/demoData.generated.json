@@ -1,0 +1,1051 @@
+{
+ "lexicon": {
+  "vectorDim": 192,
+  "aliases": {
+   "kulla": "under",
+   "kullla": "under",
+   "kizh": "under",
+   "keezh": "under",
+   "keela": "under",
+   "below": "under",
+   "less": "under",
+   "upto": "under",
+   "within": "under",
+   "உள்ள": "under",
+   "உள்ளே": "under",
+   "கீழ்": "under",
+   "குறைவாக": "under",
+   "kammi": "budget",
+   "cheap": "budget",
+   "affordable": "budget",
+   "குறைந்த": "budget",
+   "பட்ஜெட்": "budget",
+   "velai": "price",
+   "vilai": "price",
+   "rate": "price",
+   "cost": "price",
+   "விலை": "price",
+   "ரூபாய்": "rupees",
+   "rupay": "rupees",
+   "rs": "rupees",
+   "inr": "rupees",
+   "aayiram": "1000",
+   "ஆயிரம்": "1000",
+   "lakh": "100000",
+   "lakhs": "100000",
+   "mobile": "phone",
+   "cell": "phone",
+   "smartphone": "phone",
+   "handset": "phone",
+   "போன்": "phone",
+   "மொபைல்": "phone",
+   "கைபேசி": "phone",
+   "லேப்டாப்": "laptop",
+   "notebook": "laptop",
+   "pc": "laptop",
+   "earbuds": "audio",
+   "headphone": "audio",
+   "headphones": "audio",
+   "tws": "audio",
+   "அணிகலன்": "accessories",
+   "watch": "smartwatch",
+   "வாட்ச்": "smartwatch",
+   "கேமிங்": "gaming",
+   "கேமரா": "camera",
+   "பேட்டரி": "battery",
+   "pesa": "voice",
+   "pesum": "voice",
+   "kural": "voice",
+   "பேசு": "voice",
+   "குரல்": "voice",
+   "search": "search",
+   "thedu": "search",
+   "தேடு": "search",
+   "truck": "tms",
+   "lorry": "tms",
+   "லாரி": "tms",
+   "freight": "tms",
+   "warehouse": "warehouse",
+   "3d": "3d",
+   "rack": "warehouse",
+   "rag": "rag",
+   "chat": "chat",
+   "bot": "agent",
+   "nalla": "best",
+   "super": "best",
+   "சிறந்த": "best",
+   "venum": "need",
+   "வேண்டும்": "need",
+   "kaattu": "show",
+   "காட்டு": "show",
+   "mela": "above",
+   "மேல": "above",
+   "அதிகம்": "above",
+   "kudiya": "with"
+  },
+  "brands": [
+   "acer",
+   "apple",
+   "asus",
+   "boat",
+   "dell",
+   "google",
+   "hp",
+   "iphone",
+   "iqoo",
+   "jbl",
+   "lenovo",
+   "macbook",
+   "motorola",
+   "nothing",
+   "oneplus",
+   "oppo",
+   "pixel",
+   "realme",
+   "redmi",
+   "samsung",
+   "sony",
+   "vivo",
+   "xiaomi"
+  ],
+  "categories": [
+   "accessory",
+   "audio",
+   "laptop",
+   "phone",
+   "smartwatch",
+   "tablet"
+  ],
+  "specs": [
+   "2fa",
+   "5g",
+   "amoled",
+   "barge-in",
+   "battery",
+   "camera",
+   "cloudflare",
+   "docker",
+   "fast charging",
+   "fastapi",
+   "gaming",
+   "gemini",
+   "jwt",
+   "mongodb",
+   "oled",
+   "openai",
+   "pinecone",
+   "rag",
+   "rbac",
+   "react",
+   "ssd",
+   "stripe",
+   "tamil",
+   "tanglish",
+   "three.js",
+   "typescript",
+   "voice",
+   "websocket"
+  ],
+  "tanglishMarkers": [
+   "aayiram",
+   "enna",
+   "eppadi",
+   "illa",
+   "irukka",
+   "irukku",
+   "kaattu",
+   "kammi",
+   "keela",
+   "keezh",
+   "kulla",
+   "kullla",
+   "mela",
+   "nalla",
+   "panni",
+   "pesa",
+   "pesum",
+   "podhum",
+   "romba",
+   "sollunga",
+   "thedu",
+   "velai",
+   "venum",
+   "vilai"
+  ],
+  "stopwords": [
+   "a",
+   "about",
+   "an",
+   "and",
+   "any",
+   "are",
+   "as",
+   "at",
+   "be",
+   "by",
+   "can",
+   "did",
+   "do",
+   "does",
+   "for",
+   "from",
+   "had",
+   "has",
+   "have",
+   "he",
+   "her",
+   "his",
+   "how",
+   "i",
+   "in",
+   "is",
+   "it",
+   "its",
+   "me",
+   "my",
+   "need",
+   "of",
+   "on",
+   "or",
+   "please",
+   "she",
+   "show",
+   "tell",
+   "that",
+   "the",
+   "there",
+   "this",
+   "to",
+   "was",
+   "we",
+   "were",
+   "what",
+   "when",
+   "where",
+   "which",
+   "who",
+   "why",
+   "will",
+   "with",
+   "you",
+   "your"
+  ],
+  "lowerBoundWords": [
+   "above",
+   "min",
+   "minimum",
+   "over"
+  ]
+ },
+ "catalog": [
+  {
+   "id": "p01",
+   "name": "Samsung Galaxy A35 5G",
+   "brand": "Samsung",
+   "category": "phone",
+   "priceInr": 27999,
+   "rating": 4.4,
+   "tags": [
+    "5g",
+    "amoled",
+    "camera",
+    "battery",
+    "waterproof",
+    "samsung",
+    "போன்",
+    "மொபைல்"
+   ]
+  },
+  {
+   "id": "p02",
+   "name": "Samsung Galaxy M35 5G",
+   "brand": "Samsung",
+   "category": "phone",
+   "priceInr": 16999,
+   "rating": 4.3,
+   "tags": [
+    "5g",
+    "amoled",
+    "battery",
+    "budget",
+    "6000mah",
+    "samsung",
+    "போன்",
+    "குறைந்த விலை"
+   ]
+  },
+  {
+   "id": "p03",
+   "name": "Redmi Note 13 5G",
+   "brand": "Redmi",
+   "category": "phone",
+   "priceInr": 17999,
+   "rating": 4.2,
+   "tags": [
+    "5g",
+    "amoled",
+    "budget",
+    "camera",
+    "redmi",
+    "xiaomi",
+    "போன்",
+    "மொபைல்"
+   ]
+  },
+  {
+   "id": "p04",
+   "name": "iQOO Z9 5G",
+   "brand": "iQOO",
+   "category": "phone",
+   "priceInr": 19499,
+   "rating": 4.5,
+   "tags": [
+    "5g",
+    "gaming",
+    "amoled",
+    "fast charging",
+    "budget",
+    "iqoo",
+    "கேமிங்",
+    "போன்"
+   ]
+  },
+  {
+   "id": "p05",
+   "name": "Realme Narzo 70 Pro 5G",
+   "brand": "Realme",
+   "category": "phone",
+   "priceInr": 18999,
+   "rating": 4.3,
+   "tags": [
+    "5g",
+    "camera",
+    "amoled",
+    "fast charging",
+    "budget",
+    "realme",
+    "கேமரா",
+    "போன்"
+   ]
+  },
+  {
+   "id": "p06",
+   "name": "Motorola Edge 50 Fusion",
+   "brand": "Motorola",
+   "category": "phone",
+   "priceInr": 22999,
+   "rating": 4.5,
+   "tags": [
+    "5g",
+    "oled",
+    "camera",
+    "battery",
+    "motorola",
+    "போன்"
+   ]
+  },
+  {
+   "id": "p07",
+   "name": "Nothing Phone (2a)",
+   "brand": "Nothing",
+   "category": "phone",
+   "priceInr": 23999,
+   "rating": 4.4,
+   "tags": [
+    "5g",
+    "amoled",
+    "design",
+    "battery",
+    "nothing",
+    "போன்"
+   ]
+  },
+  {
+   "id": "p08",
+   "name": "OnePlus Nord CE4 5G",
+   "brand": "OnePlus",
+   "category": "phone",
+   "priceInr": 24999,
+   "rating": 4.5,
+   "tags": [
+    "5g",
+    "fast charging",
+    "amoled",
+    "battery",
+    "oneplus",
+    "போன்"
+   ]
+  },
+  {
+   "id": "p09",
+   "name": "Apple iPhone 15 (128GB)",
+   "brand": "Apple",
+   "category": "phone",
+   "priceInr": 59999,
+   "rating": 4.8,
+   "tags": [
+    "5g",
+    "oled",
+    "camera",
+    "apple",
+    "iphone",
+    "கேமரா",
+    "போன்"
+   ]
+  },
+  {
+   "id": "p10",
+   "name": "Google Pixel 8a",
+   "brand": "Google",
+   "category": "phone",
+   "priceInr": 42999,
+   "rating": 4.6,
+   "tags": [
+    "5g",
+    "camera",
+    "oled",
+    "ai",
+    "pixel",
+    "google",
+    "கேமரா",
+    "போன்"
+   ]
+  },
+  {
+   "id": "p11",
+   "name": "Vivo T3 5G",
+   "brand": "Vivo",
+   "category": "phone",
+   "priceInr": 19999,
+   "rating": 4.3,
+   "tags": [
+    "5g",
+    "amoled",
+    "camera",
+    "budget",
+    "vivo",
+    "போன்"
+   ]
+  },
+  {
+   "id": "p12",
+   "name": "Redmi 13C 5G",
+   "brand": "Redmi",
+   "category": "phone",
+   "priceInr": 10999,
+   "rating": 4.0,
+   "tags": [
+    "5g",
+    "budget",
+    "battery",
+    "redmi",
+    "xiaomi",
+    "குறைந்த விலை",
+    "போன்"
+   ]
+  },
+  {
+   "id": "p13",
+   "name": "Lenovo IdeaPad Slim 3 (i5/16GB)",
+   "brand": "Lenovo",
+   "category": "laptop",
+   "priceInr": 48990,
+   "rating": 4.4,
+   "tags": [
+    "laptop",
+    "ssd",
+    "office",
+    "student",
+    "lenovo",
+    "லேப்டாப்"
+   ]
+  },
+  {
+   "id": "p14",
+   "name": "HP 15s Ryzen 5 (16GB/512GB)",
+   "brand": "HP",
+   "category": "laptop",
+   "priceInr": 44990,
+   "rating": 4.3,
+   "tags": [
+    "laptop",
+    "ssd",
+    "battery",
+    "budget",
+    "hp",
+    "லேப்டாப்"
+   ]
+  },
+  {
+   "id": "p15",
+   "name": "ASUS Vivobook 15 (i3/8GB)",
+   "brand": "ASUS",
+   "category": "laptop",
+   "priceInr": 33990,
+   "rating": 4.2,
+   "tags": [
+    "laptop",
+    "ssd",
+    "budget",
+    "student",
+    "asus",
+    "லேப்டாப்",
+    "குறைந்த விலை"
+   ]
+  },
+  {
+   "id": "p16",
+   "name": "Acer Aspire Lite (Ryzen 3)",
+   "brand": "Acer",
+   "category": "laptop",
+   "priceInr": 29990,
+   "rating": 4.1,
+   "tags": [
+    "laptop",
+    "ssd",
+    "budget",
+    "acer",
+    "லேப்டாப்"
+   ]
+  },
+  {
+   "id": "p17",
+   "name": "Apple MacBook Air M2 (16GB)",
+   "brand": "Apple",
+   "category": "laptop",
+   "priceInr": 89900,
+   "rating": 4.9,
+   "tags": [
+    "laptop",
+    "macbook",
+    "apple",
+    "battery",
+    "ssd",
+    "லேப்டாப்"
+   ]
+  },
+  {
+   "id": "p18",
+   "name": "Dell Inspiron 14 (i5/16GB)",
+   "brand": "Dell",
+   "category": "laptop",
+   "priceInr": 54990,
+   "rating": 4.4,
+   "tags": [
+    "laptop",
+    "ssd",
+    "office",
+    "dell",
+    "லேப்டாப்"
+   ]
+  },
+  {
+   "id": "p19",
+   "name": "ASUS TUF Gaming A15 (RTX 3050)",
+   "brand": "ASUS",
+   "category": "laptop",
+   "priceInr": 62990,
+   "rating": 4.6,
+   "tags": [
+    "laptop",
+    "gaming",
+    "ssd",
+    "asus",
+    "கேமிங்",
+    "லேப்டாப்"
+   ]
+  },
+  {
+   "id": "p20",
+   "name": "OnePlus Nord Buds 3 Pro",
+   "brand": "OnePlus",
+   "category": "audio",
+   "priceInr": 3299,
+   "rating": 4.4,
+   "tags": [
+    "audio",
+    "earbuds",
+    "anc",
+    "battery",
+    "budget",
+    "oneplus"
+   ]
+  },
+  {
+   "id": "p21",
+   "name": "Sony WH-CH720N ANC",
+   "brand": "Sony",
+   "category": "audio",
+   "priceInr": 9490,
+   "rating": 4.6,
+   "tags": [
+    "audio",
+    "headphones",
+    "anc",
+    "battery",
+    "sony"
+   ]
+  },
+  {
+   "id": "p22",
+   "name": "boAt Airdopes 141 ANC",
+   "brand": "boAt",
+   "category": "audio",
+   "priceInr": 1499,
+   "rating": 4.1,
+   "tags": [
+    "audio",
+    "earbuds",
+    "budget",
+    "battery",
+    "boat",
+    "குறைந்த விலை"
+   ]
+  },
+  {
+   "id": "p23",
+   "name": "Samsung Galaxy Watch 6",
+   "brand": "Samsung",
+   "category": "smartwatch",
+   "priceInr": 19999,
+   "rating": 4.5,
+   "tags": [
+    "smartwatch",
+    "amoled",
+    "fitness",
+    "samsung",
+    "வாட்ச்"
+   ]
+  },
+  {
+   "id": "p24",
+   "name": "Apple Watch SE (2nd Gen)",
+   "brand": "Apple",
+   "category": "smartwatch",
+   "priceInr": 24900,
+   "rating": 4.7,
+   "tags": [
+    "smartwatch",
+    "fitness",
+    "apple",
+    "வாட்ச்"
+   ]
+  }
+ ],
+ "ragChunks": [
+  {
+   "id": "rag-01",
+   "source": "Poorvika AI Search Architecture",
+   "section": "Multilingual Retrieval & Eval",
+   "text": "At Poorvika Mobiles (Jan 2026–Present), Srinath engineered an AI product search engine supporting English, Tamil, and Tanglish queries using Cloudflare Workers, Clef LLM, GLiNER entity extraction, and Typesense. Median latency is ~420 ms, budget-query accuracy jumped from 21/40 (52.5%) to 39/40 (97.5%), and a 992-case automated regression suite gates every production release."
+  },
+  {
+   "id": "rag-02",
+   "source": "Poorvika Voice Agent Design",
+   "section": "Real-Time Duplex Streaming",
+   "text": "Srinath developed a real-time voice-to-voice shopping agent with tool calling using Python FastAPI, Gemini Live API, and WebSockets. It achieves barge-in interruption under 300 ms, ~500 ms time-to-first-audio (TTFA), ~55% lower AI cost per call minute, and is verified by ~900 automated tests."
+  },
+  {
+   "id": "rag-03",
+   "source": "Poorvika Ticket Classifier",
+   "section": "Two-Tier Cost Optimization",
+   "text": "The AI ticket classifier raised accuracy from 62.5% (25/40) to 95% (38/40 test issues) while reducing LLM calls by 25–42% through a deterministic high-confidence Tier-1 router that escalates only ambiguous tickets to the LLM."
+  },
+  {
+   "id": "rag-04",
+   "source": "Poorvika Chat Widget & 3D Planner",
+   "section": "Frontend & Spatial Tooling",
+   "text": "Srinath created an embeddable AI chat widget with tool calling, guided shopping mode, and policy guardrails (FastAPI, WebSockets, Gemini, JavaScript) plus a 3D warehouse layout planner (React, Three.js) where teams draw layouts in 2D, inspect them in 3D, verify rack capacity fit, and print QR labels for bins."
+  },
+  {
+   "id": "rag-05",
+   "source": "Uddlo TMS — Haulxp Inc.",
+   "section": "SaaS Product Scope",
+   "text": "As engineering partner for Haulxp Inc. (uddlo.com), Srinath designed and built Uddlo, a US trucking Transport Management System (TMS) end to end: full-stack web app and offline-first Android driver app covering a 15+ status load lifecycle, dispatch, live GPS tracking over WebSockets, invoicing, driver settlements, and Stripe subscriptions."
+  },
+  {
+   "id": "rag-06",
+   "source": "Uddlo TMS — AI & Security",
+   "section": "Auth, RBAC & Gemini",
+   "text": "Uddlo integrates Gemini AI for freight document auto-fill (Rate Confirmations, BOLs, invoices) and a fleet chatbot, backed by TypeScript, React, Express, MongoDB, AWS (EC2, S3, App Runner, VPC), 5-role RBAC, JWT authentication, and 2FA."
+  },
+  {
+   "id": "rag-07",
+   "source": "ChurnGuard Personal Project",
+   "section": "RAG & Multi-LLM Failover",
+   "text": "ChurnGuard is a customer retention application built with Next.js, TypeScript, Pinecone, OpenAI, and Gemini. It implements document chunking, embeddings, ranking, Pinecone vector retrieval, and automatic OpenAI-to-Gemini failover so chat stays available during primary provider outages."
+  },
+  {
+   "id": "rag-08",
+   "source": "Prior Experience & Awards",
+   "section": "Vanan, HEPL, Capgemini, Vijay & Co",
+   "text": "Before Poorvika, Srinath worked as Web App Developer (AI) at Vanan Services Inc., New York (remote, Jun–Dec 2025) delivering React/Node.js dashboards and n8n/GPT automations, winning CEO Recognition for Excellence. At HEPL (CavinKare Group, Feb 2024–Mar 2025) he built Convex Agile (React, Redux, Jira) and ReportLens (OpenAI). Earlier: Full Stack Developer Intern at Capgemini CSR (Jul 2023–Jan 2024) and Software Programmer at Vijay & Co (Dec 2022–May 2023)."
+  },
+  {
+   "id": "rag-09",
+   "source": "Education, Certs & Mentoring",
+   "section": "Credentials",
+   "text": "Srinath holds a B.E. in Electronics and Communication Engineering from Mailam Engineering College (2019–2023, CGPA 8.7/10, First Class with Distinction, Outstanding Student Award). His innovation project was featured on SUN TV and in newspapers. He is a Postman API Student Expert, completed Advanced Prompt Engineering (upGrad), and has mentored 10+ MERN and AI batches."
+  },
+  {
+   "id": "rag-10",
+   "source": "Portfolio Engineering Checks",
+   "section": "Engineering & Security",
+   "text": "This portfolio is built to Srinath's written engineering rule set. The rules a machine can check run on every push: strict TypeScript with any banned, at most 500 lines per source file, no localStorage or sessionStorage, request bodies validated with unknown fields rejected, a Content-Security-Policy on every page, security headers, a rate limit and a body size cap on the API, logs with keys scrubbed, a dependency audit that fails the build, and browser tests of every page. The Security page lists each check with the test that proves it."
+  }
+ ],
+ "rag": {
+  "minRelevance": 0.12,
+  "notFoundAnswer": "I could not find that in Srinath's project notes. Try asking about Uddlo, the voice agent, the search engine, the ticket classifier, ChurnGuard or the warehouse planner."
+ },
+ "search": {
+  "minRelevance": 0.14
+ },
+ "extract": {
+  "fieldPatterns": [
+   {
+    "key": "loadNumber",
+    "label": "Load #",
+    "pattern": "Load\\s*#?\\s*[:\\-]\\s*([A-Z0-9\\-]+)"
+   },
+   {
+    "key": "carrier",
+    "label": "Carrier",
+    "pattern": "Carrier\\s*[:\\-]\\s*([^\\n]+)"
+   },
+   {
+    "key": "mcNumber",
+    "label": "MC #",
+    "pattern": "MC\\s*#?\\s*[:\\-]\\s*([A-Z0-9\\-]+)"
+   },
+   {
+    "key": "origin",
+    "label": "Origin",
+    "pattern": "Origin\\s*[:\\-]\\s*([^\\n]+)"
+   },
+   {
+    "key": "destination",
+    "label": "Destination",
+    "pattern": "Destination\\s*[:\\-]\\s*([^\\n]+)"
+   },
+   {
+    "key": "pickupDate",
+    "label": "Pickup",
+    "pattern": "Pickup(?:\\s+Date)?\\s*[:\\-]\\s*([^\\n]+)"
+   },
+   {
+    "key": "deliveryDate",
+    "label": "Delivery",
+    "pattern": "Delivery(?:\\s+Date)?\\s*[:\\-]\\s*([^\\n]+)"
+   },
+   {
+    "key": "equipment",
+    "label": "Equipment",
+    "pattern": "Equipment\\s*[:\\-]\\s*([^\\n]+)"
+   },
+   {
+    "key": "weight",
+    "label": "Weight",
+    "pattern": "Weight\\s*[:\\-]\\s*([^\\n]+)"
+   },
+   {
+    "key": "rate",
+    "label": "Linehaul Rate",
+    "pattern": "(?:Linehaul\\s+)?Rate\\s*[:\\-]\\s*(\\$?[0-9,]+(?:\\.[0-9]{2})?)"
+   },
+   {
+    "key": "commodity",
+    "label": "Commodity",
+    "pattern": "Commodity\\s*[:\\-]\\s*([^\\n]+)"
+   }
+  ],
+  "ticketRules": [
+   {
+    "category": "Billing & Payment",
+    "priority": "P1 - High",
+    "team": "Payments Ops",
+    "sla": "15 mins",
+    "keywords": [
+     "upi",
+     "payment",
+     "deducted",
+     "refund",
+     "charged",
+     "card",
+     "transaction",
+     "பணம்",
+     "கட்டணம்"
+    ]
+   },
+   {
+    "category": "Delivery & Dispatch",
+    "priority": "P2 - Medium",
+    "team": "Logistics Desk",
+    "sla": "1 hour",
+    "keywords": [
+     "dispatch",
+     "delivery",
+     "tracking",
+     "shipping",
+     "delay",
+     "order",
+     "courier",
+     "eppo",
+     "aagala",
+     "டெலிவரி"
+    ]
+   },
+   {
+    "category": "Warranty & Hardware",
+    "priority": "P2 - Medium",
+    "team": "Service Center",
+    "sla": "2 hours",
+    "keywords": [
+     "warranty",
+     "battery",
+     "charger",
+     "broken",
+     "screen",
+     "service",
+     "வாரண்டி",
+     "பேட்டரி",
+     "சார்ஜ்"
+    ]
+   },
+   {
+    "category": "Account & Security",
+    "priority": "P1 - High",
+    "team": "Trust & Safety",
+    "sla": "30 mins",
+    "keywords": [
+     "login",
+     "otp",
+     "2fa",
+     "password",
+     "hacked",
+     "locked",
+     "unauthorized",
+     "account"
+    ]
+   }
+  ],
+  "ambiguityMarkers": [
+   "maybe",
+   "think",
+   "weird",
+   "not sure",
+   "twice",
+   "also"
+  ],
+  "tier1": "Tier-1 Deterministic Fast Path",
+  "tier2": "Tier-2 · needs the LLM (not called in this demo)",
+  "benchmarkNote": "Figure from my work at Poorvika: 95% accuracy (38/40 test issues), 25–42% fewer LLM calls. Not measured by this demo.",
+  "samples": {
+   "documents": [
+    {
+     "id": "rate-conf",
+     "title": "Rate Confirmation #RC-88412",
+     "docType": "rate_confirmation",
+     "content": "RATE CONFIRMATION\nLoad #: HX-2026-88412\nCarrier: Lone Star Freight LLC\nMC #: MC-904312\nOrigin: Dallas, TX 75201\nDestination: Atlanta, GA 30301\nPickup Date: 2026-12-31 08:00 CST\nDelivery Date: 2027-01-02 14:00 EST\nEquipment: 53' Dry Van\nWeight: 38,400 lbs\nLinehaul Rate: $2,850.00\nCommodity: Consumer Electronics (Palletized)"
+    },
+    {
+     "id": "bol",
+     "title": "Bill of Lading #BOL-44901",
+     "docType": "bill_of_lading",
+     "content": "STRAIGHT BILL OF LADING\nLoad #: HX-2026-44901\nCarrier: Horizon Express Inc.\nMC #: MC-771204\nOrigin: Chicago, IL 60607\nDestination: Newark, NJ 07102\nPickup Date: 2027-01-03 07:30 CST\nDelivery Date: 2027-01-04 18:00 EST\nEquipment: 53' Reefer\nWeight: 41,200 lbs\nLinehaul Rate: $3,120.00\nCommodity: Cold-Chain Medical Supplies"
+    },
+    {
+     "id": "invoice",
+     "title": "Carrier Invoice #INV-10938",
+     "docType": "invoice",
+     "content": "CARRIER INVOICE\nLoad #: HX-2026-10938\nCarrier: Pacific Ridge Carriers\nMC #: MC-552190\nOrigin: Los Angeles, CA 90012\nDestination: Phoenix, AZ 85004\nPickup Date: 2026-12-27 09:00 PST\nDelivery Date: 2026-12-28 11:00 MST\nEquipment: 53' Dry Van\nWeight: 26,500 lbs\nLinehaul Rate: $1,420.00\nCommodity: Retail Display Fixtures"
+    }
+   ],
+   "tickets": [
+    {
+     "id": "t1",
+     "label": "EN · Payment",
+     "text": "Payment deducted via UPI but order confirmation page shows failed transaction."
+    },
+    {
+     "id": "t2",
+     "label": "Tanglish · Delivery",
+     "text": "Ennoda 5G phone order dispatch aagala, tracking link work aagala, eppo delivery varum?"
+    },
+    {
+     "id": "t3",
+     "label": "Tamil · Warranty",
+     "text": "நான் வாங்கிய போனின் பேட்டரி சார்ஜ் நிற்கவில்லை, வாரண்டி மாற்றித் தர முடியுமா?"
+    },
+    {
+     "id": "t4",
+     "label": "EN · Ambiguous",
+     "text": "App crashed right after switching stores and I think a promo code applied twice on my cart."
+    }
+   ],
+   "tmsStatuses": [
+    "Quote Requested",
+    "Booked",
+    "Pending Dispatch",
+    "Dispatched",
+    "En Route to Pickup",
+    "Arrived at Pickup",
+    "Loading",
+    "Loaded",
+    "In Transit",
+    "Check Call Verified",
+    "Arrived at Delivery",
+    "Unloading",
+    "Delivered",
+    "POD Uploaded",
+    "Invoiced",
+    "Settled"
+   ]
+  }
+ },
+ "warehouse": {
+  "facility": "Chennai Central Electronics Hub",
+  "dimensionsM": {
+   "length": 18,
+   "width": 10,
+   "height": 5
+  },
+  "racks": [
+   {
+    "id": "R-A1",
+    "zone": "Zone A · Mobiles",
+    "x": -6.0,
+    "z": -3.0,
+    "width": 2.6,
+    "depth": 1.4,
+    "height": 3.2,
+    "levels": 4,
+    "maxVolumeL": 1800,
+    "usedVolumeL": 1320,
+    "maxWeightKg": 420,
+    "usedWeightKg": 260,
+    "skuSample": "Samsung / Redmi 5G Boxes"
+   },
+   {
+    "id": "R-A2",
+    "zone": "Zone A · Mobiles",
+    "x": -2.4,
+    "z": -3.0,
+    "width": 2.6,
+    "depth": 1.4,
+    "height": 3.2,
+    "levels": 4,
+    "maxVolumeL": 1800,
+    "usedVolumeL": 790,
+    "maxWeightKg": 420,
+    "usedWeightKg": 150,
+    "skuSample": "OnePlus / iQOO 5G Stock"
+   },
+   {
+    "id": "R-A3",
+    "zone": "Zone A · Flagships",
+    "x": 1.2,
+    "z": -3.0,
+    "width": 2.6,
+    "depth": 1.4,
+    "height": 3.2,
+    "levels": 4,
+    "maxVolumeL": 1600,
+    "usedVolumeL": 1180,
+    "maxWeightKg": 360,
+    "usedWeightKg": 240,
+    "skuSample": "iPhone / Pixel Vault Bin"
+   },
+   {
+    "id": "R-B1",
+    "zone": "Zone B · Laptops",
+    "x": -6.0,
+    "z": 1.2,
+    "width": 3.2,
+    "depth": 1.6,
+    "height": 3.6,
+    "levels": 3,
+    "maxVolumeL": 2600,
+    "usedVolumeL": 1540,
+    "maxWeightKg": 550,
+    "usedWeightKg": 295,
+    "skuSample": "Lenovo / HP 15-inch Cartons"
+   },
+   {
+    "id": "R-B2",
+    "zone": "Zone B · Laptops",
+    "x": -1.8,
+    "z": 1.2,
+    "width": 3.2,
+    "depth": 1.6,
+    "height": 3.6,
+    "levels": 3,
+    "maxVolumeL": 2600,
+    "usedVolumeL": 980,
+    "maxWeightKg": 550,
+    "usedWeightKg": 170,
+    "skuSample": "ASUS / MacBook Bulk Bays"
+   },
+   {
+    "id": "R-C1",
+    "zone": "Zone C · Accessories",
+    "x": 2.6,
+    "z": 1.2,
+    "width": 2.4,
+    "depth": 1.4,
+    "height": 2.8,
+    "levels": 4,
+    "maxVolumeL": 1400,
+    "usedVolumeL": 520,
+    "maxWeightKg": 260,
+    "usedWeightKg": 85,
+    "skuSample": "Audio & Smartwatch Bins"
+   },
+   {
+    "id": "R-C2",
+    "zone": "Zone C · Dispatch",
+    "x": 5.8,
+    "z": -1.0,
+    "width": 2.2,
+    "depth": 2.2,
+    "height": 2.4,
+    "levels": 2,
+    "maxVolumeL": 2200,
+    "usedVolumeL": 1710,
+    "maxWeightKg": 600,
+    "usedWeightKg": 465,
+    "skuSample": "Ready-to-Ship Pallets"
+   }
+  ]
+ },
+ "voice": {
+  "searchWords": [
+   "phone",
+   "laptop",
+   "under",
+   "budget",
+   "smartwatch",
+   "audio",
+   "5g"
+  ],
+  "warehouseWords": [
+   "warehouse",
+   "rack",
+   "3d",
+   "qr",
+   "bin"
+  ],
+  "tmsWords": [
+   "uddlo",
+   "tms",
+   "freight",
+   "truck",
+   "haulxp"
+  ],
+  "productionFigures": {
+   "targetTtfaMs": 500,
+   "bargeInTargetMs": 300,
+   "costSavingsPercent": 55
+  }
+ }
+}

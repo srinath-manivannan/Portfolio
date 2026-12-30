@@ -2,7 +2,6 @@ import { API_ENDPOINTS } from '@/shared/api/endpoints';
 import { queuedGet, setBackendAvailable } from '@/shared/api/httpClient';
 import {
   FALLBACK_EXPERIENCES,
-  FALLBACK_POSTURE,
   FALLBACK_PROFILE,
   FALLBACK_PROJECTS,
   FALLBACK_REPOS,
@@ -27,7 +26,9 @@ export interface SnapshotPayload {
   posture: SecurityPosture;
 }
 
-export interface PortfolioSnapshot extends SnapshotPayload {
+export interface PortfolioSnapshot extends Omit<SnapshotPayload, 'posture'> {
+  /** Facts from the running API; null when the site runs without one. */
+  posture: SecurityPosture | null;
   backendLive: boolean;
 }
 
@@ -39,9 +40,28 @@ export function bundledSnapshot(): PortfolioSnapshot {
     projects: FALLBACK_PROJECTS,
     repos: FALLBACK_REPOS,
     skills: FALLBACK_SKILLS,
-    posture: FALLBACK_POSTURE,
+    posture: null,
     backendLive: false,
   };
+}
+
+/** True only when the API's own settings report has every field the Security page shows. */
+export function isSecurityPosture(value: unknown): value is SecurityPosture {
+  if (typeof value !== 'object' || value === null) return false;
+  const p = value as Record<string, unknown>;
+  const llm = (typeof p.llm === 'object' && p.llm !== null ? p.llm : {}) as Record<string, unknown>;
+  const numbers = ['rateLimitRpm', 'maxRequestBytes', 'corsOriginCount', 'sessionTtlMinutes'];
+  const flags = ['trustsProxyHeaders', 'contactDelivery', 'apiDocsEnabled'];
+  return (
+    typeof p.apiVersion === 'string' &&
+    typeof p.environment === 'string' &&
+    numbers.every((key) => typeof p[key] === 'number' && Number.isFinite(p[key])) &&
+    flags.every((key) => typeof p[key] === 'boolean') &&
+    Array.isArray(p.activeHeaders) &&
+    p.activeHeaders.every((header) => typeof header === 'string') &&
+    typeof llm.primary === 'string' &&
+    typeof llm.failover === 'string'
+  );
 }
 
 /** True only when every section is present and has the expected basic shape. */
@@ -55,7 +75,7 @@ export function isCompleteSnapshot(data: unknown): data is SnapshotPayload {
     Array.isArray(s.projects) &&
     Array.isArray(s.repos) &&
     Array.isArray(s.skills) &&
-    Array.isArray(s.posture?.pillars)
+    isSecurityPosture(s.posture)
   );
 }
 
