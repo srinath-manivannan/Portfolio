@@ -83,8 +83,8 @@ export default function VoiceLab() {
     recogRef.current?.stop();
     setListening(false);
     setSpeaking(false);
-    const cutoff = Math.max(4, Math.round(performance.now() - t0));
-    dispatch(recordBargeIn(cutoff));
+    // The time the browser took to accept the stop commands, exactly as measured.
+    dispatch(recordBargeIn(Number((performance.now() - t0).toFixed(2))));
   };
 
   const handleRunTurn = async (text = transcript, lang: 'auto' | 'en' | 'ta' | 'tanglish' = 'auto') => {
@@ -188,7 +188,7 @@ export default function VoiceLab() {
                 <Chip
                   size="small"
                   color="success"
-                  label={`Last barge-in cutoff: ${lastBargeInMs} ms (browser speech, this demo)`}
+                  label={`Speech stopped in ${formatMs(lastBargeInMs)} · measured in this browser`}
                   className="mono"
                 />
               )}

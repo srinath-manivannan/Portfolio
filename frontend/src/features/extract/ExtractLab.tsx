@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -37,14 +37,15 @@ export default function ExtractLab() {
     void dispatch(loadExtractSamples());
   }, [dispatch]);
 
+  // Put the first samples into the boxes once, when they arrive. After that the boxes belong
+  // to the visitor: clearing one must leave it empty, not bring the sample back.
+  const seeded = useRef(false);
   useEffect(() => {
-    if (!docText && firstDocContent) {
-      setDocText(firstDocContent);
-    }
-    if (!ticketText && firstTicketText) {
-      setTicketText(firstTicketText);
-    }
-  }, [firstDocContent, firstTicketText, docText, ticketText]);
+    if (seeded.current || !firstDocContent || !firstTicketText) return;
+    seeded.current = true;
+    setDocText((current) => current || firstDocContent);
+    setTicketText((current) => current || firstTicketText);
+  }, [firstDocContent, firstTicketText]);
 
   useEffect(() => {
     if (!docResult && docStatus === 'idle' && docText) {
@@ -104,7 +105,7 @@ export default function ExtractLab() {
             <Button
               variant="contained"
               startIcon={<FileText size={16} />}
-              disabled={docStatus === 'loading'}
+              disabled={docStatus === 'loading' || docText.trim() === ''}
               onClick={() => void dispatch(runDocumentExtraction(docText))}
             >
               Extract Structured Fields
@@ -233,7 +234,7 @@ export default function ExtractLab() {
               variant="contained"
               color="secondary"
               startIcon={<Sparkles size={16} />}
-              disabled={ticketStatus === 'loading'}
+              disabled={ticketStatus === 'loading' || ticketText.trim() === ''}
               onClick={() => void dispatch(runTicketClassification(ticketText))}
             >
               Classify &amp; Route Ticket

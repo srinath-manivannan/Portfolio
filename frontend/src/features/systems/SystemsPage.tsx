@@ -10,7 +10,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { ArrowRight, CheckCircle2, ExternalLink, Github, Star } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ExternalLink, Github } from 'lucide-react';
 import { useAppSelector } from '@/app/hooks';
 import { ArchitectureDiagram } from '@/features/systems/ArchitectureDiagram';
 
@@ -30,9 +30,9 @@ export default function SystemsPage() {
       <Stack spacing={6}>
         <Box>
           <Typography variant="caption" className="mono" color="primary.main">
-            ARCHITECTURE BLUEPRINTS &amp; VERIFIED REPOSITORIES
+            ARCHITECTURE BLUEPRINTS &amp; PUBLIC REPOSITORIES
           </Typography>
-          <Typography variant="h2" sx={{ fontSize: { xs: '1.9rem', md: '2.6rem' }, mt: 0.5 }}>
+          <Typography variant="h2" component="h1" sx={{ fontSize: { xs: '1.9rem', md: '2.6rem' }, mt: 0.5 }}>
             Flagship Systems &amp; GitHub Archive
           </Typography>
           <Typography variant="body1" color="text.secondary" maxWidth={720} mt={0.8}>
@@ -148,21 +148,9 @@ export default function SystemsPage() {
                 <Paper sx={{ p: 2.5, height: '100%', display: 'flex', flexDirection: 'column' }}>
                   <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
                     <Chip size="small" label={repo.category} variant="outlined" sx={{ fontSize: '0.68rem' }} />
-                    <Stack direction="row" spacing={0.6} alignItems="center">
-                      {repo.stars > 0 && (
-                        <Chip
-                          size="small"
-                          icon={<Star size={12} />}
-                          label={repo.stars}
-                          color="warning"
-                          variant="outlined"
-                          sx={{ height: 22 }}
-                        />
-                      )}
-                      <Typography variant="caption" className="mono" color="text.secondary">
-                        {repo.language}
-                      </Typography>
-                    </Stack>
+                    <Typography variant="caption" className="mono" color="text.secondary">
+                      {repo.language}
+                    </Typography>
                   </Stack>
                   <Typography variant="subtitle1" fontWeight={700} sx={{ wordBreak: 'break-word' }}>
                     {repo.name}
@@ -171,9 +159,9 @@ export default function SystemsPage() {
                     {repo.summary}
                   </Typography>
                   <Stack direction="row" justifyContent="space-between" alignItems="center">
-                    <Typography variant="caption" className="mono" color="text.secondary">
-                      Updated {repo.updated}
-                    </Typography>
+                    {/* No star count or "updated" date here: a number typed into this site goes
+                        stale. GitHub shows the live ones behind the Repo link. */}
+                    <Box />
                     <Stack direction="row" spacing={0.5}>
                       {repo.liveUrl && (
                         <Button

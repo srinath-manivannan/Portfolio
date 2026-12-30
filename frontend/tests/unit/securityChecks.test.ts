@@ -54,7 +54,7 @@ describe('security checks listed on the Security page', () => {
 
   it('CI really runs the steps the list points to', () => {
     const ci = read('.github/workflows/ci.yml') ?? '';
-    for (const step of ['npm run typecheck', 'npm run lint', 'npx vitest run', 'pytest', 'mypy src']) {
+    for (const step of ['npm run typecheck', 'npm run lint', 'npm run test:coverage', 'pytest', 'mypy src']) {
       expect(ci, step).toContain(step);
     }
     // An audit that cannot fail the job would make the "Packages" claims untrue.

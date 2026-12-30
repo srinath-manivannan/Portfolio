@@ -50,7 +50,8 @@ export async function sendInquiry(inquiry: Inquiry, website: string): Promise<In
       API_ENDPOINTS.contact.inquiry,
       { ...inquiry, company: inquiry.company ?? '', website },
     );
-    if (reply.data.delivered === false && website.trim() === '') {
+    // Only an explicit "delivered: true" counts. A reply without the flag is not proof.
+    if (reply.data.delivered !== true && website.trim() === '') {
       return { kind: 'draft', reason: 'failed' };
     }
     return { kind: 'delivered', message: reply.data.message };

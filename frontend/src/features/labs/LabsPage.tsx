@@ -33,7 +33,7 @@ export default function LabsPage() {
           <Typography variant="caption" className="mono" color="primary.main">
             INTERACTIVE DEMOS
           </Typography>
-          <Typography variant="h2" sx={{ fontSize: { xs: '1.9rem', md: '2.6rem' }, mt: 0.5 }}>
+          <Typography variant="h2" component="h1" sx={{ fontSize: { xs: '1.9rem', md: '2.6rem' }, mt: 0.5 }}>
             Interactive Engineering Labs
           </Typography>
           <Typography variant="body1" color="text.secondary" maxWidth={720} mt={0.8}>

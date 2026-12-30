@@ -17,7 +17,38 @@ const MetricsPage = lazy(() => import('@/features/metrics/MetricsPage'));
 const ContactPage = lazy(() => import('@/features/contact/ContactPage'));
 const AdminLoginPage = lazy(() => import('@/features/admin/AdminLoginPage'));
 const AdminDashboardPage = lazy(() => import('@/features/admin/AdminDashboardPage'));
+const NotFoundPage = lazy(() => import('@/shared/components/NotFoundPage'));
 import { AdminGuard } from '@/features/admin/AdminGuard';
+
+/** Every page inside the shared shell. Needs a router around it (the app uses BrowserRouter). */
+export function AppRoutes() {
+  return (
+    <AppShell>
+      <Suspense fallback={<div style={{ padding: 32 }}><LoadingPanel rows={4} /></div>}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/labs" element={<Navigate to="/labs/search" replace />} />
+          <Route path="/labs/:labId" element={<LabsPage />} />
+          <Route path="/systems" element={<SystemsPage />} />
+          <Route path="/experience" element={<ExperiencePage />} />
+          <Route path="/security" element={<SecurityPage />} />
+          <Route path="/metrics" element={<MetricsPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+          <Route
+            path="/admin/dashboard"
+            element={
+              <AdminGuard>
+                <AdminDashboardPage />
+              </AdminGuard>
+            }
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
+    </AppShell>
+  );
+}
 
 export function App() {
   const dispatch = useAppDispatch();
@@ -33,30 +64,7 @@ export function App() {
       <CssBaseline />
       <ErrorBoundary fallbackTitle="Portfolio shell encountered an error">
         <BrowserRouter>
-          <AppShell>
-            <Suspense fallback={<div style={{ padding: 32 }}><LoadingPanel rows={4} /></div>}>
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/labs" element={<Navigate to="/labs/search" replace />} />
-                <Route path="/labs/:labId" element={<LabsPage />} />
-                <Route path="/systems" element={<SystemsPage />} />
-                <Route path="/experience" element={<ExperiencePage />} />
-                <Route path="/security" element={<SecurityPage />} />
-                <Route path="/metrics" element={<MetricsPage />} />
-                <Route path="/contact" element={<ContactPage />} />
-                <Route path="/admin/login" element={<AdminLoginPage />} />
-                <Route
-                  path="/admin/dashboard"
-                  element={
-                    <AdminGuard>
-                      <AdminDashboardPage />
-                    </AdminGuard>
-                  }
-                />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </Suspense>
-          </AppShell>
+          <AppRoutes />
         </BrowserRouter>
       </ErrorBoundary>
     </ThemeProvider>

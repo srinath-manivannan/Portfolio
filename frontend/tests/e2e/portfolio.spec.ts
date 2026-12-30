@@ -75,7 +75,7 @@ test('Full-stack portfolio E2E, 3D Avatar, 5 AI Labs & Owner Guard', async ({ pa
   await page.getByText('Tanglish · 20k Phone').click();
   await expect(page.getByText(/search_retail_catalog/i)).toBeVisible({ timeout: 8000 });
   await page.getByRole('button', { name: 'Barge-In Interrupt' }).click();
-  await expect(page.getByText(/Last barge-in cutoff/i)).toBeVisible();
+  await expect(page.getByText(/Speech stopped in .* measured in this browser/i)).toBeVisible();
 
   // 3D Warehouse Planner
   await page.goto('/labs/warehouse', { waitUntil: 'networkidle' });

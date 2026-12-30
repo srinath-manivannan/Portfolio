@@ -110,6 +110,8 @@ export class AvatarRig {
   private speakLevel = 0;
   private seeded = false;
   private seededLook = false;
+  /** Rest rotation of every bone the rig moves; used only when the model has no animation. */
+  private readonly restPose: Array<{ bone: Object3D; rest: Quaternion }> = [];
 
   constructor(root: Object3D, clips: AnimationClip[], options: AvatarRigOptions = {}) {
     this.root = root;
@@ -138,6 +140,14 @@ export class AvatarRig {
       left: { upper: new Vector3(0, -1, 0), fore: new Vector3(0, -1, 0), twist: 0 },
       right: { upper: new Vector3(0, -1, 0), fore: new Vector3(0, -1, 0), twist: 0 },
     };
+    const moved = [
+      this.bones.neck,
+      this.bones.head,
+      ...SIDES.flatMap((side) => [this.bones[ARM_BONE_KEYS[side].upper], this.bones[ARM_BONE_KEYS[side].fore]]),
+    ];
+    moved.forEach((target) => {
+      if (target) this.restPose.push({ bone: target, rest: target.quaternion.clone() });
+    });
 
     root.traverse((obj) => {
       if (!(obj instanceof Mesh)) return;
@@ -206,7 +216,14 @@ export class AvatarRig {
 
   update(input: AvatarFrameInput): void {
     const { dt, t } = input;
-    this.mixer?.update(dt);
+    if (this.mixer) {
+      this.mixer.update(dt);
+    } else {
+      // An animation writes every bone afresh each frame. A model without one would keep
+      // whatever the last frame left behind (an arm stuck in the air after a wave), so start
+      // each frame from the rest pose instead.
+      this.restPose.forEach(({ bone: target, rest }) => target.quaternion.copy(rest));
+    }
     // Parents first (stage placement), then the whole skeleton, before reading any bone.
     this.root.updateWorldMatrix(true, true);
 

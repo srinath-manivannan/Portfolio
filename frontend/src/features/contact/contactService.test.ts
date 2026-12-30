@@ -102,4 +102,9 @@ describe('sendInquiry', () => {
     });
     await expect(sendInquiry(inquiry, '')).resolves.toEqual({ kind: 'draft', reason: 'failed' });
   });
+
+  it('never calls a reply delivered when the server leaves the flag out', async () => {
+    api.queuedPost.mockResolvedValue({ ok: true, data: { receiptId: 'INQ-3', message: 'Thanks.' } });
+    await expect(sendInquiry(inquiry, '')).resolves.toEqual({ kind: 'draft', reason: 'failed' });
+  });
 });

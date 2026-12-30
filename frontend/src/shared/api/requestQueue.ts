@@ -76,6 +76,18 @@ export class SingleRequestQueue {
       this.pump();
     });
 
+    if (options?.cancelGroup) {
+      const group = options.cancelGroup;
+      // Once this request is over there is nothing left to cancel. Without this, the next
+      // request in the group would "cancel" a finished one and the counter would be wrong.
+      const leaveGroup = (): void => {
+        if (this.cancelByGroup.get(group) === controller) {
+          this.cancelByGroup.delete(group);
+        }
+      };
+      promise.then(leaveGroup, leaveGroup);
+    }
+
     if (options?.dedupKey) {
       const key = options.dedupKey;
       this.inflightReads.set(key, promise);

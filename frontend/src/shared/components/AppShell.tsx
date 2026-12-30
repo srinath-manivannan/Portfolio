@@ -16,7 +16,7 @@ import { Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { setCommandOpen, toggleColorMode } from '@/shared/state/uiSlice';
 import { CommandSearchDialog } from '@/shared/components/CommandSearchDialog';
-import { titleForPath } from '@/shared/seo/routeTitles';
+import { applyRouteMeta } from '@/shared/seo/routeTitles';
 import { useRoleLensUrlSync } from '@/shared/state/useRoleLensUrlSync';
 import styles from '@/shared/components/AppShell.module.css';
 
@@ -43,7 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useRoleLensUrlSync();
 
   useEffect(() => {
-    document.title = titleForPath(location.pathname);
+    applyRouteMeta(location.pathname);
   }, [location.pathname]);
 
   useEffect(() => {

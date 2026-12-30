@@ -20,6 +20,8 @@ import { Download, LogOut, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { loadPortfolio } from '@/features/portfolio/portfolioSlice';
 import { loadAuditLog, signOutOwner } from '@/features/admin/adminSlice';
+import { ConfirmDialog, type PendingConfirm } from '@/features/admin/ConfirmDialog';
+import { toSlug } from '@/features/admin/slug';
 import {
   exportStoreBackup,
   extractAdminError,
@@ -69,6 +71,7 @@ export default function AdminDashboardPage() {
 
   const [tab, setTab] = useState<'profile' | 'projects' | 'experience' | 'audit'>('profile');
   const [notice, setNotice] = useState<{ severity: 'success' | 'error'; text: string } | null>(null);
+  const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
 
   const safeProjects = projects ?? [];
   const safeExperiences = experiences ?? [];
@@ -108,6 +111,14 @@ export default function AdminDashboardPage() {
     setNotice({ severity: 'success', text: msg });
   };
 
+  /** Runs an owner action, then reloads the data and says what happened (or what failed). */
+  const runAndReport = (action: () => Promise<void>, done: string): void => {
+    setNotice(null);
+    void action()
+      .then(() => refreshAll(done))
+      .catch((err: unknown) => setNotice({ severity: 'error', text: extractAdminError(err) }));
+  };
+
   const handleSaveProfile = async () => {
     setNotice(null);
     try {
@@ -123,7 +134,7 @@ export default function AdminDashboardPage() {
     try {
       const payload: ProjectUpsertPayload = {
         ...projForm,
-        id: projForm.id.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-'),
+        id: toSlug(projForm.id),
         impact: projImpactText.split('\n').map((s) => s.trim()).filter(Boolean),
         stack: projStackText.split(',').map((s) => s.trim()).filter(Boolean),
         liveUrl: projForm.liveUrl?.trim() || null,
@@ -145,7 +156,7 @@ export default function AdminDashboardPage() {
     try {
       const payload: ExperienceUpsertPayload = {
         ...expForm,
-        id: expForm.id.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-'),
+        id: toSlug(expForm.id),
         bullets: expBulletsText.split('\n').map((s) => s.trim()).filter(Boolean),
         stack: expStackText.split(',').map((s) => s.trim()).filter(Boolean),
       };
@@ -193,7 +204,7 @@ export default function AdminDashboardPage() {
             <Typography variant="caption" className="mono" color="primary.main">
               OWNER-ONLY CMS · {email}
             </Typography>
-            <Typography variant="h2" sx={{ fontSize: { xs: '1.8rem', md: '2.4rem' } }}>
+            <Typography variant="h2" component="h1" sx={{ fontSize: { xs: '1.8rem', md: '2.4rem' } }}>
               Portfolio Live Editor
             </Typography>
           </Box>
@@ -272,9 +283,17 @@ export default function AdminDashboardPage() {
                         <Button
                           size="small"
                           color="error"
-                          onClick={() => void removeProject(p.id).then(() => refreshAll(`Deleted "${p.title}".`)).catch((e) => setNotice({ severity: 'error', text: extractAdminError(e) }))}
+                          aria-label={`Delete project ${p.title}`}
+                          onClick={() =>
+                            setConfirm({
+                              title: `Delete "${p.title}"?`,
+                              body: 'The project is removed from the site at once. This cannot be undone.',
+                              confirmLabel: 'Delete project',
+                              run: () => runAndReport(() => removeProject(p.id), `Deleted "${p.title}".`),
+                            })
+                          }
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={14} aria-hidden="true" />
                         </Button>
                       </Stack>
                     </Stack>
@@ -341,9 +360,17 @@ export default function AdminDashboardPage() {
                         <Button
                           size="small"
                           color="error"
-                          onClick={() => void removeExperience(exp.id).then(() => refreshAll(`Deleted "${exp.role}".`)).catch((e) => setNotice({ severity: 'error', text: extractAdminError(e) }))}
+                          aria-label={`Delete experience ${exp.role}`}
+                          onClick={() =>
+                            setConfirm({
+                              title: `Delete "${exp.role}"?`,
+                              body: 'This job entry is removed from the site at once. This cannot be undone.',
+                              confirmLabel: 'Delete experience',
+                              run: () => runAndReport(() => removeExperience(exp.id), `Deleted "${exp.role}".`),
+                            })
+                          }
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={14} aria-hidden="true" />
                         </Button>
                       </Stack>
                     </Stack>
@@ -402,7 +429,14 @@ export default function AdminDashboardPage() {
                   variant="outlined"
                   color="warning"
                   startIcon={<RotateCcw size={15} />}
-                  onClick={() => void resetStoreDefaults().then(() => refreshAll('Restored seeded resume defaults.')).catch((e) => setNotice({ severity: 'error', text: extractAdminError(e) }))}
+                  onClick={() =>
+                    setConfirm({
+                      title: 'Reset everything to the resume defaults?',
+                      body: 'Every edit made here (profile, projects and experience) is replaced by the built-in resume data. Download a backup first if you may want the edits back.',
+                      confirmLabel: 'Reset everything',
+                      run: () => runAndReport(resetStoreDefaults, 'Restored seeded resume defaults.'),
+                    })
+                  }
                 >
                   Reset to Resume Defaults
                 </Button>
@@ -427,6 +461,7 @@ export default function AdminDashboardPage() {
           </Paper>
         )}
       </Stack>
+      <ConfirmDialog pending={confirm} onClose={() => setConfirm(null)} />
     </Container>
   );
 }

@@ -124,6 +124,30 @@ test.describe('Page security headers', () => {
   });
 });
 
+test.describe('Pages and addresses', () => {
+  test('an unknown address shows "page not found", is marked noindex, and offers a way back', async ({ page }) => {
+    await page.goto('/no/such/page', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('heading', { level: 1, name: 'This page does not exist' })).toBeVisible();
+    await expect(page).toHaveTitle('Page not found · Srinath Manivannan');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    await page.getByRole('link', { name: 'Home' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  });
+
+  test('every public page has one main heading, its own title and its own canonical address', async ({ page }) => {
+    const seenTitles = new Set<string>();
+    for (const route of ROUTES.filter((path) => !path.startsWith('/admin'))) {
+      await page.goto(route, { waitUntil: 'networkidle' });
+      await expect(page.locator('h1')).toHaveCount(1);
+      seenTitles.add(await page.title());
+      const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+      expect(canonical, route).toBe(`https://srinath-portfolio-jet.vercel.app${route === '/' ? '/' : route}`);
+    }
+    expect(seenTitles.size).toBe(ROUTES.filter((path) => !path.startsWith('/admin')).length);
+  });
+});
+
 test.describe('Security page', () => {
   test('the live header check agrees with the repository list', async ({ page }) => {
     await page.goto('/security', { waitUntil: 'networkidle' });

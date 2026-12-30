@@ -59,6 +59,10 @@ def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
     settings = get_settings()
     logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    # The HTTP client logs every outgoing request line at INFO. Calls to the email and AI
+    # providers do not belong in this log; warnings and errors still get through.
+    for noisy in ("httpx", "httpcore"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
 
     app = FastAPI(
         title=settings.app_name,

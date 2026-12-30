@@ -56,18 +56,20 @@ class Settings(BaseModel):
     session_ttl_minutes: int = Field(default=60, ge=5, le=720)
     store_path: str = Field(default="data_store/portfolio_store.json")
 
+    # Model names have no default on purpose: providers retire models, and a name typed in
+    # here would go stale. A provider counts as set up only with both a key and a model.
     gemini_api_key: str = Field(default="")
-    gemini_model: str = Field(default="gemini-2.0-flash")
+    gemini_model: str = Field(default="")
     openai_api_key: str = Field(default="")
-    openai_model: str = Field(default="gpt-4o-mini")
+    openai_model: str = Field(default="")
 
     @property
     def has_gemini(self) -> bool:
-        return bool(self.gemini_api_key.strip())
+        return bool(self.gemini_api_key.strip() and self.gemini_model.strip())
 
     @property
     def has_openai(self) -> bool:
-        return bool(self.openai_api_key.strip())
+        return bool(self.openai_api_key.strip() and self.openai_model.strip())
 
     @property
     def has_contact_delivery(self) -> bool:
@@ -149,7 +151,7 @@ def get_settings() -> Settings:
         session_ttl_minutes=int(os.getenv("SESSION_TTL_MINUTES", "60")),
         store_path=os.getenv("PORTFOLIO_STORE_PATH", "data_store/portfolio_store.json"),
         gemini_api_key=os.getenv("GEMINI_API_KEY", ""),
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.0-flash"),
+        gemini_model=os.getenv("GEMINI_MODEL", ""),
         openai_api_key=os.getenv("OPENAI_API_KEY", ""),
-        openai_model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+        openai_model=os.getenv("OPENAI_MODEL", ""),
     )

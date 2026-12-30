@@ -162,7 +162,7 @@ export default function SearchLab() {
 
                 <Box>
                   <Typography variant="caption" color="text.secondary" className="mono">
-                    EXTRACTED ENTITIES (GLINER-STYLE)
+                    ENTITIES FOUND BY RULES · GLiNER AT WORK
                   </Typography>
                   <Stack direction="row" spacing={0.75} mt={0.8} flexWrap="wrap" useFlexGap>
                     {response.analysis.entities.length > 0 ? (
@@ -177,7 +177,8 @@ export default function SearchLab() {
                       ))
                     ) : (
                       <Typography variant="caption" color="text.secondary">
-                        No structured constraints detected — using pure semantic+BM25 ranking.
+                        No budget, brand or category found in the query. Ranked by BM25 and
+                        hashed-vector similarity only.
                       </Typography>
                     )}
                   </Stack>
@@ -206,10 +207,19 @@ export default function SearchLab() {
 
           <Grid2 size={{ xs: 12, lg: 8 }}>
             {response.results.length === 0 ? (
-              <EmptyPanel
-                title="No matching items under that constraint"
-                subtitle="Try raising the budget or switching to the Portfolio scope."
-              />
+              response.analysis.filteredOutByBudget > 0 ? (
+                <EmptyPanel
+                  title="Nothing fits that budget"
+                  subtitle={`${response.analysis.filteredOutByBudget} matching item${
+                    response.analysis.filteredOutByBudget === 1 ? ' costs' : 's cost'
+                  } more. Try a higher budget.`}
+                />
+              ) : (
+                <EmptyPanel
+                  title="No matching items"
+                  subtitle="Nothing scored high enough to show. Try other words, or switch the scope."
+                />
+              )
             ) : (
               <Grid2 container spacing={2}>
                 {response.results.map((item) => (

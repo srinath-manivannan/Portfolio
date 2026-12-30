@@ -33,11 +33,11 @@ jobs:
           /tmp/runtime-only/bin/pip install -q -r ../requirements.txt
           cd .. && /tmp/runtime-only/bin/python -c "import sys; sys.path.insert(0, 'api'); import index; assert index.app is not None"
       - name: Run Ruff lint
-        run: ruff check src tests
+        run: ruff check src tests ../tools/demo_data
       - name: Strict type check (mypy)
         run: PYTHONPATH=src mypy src
-      - name: Run pytest suite
-        run: PYTHONPATH=src pytest -v
+      - name: Run pytest suite with coverage (fails under 94%)
+        run: PYTHONPATH=src pytest -v --cov=app --cov-report=term-missing:skip-covered --cov-fail-under=94
       - name: Audit Python dependencies (a known vulnerability fails the job)
         run: pip-audit -r ../requirements.txt --strict
 
@@ -60,8 +60,15 @@ jobs:
         run: npm run typecheck
       - name: ESLint check
         run: npm run lint
-      - name: Vitest unit tests
-        run: npx vitest run
+      - name: Unit and component tests with coverage (fails under the floors in vitest.config.ts)
+        run: npm run test:coverage
+      - name: Keep the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage
+          if-no-files-found: ignore
       - name: Production Vite build
         run: npm run build
       - name: Audit npm dependencies (a high or critical vulnerability fails the job)

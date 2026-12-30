@@ -17,6 +17,7 @@ import { ArrowRight, Search } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { setCommandOpen } from '@/shared/state/uiSlice';
 import { runMultilingualSearch } from '@/features/search/searchService';
+import { formatMs } from '@/shared/honesty/formatMs';
 import type { SearchResponse } from '@/features/search/search.types';
 
 const QUICK_ROUTES = [
@@ -75,8 +76,9 @@ export function CommandSearchDialog() {
       onClose={handleClose}
       fullWidth
       maxWidth="sm"
-      aria-label="Global multilingual command search"
-      PaperProps={{ sx: { borderRadius: 3, overflow: 'hidden' } }}
+      // The name must sit on the element that has role="dialog" (the paper), or screen
+      // readers announce an unnamed dialog.
+      PaperProps={{ sx: { borderRadius: 3, overflow: 'hidden' }, 'aria-label': 'Search this site' }}
     >
       <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
         <TextField
@@ -86,6 +88,7 @@ export function CommandSearchDialog() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search in English, தமிழ், or Tanglish (e.g. '20k kulla phone', 'uddlo')..."
+          inputProps={{ 'aria-label': 'Search in English, Tamil or Tanglish' }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
@@ -105,7 +108,7 @@ export function CommandSearchDialog() {
                 className="mono"
               />
             )}
-            <Chip size="small" variant="outlined" label={`${result.totalMs} ms`} className="mono" />
+            <Chip size="small" variant="outlined" label={formatMs(result.totalMs)} className="mono" />
           </Stack>
         )}
       </Box>

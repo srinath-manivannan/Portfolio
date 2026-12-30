@@ -88,7 +88,7 @@ export default function ContactPage() {
           <Typography variant="caption" className="mono" color="primary.main">
             RECRUITER &amp; FOUNDER FAST-TRACK
           </Typography>
-          <Typography variant="h2" sx={{ fontSize: { xs: '1.9rem', md: '2.6rem' }, mt: 0.5 }}>
+          <Typography variant="h2" component="h1" sx={{ fontSize: { xs: '1.9rem', md: '2.6rem' }, mt: 0.5 }}>
             Let&apos;s build production AI together.
           </Typography>
           <Typography variant="body1" color="text.secondary" maxWidth={680} mt={0.8}>
@@ -218,7 +218,7 @@ export default function ContactPage() {
 
                   <Box
                     aria-hidden="true"
-                    sx={{ position: 'absolute', left: -9999, width: 1, height: 1, overflow: 'hidden' }}
+                    sx={{ position: 'absolute', left: -9999, width: '1px', height: '1px', overflow: 'hidden' }}
                   >
                     <label>
                       Leave this field empty
