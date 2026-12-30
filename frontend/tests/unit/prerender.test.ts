@@ -14,6 +14,7 @@ import {
   assemblePages,
   canInlineStylesheet,
   CLIENT_DRAWS_ATTR,
+  FIRST_SCREEN_END_ID,
   findEntryScript,
   findEntryStylesheet,
   findModulePreloads,
@@ -23,7 +24,9 @@ import {
   gateScriptHash,
   ROOT_TAG,
   START_LATEST_MS,
+  WAIT_FOR_FIRST_SCREEN,
 } from '../../scripts/prerender-lib.mjs';
+import { FIRST_SCREEN_END_ID as APP_FIRST_SCREEN_END_ID } from '../../src/prerender/firstScreen';
 import { CLIENT_DRAWS_ATTR as APP_ATTR } from '../../src/prerender/shouldHydrate';
 
 const frontendRoot = path.resolve(import.meta.dirname, '../..');
@@ -43,7 +46,7 @@ const SHELL = `<!doctype html>
     ${ROOT_TAG}
   </body>
 </html>`;
-const HTML = '<main><h1>I architect production AI systems</h1><p>Costs $1 &amp; up: $& $1</p></main>';
+const HTML = '<main><div><h1>I architect production AI systems</h1></div><span id="first-screen-end" hidden=""></span><p>Costs $1 &amp; up: $& $1</p></main>';
 const STYLES = '<style data-emotion="css abc">.css-abc{color:red}</style>';
 const CSS = '@font-face{font-family:Inter;src:url(/assets/inter.woff2) format("woff2")}body{margin:0}';
 
@@ -138,7 +141,9 @@ describe('the two pages', () => {
     ['two root elements', SHELL.replace(ROOT_TAG, ROOT_TAG + ROOT_TAG), HTML, /exactly once/],
     ['no head', SHELL.replace('</head>', ''), HTML, /no <\/head>/],
     ['markup without a main heading', SHELL, '<main><p>nothing</p></main>', /no main heading/],
-    ['markup with a script', SHELL, '<main><h1>x</h1><script>alert(1)</script></main>', /contains a script/],
+    ['markup without the mark after the first screen', SHELL, '<main><h1>x</h1></main>', /no element with id="first-screen-end"/],
+    ['markup with that mark before the main heading', SHELL, '<main><span id="first-screen-end"></span><h1>x</h1></main>', /comes before the main heading/],
+    ['markup with a script', SHELL, '<main><h1>x</h1><span id="first-screen-end"></span><script>alert(1)</script></main>', /contains a script/],
   ])('refuses to write a page with %s', (_case, shell, html, message) => {
     expect(() => assemblePages({ shell, html, styleTags: STYLES, entryCss: CSS })).toThrow(message);
   });
@@ -350,5 +355,29 @@ describe('the gate inside the prerendered page', () => {
   it('still goes in when the page has no charset line', () => {
     const plain = assemblePages({ shell: SHELL.replace('    <meta charset="UTF-8" />\n', ''), html: HTML, styleTags: STYLES, entryCss: CSS });
     expect(plain.indexHtml).toContain(`<head>\n    <script>${GATE_SCRIPT}</script>`);
+  });
+});
+
+describe('holding the first picture until the first screen has arrived', () => {
+  const pages = assemblePages({ shell: SHELL, html: HTML, styleTags: STYLES, entryCss: CSS, loaderHref: '/assets/after-paint-1234abcd.js' });
+  const head = pages.indexHtml.slice(0, pages.indexHtml.indexOf('</head>'));
+
+  it('the ready-made page asks the browser to wait for the mark after its first section, right after the gate', () => {
+    expect(head).toContain(`<style>${GATE_STYLE}</style>${WAIT_FOR_FIRST_SCREEN}`);
+    expect(head.split(WAIT_FOR_FIRST_SCREEN)).toHaveLength(2);
+  });
+
+  it('is one plain line: it fetches no file and runs no code', () => {
+    expect(WAIT_FOR_FIRST_SCREEN).toBe('<link rel="expect" href="#first-screen-end" blocking="render">');
+  });
+
+  it('names the id the app gives that mark', () => {
+    expect(FIRST_SCREEN_END_ID).toBe(APP_FIRST_SCREEN_END_ID);
+    const homePage = fs.readFileSync(path.join(frontendRoot, 'src/features/portfolio/HomePage.tsx'), 'utf8');
+    expect(homePage).toContain('<span id={FIRST_SCREEN_END_ID} hidden />');
+  });
+
+  it('is not in the empty page: the app draws that page itself, in one go', () => {
+    expect(pages.appHtml).not.toContain('rel="expect"');
   });
 });

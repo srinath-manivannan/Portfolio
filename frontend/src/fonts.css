@@ -2,6 +2,9 @@
  * Self-hosted variable fonts (SIL Open Font License 1.1), served from this site.
  * No request goes to a third-party font host. Only the Latin subsets are bundled;
  * Tamil text uses the visitor's system font.
+ *
+ * font-display: swap. Text is drawn at once, in the stand-in at the end of this file, and
+ * redrawn in the real font when it arrives. Nothing waits for a font.
  */
 /* inter · latin-ext */
 @font-face {
@@ -67,36 +70,40 @@
  * Stand-in fonts, shown for the moment before the real fonts above have arrived.
  *
  * Each one is a font the device already has (Roboto on Android; Arial on Windows, Mac and
- * iPhone; Liberation Sans, which has Arial's widths, on Linux), resized so that its letters
- * take the same room as the real font's. Lines then break at the same places before and
- * after the real font arrives, and the page does not jump. Without this, Roboto and Arial
- * set the same text 7 to 10 percent narrower: a headline could gain a line when the real
- * font came in and push everything below it down.
+ * iPhone; Liberation Sans, which has Arial's widths, on Linux), resized so that it sets text
+ * as wide as the real font. Lines then break at the same places before and after the real
+ * font arrives, and the page does not jump.
  *
- * size-adjust = average letter width of the real font / average letter width of the stand-in,
- * with letters counted as often as they occur in English text. The ascent and descent values
- * keep the text at the same height within its line. Measured from the font files themselves,
- * per weight: light faces against the regular stand-in, bold faces against the bold one.
+ * One resize factor per font is not enough. Against Arial Bold, bold Inter sets small letters
+ * 3 percent wider, capitals the same, digits 12 percent wider and the space 11 percent
+ * narrower. A label in capitals, resized with the factor for small letters, came out 7
+ * percent too wide and took a second line on a phone. So each kind of character has its own
+ * rule, picked by unicode-range: the rest (small letters, punctuation), capitals, digits and
+ * the space. A later rule wins where two ranges overlap, so "the rest" comes first.
+ *
+ * size-adjust = width of the site's own text in the real font / its width in the stand-in,
+ * measured from the font files per kind of character and per weight band (regular face for
+ * weights up to 549, bold face above), with every character counted as often as the site's
+ * pages show it. ascent-override and descent-override keep the text at the same height within
+ * its line; they are the real font's values divided by the same factor.
+ *
  * A family whose font is not on the device is skipped by the browser, so the order in the
  * font lists (Roboto first, then Arial) picks the right one on each system.
+ *
+ * Newer Android has Roboto as one variable file. Chrome draws such a file at the weight the
+ * text asks for (checked on Linux with a variable Roboto: weights 600 and 700 come out as
+ * wide as the separate bold files), so the bold rules are measured against Roboto Bold.
+ *
+ * The rules below are written by tools/fonts/make_stand_in_rules.py, not by hand. A browser
+ * test compares the widths with the real fonts (tests/e2e/visual-stability.spec.ts).
  */
 @font-face {
-  font-family: 'Inter Fallback Roboto';
+  font-family: 'Inter Fallback';
   font-weight: 100 549;
-  src: local('Roboto'), local('Roboto-Regular');
-  size-adjust: 107.03%;
-  ascent-override: 90.52%;
-  descent-override: 22.54%;
-  line-gap-override: 0.00%;
-}
-
-@font-face {
-  font-family: 'Inter Fallback Roboto';
-  font-weight: 550 900;
-  src: local('Roboto Bold'), local('Roboto-Bold');
-  size-adjust: 107.56%;
-  ascent-override: 90.07%;
-  descent-override: 22.42%;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  size-adjust: 108.33%;
+  ascent-override: 89.43%;
+  descent-override: 22.27%;
   line-gap-override: 0.00%;
 }
 
@@ -104,9 +111,32 @@
   font-family: 'Inter Fallback';
   font-weight: 100 549;
   src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
-  size-adjust: 107.34%;
-  ascent-override: 90.25%;
-  descent-override: 22.47%;
+  unicode-range: U+41-5A;
+  size-adjust: 99.36%;
+  ascent-override: 97.50%;
+  descent-override: 24.28%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback';
+  font-weight: 100 549;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  unicode-range: U+30-39;
+  size-adjust: 108.04%;
+  ascent-override: 89.67%;
+  descent-override: 22.33%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback';
+  font-weight: 100 549;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  unicode-range: U+20, U+A0;
+  size-adjust: 100.47%;
+  ascent-override: 96.42%;
+  descent-override: 24.01%;
   line-gap-override: 0.00%;
 }
 
@@ -114,29 +144,128 @@
   font-family: 'Inter Fallback';
   font-weight: 550 900;
   src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
-  size-adjust: 101.09%;
-  ascent-override: 95.84%;
-  descent-override: 23.86%;
+  size-adjust: 103.17%;
+  ascent-override: 93.90%;
+  descent-override: 23.38%;
   line-gap-override: 0.00%;
 }
 
 @font-face {
-  font-family: 'Space Grotesk Fallback Roboto';
+  font-family: 'Inter Fallback';
+  font-weight: 550 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  unicode-range: U+41-5A;
+  size-adjust: 99.60%;
+  ascent-override: 97.26%;
+  descent-override: 24.22%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback';
+  font-weight: 550 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  unicode-range: U+30-39;
+  size-adjust: 111.73%;
+  ascent-override: 86.71%;
+  descent-override: 21.59%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback';
+  font-weight: 550 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  unicode-range: U+20, U+A0;
+  size-adjust: 89.37%;
+  ascent-override: 108.40%;
+  descent-override: 26.99%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback Roboto';
   font-weight: 100 549;
   src: local('Roboto'), local('Roboto-Regular');
-  size-adjust: 110.58%;
-  ascent-override: 88.99%;
-  descent-override: 26.41%;
+  size-adjust: 107.07%;
+  ascent-override: 90.48%;
+  descent-override: 22.53%;
   line-gap-override: 0.00%;
 }
 
 @font-face {
-  font-family: 'Space Grotesk Fallback Roboto';
+  font-family: 'Inter Fallback Roboto';
+  font-weight: 100 549;
+  src: local('Roboto'), local('Roboto-Regular');
+  unicode-range: U+41-5A;
+  size-adjust: 106.72%;
+  ascent-override: 90.77%;
+  descent-override: 22.60%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback Roboto';
+  font-weight: 100 549;
+  src: local('Roboto'), local('Roboto-Regular');
+  unicode-range: U+30-39;
+  size-adjust: 106.91%;
+  ascent-override: 90.61%;
+  descent-override: 22.56%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback Roboto';
+  font-weight: 100 549;
+  src: local('Roboto'), local('Roboto-Regular');
+  unicode-range: U+20, U+A0;
+  size-adjust: 112.54%;
+  ascent-override: 86.08%;
+  descent-override: 21.43%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback Roboto';
   font-weight: 550 900;
   src: local('Roboto Bold'), local('Roboto-Bold');
-  size-adjust: 109.06%;
-  ascent-override: 90.23%;
-  descent-override: 26.78%;
+  size-adjust: 108.88%;
+  ascent-override: 88.97%;
+  descent-override: 22.15%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback Roboto';
+  font-weight: 550 900;
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  unicode-range: U+41-5A;
+  size-adjust: 106.81%;
+  ascent-override: 90.70%;
+  descent-override: 22.58%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback Roboto';
+  font-weight: 550 900;
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  unicode-range: U+30-39;
+  size-adjust: 108.31%;
+  ascent-override: 89.45%;
+  descent-override: 22.27%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback Roboto';
+  font-weight: 550 900;
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  unicode-range: U+20, U+A0;
+  size-adjust: 99.90%;
+  ascent-override: 96.97%;
+  descent-override: 24.14%;
   line-gap-override: 0.00%;
 }
 
@@ -144,9 +273,42 @@
   font-family: 'Space Grotesk Fallback';
   font-weight: 100 549;
   src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
-  size-adjust: 110.90%;
-  ascent-override: 88.73%;
-  descent-override: 26.33%;
+  size-adjust: 112.85%;
+  ascent-override: 87.19%;
+  descent-override: 25.87%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback';
+  font-weight: 100 549;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  unicode-range: U+41-5A;
+  size-adjust: 93.04%;
+  ascent-override: 105.76%;
+  descent-override: 31.38%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback';
+  font-weight: 100 549;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  unicode-range: U+30-39;
+  size-adjust: 107.65%;
+  ascent-override: 91.41%;
+  descent-override: 27.12%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback';
+  font-weight: 100 549;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  unicode-range: U+20, U+A0;
+  size-adjust: 91.78%;
+  ascent-override: 107.21%;
+  descent-override: 31.81%;
   line-gap-override: 0.00%;
 }
 
@@ -154,8 +316,127 @@
   font-family: 'Space Grotesk Fallback';
   font-weight: 550 900;
   src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
-  size-adjust: 102.49%;
-  ascent-override: 96.00%;
+  size-adjust: 103.45%;
+  ascent-override: 95.12%;
+  descent-override: 28.23%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback';
+  font-weight: 550 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  unicode-range: U+41-5A;
+  size-adjust: 91.92%;
+  ascent-override: 107.05%;
+  descent-override: 31.77%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback';
+  font-weight: 550 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  unicode-range: U+30-39;
+  size-adjust: 107.89%;
+  ascent-override: 91.20%;
+  descent-override: 27.06%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback';
+  font-weight: 550 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  unicode-range: U+20, U+A0;
+  size-adjust: 91.67%;
+  ascent-override: 107.34%;
+  descent-override: 31.85%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback Roboto';
+  font-weight: 100 549;
+  src: local('Roboto'), local('Roboto-Regular');
+  size-adjust: 111.75%;
+  ascent-override: 88.05%;
+  descent-override: 26.13%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback Roboto';
+  font-weight: 100 549;
+  src: local('Roboto'), local('Roboto-Regular');
+  unicode-range: U+41-5A;
+  size-adjust: 99.40%;
+  ascent-override: 98.99%;
+  descent-override: 29.38%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback Roboto';
+  font-weight: 100 549;
+  src: local('Roboto'), local('Roboto-Regular');
+  unicode-range: U+30-39;
+  size-adjust: 106.53%;
+  ascent-override: 92.37%;
+  descent-override: 27.41%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback Roboto';
+  font-weight: 100 549;
+  src: local('Roboto'), local('Roboto-Regular');
+  unicode-range: U+20, U+A0;
+  size-adjust: 102.80%;
+  ascent-override: 95.72%;
+  descent-override: 28.40%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback Roboto';
+  font-weight: 550 900;
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  size-adjust: 109.47%;
+  ascent-override: 89.88%;
+  descent-override: 26.67%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback Roboto';
+  font-weight: 550 900;
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  unicode-range: U+41-5A;
+  size-adjust: 97.67%;
+  ascent-override: 100.75%;
+  descent-override: 29.90%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback Roboto';
+  font-weight: 550 900;
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  unicode-range: U+30-39;
+  size-adjust: 104.59%;
+  ascent-override: 94.08%;
+  descent-override: 27.92%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback Roboto';
+  font-weight: 550 900;
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  unicode-range: U+20, U+A0;
+  size-adjust: 102.48%;
+  ascent-override: 96.02%;
   descent-override: 28.49%;
   line-gap-override: 0.00%;
 }

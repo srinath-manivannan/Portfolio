@@ -65,18 +65,25 @@ License). No request goes to a third-party host.
 | Step | What happens | Why |
 |---|---|---|
 | Build | The home page is drawn to HTML (`dist/index.html`). Every other address gets an empty page (`dist/app.html`) | The home page can be shown before any script has loaded |
-| First paint | The browser shows the HTML with its styles, which are inside the page | No extra request stands between the visitor and the first screen |
+| First paint | The browser shows the HTML with its styles, which are inside the page. It draws nothing until the whole first screen has arrived (one line in the head; Chrome and Edge follow it) | No extra request stands between the visitor and the first screen, and the first picture already has the headline in it |
 | After the paint | A small script fetches the app; the app attaches to the page that is already there | The text is on screen first; the buttons start working a moment later |
 | Role links | A one-line script in the page head hides the ready-made page when the address asks for a role; the app then draws that role directly | The visitor never sees the general headline flash by |
-| Fonts | Until the real fonts arrive, a font of the device stands in, resized to the same widths | Lines break at the same places, so the page does not jump |
+| Fonts | Until the real fonts arrive, a font of the device stands in. It is resized to the real font's widths, with its own factor for capitals, small letters, digits and the space | Lines break at the same places, so the first screen does not move when the real fonts take over |
 | 3D | A still picture is shown first. Devices with enough power start 3D by themselves; weaker ones get a "View in 3D" button | The page stays fast on every device |
 
 The one-line script is the only inline script on the site. The page security policy allows
 it by its exact SHA-256 hash; the build stops if the two do not match.
 
 Measured on a test machine with Lighthouse's phone profile on 30 Dec 2026 (not on real
-phones): the home page scores 99 for performance, with its first paint at 1.5 s on the
-simulated slow connection. Accessibility, best practices and SEO score 100 on every public page.
+phones, simulated slow connection):
+
+| Page | Performance | First paint | Accessibility, best practices, SEO |
+|---|---|---|---|
+| Home page (ready-made HTML) | 99 | 1.5 s | 100, 100, 100 |
+| The ten other public pages (empty page first, then the app draws) | 82 to 91 | 2.8 to 3.1 s | 100, 100, 100 |
+| A role link such as `/?role=fde` (drawn by the app) | 90 | 2.2 s | 100, 100, 100 |
+
+The owner login page is kept out of search engines on purpose, so its SEO score is 66.
 
 ## Run it on your machine
 
@@ -155,7 +162,7 @@ itself, or a weak one, which keeps the still picture. They cover every page in l
 dark mode and at phone width, with the axe-core accessibility rules (WCAG 2.0, 2.1 and 2.2,
 levels A and AA).
 
-On 30 Dec 2026 the counts were 938 unit and component tests, 112 browser tests and 160 API
+On 30 Dec 2026 the counts were 948 unit and component tests, 114 browser tests and 164 API
 tests.
 
 ## Deploy on Vercel
@@ -195,6 +202,7 @@ Portfolio/
 │   └── server.mjs           The small web server used in the Docker image
 ├── tools/avatar/            How the 3D character file was made
 ├── tools/demo_data/         Writes the demo data the browser uses when the API is away
+├── tools/fonts/             Writes the stand-in font rules at the end of frontend/src/fonts.css
 ├── Dockerfile.backend, Dockerfile.frontend, docker-compose.yml
 ├── requirements.txt         The API's packages, each pinned to one version
 └── vercel.json
@@ -214,5 +222,10 @@ Portfolio/
   where the device names one; some phones offer only one unnamed voice.
 - Role links (`?role=`) and pages other than the home page are drawn in the browser, so they
   appear later than the home page does.
+- Until the real fonts arrive, text is shown in a resized font of the device. The first
+  screen keeps its place when the real fonts take over (checked at 13 common screen widths).
+  Further down the page a paragraph can gain or lose a line at that moment. This was checked
+  with Liberation Sans and Roboto in a test browser, not on real Windows, Mac, iPhone or
+  Android devices.
 
 The Security page of the site lists the same limits next to the rules.

@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from './fixtures';
 import { watchForProblems } from './helpers';
 
@@ -241,5 +243,101 @@ test.describe('Moving around after the ready-made page', () => {
     await nav.getByRole('link', { name: 'Overview' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText(GENERAL_HEADLINE, { timeout: 15_000 });
     await expect(page.locator('h1')).toHaveCount(1);
+  });
+});
+
+// A browser draws a page while it is still reading it. If the first picture came when only
+// the top of the page was there, the visitor would see the logo first and the headline one
+// step later, and a speed test would record the headline as drawn late. The head of the
+// ready-made page asks the browser to wait for an empty mark that stands right after the
+// first section (WAIT_FOR_FIRST_SCREEN in scripts/prerender-lib.mjs).
+test.describe('The first picture of the home page', () => {
+  test.use({ deviceClass: 'weak', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  const PAUSE_MS = 600;
+
+  /**
+   * Stands in front of the site and passes everything through, but sends the home page in
+   * two parts: everything before the headline, a pause, then the rest.
+   */
+  async function serverThatPausesBeforeTheHeadline(site: URL): Promise<{ address: string; close: () => Promise<void> }> {
+    const server = http.createServer((request, response) => {
+      const upstream = http.request(
+        { host: site.hostname, port: site.port, path: request.url, method: request.method, headers: { ...request.headers, host: site.host, 'accept-encoding': 'identity' } },
+        (answer) => {
+          const isHomePage = request.url === '/' && String(answer.headers['content-type'] ?? '').includes('text/html');
+          if (!isHomePage) {
+            response.writeHead(answer.statusCode ?? 502, answer.headers);
+            answer.pipe(response);
+            return;
+          }
+          const parts: Buffer[] = [];
+          answer.on('data', (part: Buffer) => parts.push(part));
+          answer.on('end', () => {
+            const page = Buffer.concat(parts);
+            const headline = page.indexOf('<h1');
+            const headers = { ...answer.headers };
+            delete headers['content-length'];
+            response.writeHead(answer.statusCode ?? 200, headers);
+            response.write(page.subarray(0, headline));
+            setTimeout(() => response.end(page.subarray(headline)), PAUSE_MS);
+          });
+        },
+      );
+      upstream.on('error', () => response.destroy());
+      request.pipe(upstream);
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as AddressInfo;
+    return { address: `http://127.0.0.1:${port}`, close: () => new Promise((resolve) => server.close(() => resolve())) };
+  }
+
+  test('has the headline in it, also when the page arrives in two parts with a pause before the headline', async ({ page, baseURL }) => {
+    const front = await serverThatPausesBeforeTheHeadline(new URL(baseURL ?? ''));
+    try {
+      await page.addInitScript(() => {
+        const seen = { largest: [] as { at: number; tag: string }[], headlineArrivedAt: -1 };
+        (window as unknown as { __firstPicture: typeof seen }).__firstPicture = seen;
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries() as unknown as { startTime: number; element?: Element | null }[]) {
+            seen.largest.push({ at: entry.startTime, tag: entry.element?.tagName ?? '?' });
+          }
+        }).observe({ type: 'largest-contentful-paint', buffered: true });
+        new MutationObserver((_changes, observer) => {
+          if (document.querySelector('h1')) {
+            seen.headlineArrivedAt = performance.now();
+            observer.disconnect();
+          }
+        }).observe(document, { childList: true, subtree: true });
+      });
+
+      await page.goto(`${front.address}/`, { waitUntil: 'load' });
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await page.waitForTimeout(300);
+
+      const result = await page.evaluate(() => {
+        const seen = (window as unknown as { __firstPicture: { largest: { at: number; tag: string }[]; headlineArrivedAt: number } }).__firstPicture;
+        const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+        return {
+          ...seen,
+          firstPictureAt: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? -1,
+          firstByteAt: navigation?.responseStart ?? -1,
+          hasTheMark: document.getElementById('first-screen-end') !== null,
+          asksToWait: document.querySelector('link[rel="expect"][blocking="render"]')?.getAttribute('href') ?? null,
+        };
+      });
+
+      // The pause was real: the headline came well after the first part of the page.
+      expect(result.headlineArrivedAt - result.firstByteAt).toBeGreaterThan(PAUSE_MS - 100);
+      // Nothing was drawn before the headline was there ...
+      expect(result.firstPictureAt, 'time of the first picture, against the time the headline arrived').toBeGreaterThan(result.headlineArrivedAt);
+      // ... so the first "largest thing drawn" the browser reports is the headline itself.
+      expect(result.largest[0]?.tag).toBe('H1');
+      // And this is why: the head names the mark, and the mark is in the page.
+      expect(result.asksToWait).toBe('#first-screen-end');
+      expect(result.hasTheMark).toBe(true);
+    } finally {
+      await front.close();
+    }
   });
 });

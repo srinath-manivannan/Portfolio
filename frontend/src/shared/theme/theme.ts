@@ -60,36 +60,46 @@ export function buildAppTheme(mode: ColorMode): Theme {
     },
     typography: {
       fontFamily: FONT_SANS,
+      // textWrap 'balance': a heading that takes two or three lines gets lines of about the
+      // same length, instead of a full line and one leftover word. No line then sits at the
+      // edge of its box, so a small change in letter widths (the stand-in font, see
+      // fonts.css) does not move a word to another line.
       h1: {
         fontFamily: FONT_DISPLAY,
         fontWeight: 700,
         letterSpacing: '-0.04em',
         lineHeight: 1.05,
+        textWrap: 'balance',
       },
       h2: {
         fontFamily: FONT_DISPLAY,
         fontWeight: 700,
         letterSpacing: '-0.03em',
         lineHeight: 1.12,
+        textWrap: 'balance',
       },
       h3: {
         fontFamily: FONT_DISPLAY,
         fontWeight: 600,
         letterSpacing: '-0.022em',
+        textWrap: 'balance',
       },
       h4: {
         fontFamily: FONT_DISPLAY,
         fontWeight: 600,
         letterSpacing: '-0.018em',
+        textWrap: 'balance',
       },
       h5: {
         fontFamily: FONT_DISPLAY,
         fontWeight: 600,
         letterSpacing: '-0.012em',
+        textWrap: 'balance',
       },
       h6: {
         fontFamily: FONT_DISPLAY,
         fontWeight: 600,
+        textWrap: 'balance',
       },
       button: {
         textTransform: 'none',

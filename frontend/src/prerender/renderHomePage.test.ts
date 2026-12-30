@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderHomePage } from '@/prerender/renderHomePage';
 import { FALLBACK_PROFILE, FALLBACK_PROJECTS } from '@/shared/api/fallbackData';
+import { FIRST_SCREEN_END_ID } from '@/prerender/firstScreen';
 
 // Runs in Node, like the build step does: with no browser around, the style engine collects
 // the styles instead of writing them into a page.
@@ -16,6 +17,20 @@ describe('the home page drawn at build time', () => {
     expect(text).toContain('I architect production AI systems that survive');
     expect(text).toContain(FALLBACK_PROFILE.name);
     expect(text).toContain(FALLBACK_PROFILE.location);
+  });
+
+  it('has an empty mark right after its first section, behind everything the first screen shows', () => {
+    // The ready-made page tells the browser to draw nothing until this mark is in the page.
+    const mark = page.html.indexOf(`id="${FIRST_SCREEN_END_ID}"`);
+    expect(page.html.split(`id="${FIRST_SCREEN_END_ID}"`)).toHaveLength(2);
+    expect(page.html).toMatch(new RegExp(`<span id="${FIRST_SCREEN_END_ID}" hidden=""></span>`));
+    for (const before of ['<header', '<h1', 'id="role-picker-label"', 'shown as a 3D character', 'Wave Hi']) {
+      const at = page.html.indexOf(before);
+      expect(at, before).toBeGreaterThan(0);
+      expect(at, before).toBeLessThan(mark);
+    }
+    // The numbers strip is the first thing after it.
+    expect(page.html.indexOf('Search Median')).toBeGreaterThan(mark);
   });
 
   it('has the navigation, the footer and the featured projects as real links and text', () => {

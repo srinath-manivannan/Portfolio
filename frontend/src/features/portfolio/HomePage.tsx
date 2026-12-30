@@ -16,6 +16,7 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { setRoleLens } from '@/shared/state/uiSlice';
 import { ROLE_PARAM, roleParamFor } from '@/shared/state/roleParam';
 import { HERO_STAGE_HEIGHT_WIDE } from '@/features/portfolio/avatarConfig';
+import { FIRST_SCREEN_END_ID } from '@/prerender/firstScreen';
 import { Hero3DShowcase } from '@/features/portfolio/Hero3DShowcase';
 import { HomeLabsSection } from '@/features/portfolio/HomeLabsSection';
 import { CountUp } from '@/shared/motion/CountUp';
@@ -122,13 +123,36 @@ export default function HomePage() {
                     height: 'auto',
                     py: 0.6,
                     maxWidth: '100%',
-                    '& .MuiChip-label': { whiteSpace: 'normal' },
+                    // On a phone the label is always two lines of about the same length: its
+                    // width is capped in letters (em), not by the screen, so no phone width
+                    // sits at the point where it would just fit on one line. From 600 px up
+                    // it is always one line, with room to spare.
+                    '& .MuiChip-label': {
+                      whiteSpace: 'normal',
+                      textWrap: 'balance',
+                      maxWidth: { xs: '30em', sm: 'none' },
+                    },
                   }}
                 />
+                {/* The headline's width is set in letters (em), not left to the screen. On a
+                    phone the size also follows the screen width below 389 px, so every phone
+                    gives the headline the same room in letters and breaks it into the same
+                    lines. The room is chosen away from the points where a line would only just
+                    fit: there, the stand-in font (a few letters narrower or wider, see
+                    fonts.css) broke the headline into 3 lines and the real font into 4, and
+                    the page jumped when the real font arrived. 9.48 em sits between the widths
+                    of "systems that survive" (9.26 em) and "I architect production" (9.71 em). */}
                 <Typography
                   variant="h1"
                   sx={{
-                    fontSize: { xs: '2.35rem', sm: '3.2rem', md: '3.75rem' },
+                    fontSize: {
+                      xs: 'min(2.35rem, calc((100vw - 32px) / 9.48))',
+                      sm: '3.2rem',
+                      md: '3.75rem',
+                      // Two columns from here on: this column is (screen - 80 px) / 2 wide.
+                      lg: 'min(3.75rem, calc((100vw - 80px) / 20.6))',
+                    },
+                    maxWidth: { xs: '9.48em', sm: '12em' },
                     color: 'text.primary',
                   }}
                 >
@@ -140,12 +164,22 @@ export default function HomePage() {
                 <Typography
                   variant="body1"
                   color="text.secondary"
-                  sx={{ fontSize: { xs: '1rem', md: '1.1rem' }, lineHeight: 1.65, maxWidth: 600 }}
+                  // On a phone the size follows the screen width (14.6 px at 360, 16 px at 390,
+                  // 17.6 px from 426 up), so the paragraph has the same room in letters on every
+                  // phone and breaks into the same four lines.
+                  sx={{
+                    fontSize: { xs: 'clamp(0.9rem, calc((100vw - 32px) / 22.4), 1.1rem)', md: '1.1rem' },
+                    lineHeight: 1.65,
+                    maxWidth: 600,
+                    textWrap: 'pretty',
+                  }}
                 >
                   {activeLens.heroSub}
                 </Typography>
 
-                <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                {/* One under the other, on every screen. Side by side, the two fitted a 1440 px
+                    screen with 4 px to spare and took a second line with any other font. */}
+                <Stack spacing={1} alignItems="flex-start">
                   <Chip
                     size="small"
                     icon={<MapPin size={13} />}
@@ -196,10 +230,17 @@ export default function HomePage() {
                     variant="caption"
                     color="text.secondary"
                     className="mono"
-                    sx={{ display: 'block', mb: 1, fontSize: '0.7rem' }}
+                    // Two lines of about the same length on a phone, one line from 600 px up
+                    // (same reasoning as the label above the headline).
+                    sx={{ display: 'block', mb: 1, fontSize: '0.7rem', textWrap: 'balance', maxWidth: { xs: '26em', sm: 'none' } }}
                   >
                     HIRING FOR A ROLE? PICK IT AND THE PAGE RE-ORDERS FOR YOU:
                   </Typography>
+                  {/* The buttons wrap inside a box of a fixed width (328 px is the room a 360 px
+                      phone has), not inside the column. Every phone then gets the same three
+                      rows and every larger screen the same two, each with room to spare. Wrapped
+                      inside the column, the six role buttons were 2 px too wide for one row on a
+                      1440 px screen: with a slightly narrower font the last one jumped up a row. */}
                   <Stack
                     role="group"
                     aria-labelledby="role-picker-label"
@@ -207,6 +248,7 @@ export default function HomePage() {
                     spacing={0.75}
                     flexWrap="wrap"
                     useFlexGap
+                    sx={{ maxWidth: { xs: 328, sm: 560 } }}
                   >
                     {roleLenses.map((lens) => (
                       <Chip
@@ -242,6 +284,11 @@ export default function HomePage() {
           </Grid2>
         </Container>
       </Box>
+
+      {/* An empty mark right after the first section. The ready-made page names it in its
+          head: the browser draws nothing until this mark is in the page, so the first picture
+          already has the whole first screen in it (see src/prerender/firstScreen.ts). */}
+      <span id={FIRST_SCREEN_END_ID} hidden />
 
       {/* Verified Production Metrics Strip */}
       <Container maxWidth="xl" sx={{ mt: 5 }}>

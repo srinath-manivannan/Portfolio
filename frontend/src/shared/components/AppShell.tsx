@@ -226,7 +226,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 label={
                   <Stack direction="row" spacing={0.75} alignItems="center">
                     <span className={styles.pulseDot} style={{ backgroundColor: statusColor }} />
-                    <span className="mono" style={{ fontSize: '0.68rem' }}>
+                    {/* As wide as the longest of the three labels (15 letters), so the chip
+                        keeps its width, and the search box beside it its place, when the label
+                        changes. */}
+                    <span className="mono" style={{ fontSize: '0.68rem', display: 'inline-block', minWidth: '15ch' }}>
                       {statusLabel}
                     </span>
                   </Stack>

@@ -34,6 +34,27 @@ export const GATE_SCRIPT =
 /** Hides the ready-made page while the attribute is set. */
 export const GATE_STYLE = `html[${CLIENT_DRAWS_ATTR}] #root{display:none}`;
 
+/** The id of the empty mark that stands right after the home page's first section. */
+export const FIRST_SCREEN_END_ID = 'first-screen-end';
+
+/**
+ * Asks the browser to draw nothing until the first screen has arrived.
+ *
+ * A browser draws a page while it is still reading it. On a busy machine it stopped reading
+ * the home page in the middle of the first section, drew the logo and the small label above
+ * the headline, and drew the headline one step later. Nothing is wrong with that for a
+ * visitor. But a speed test then records the headline as drawn "late", after everything that
+ * had loaded in between, and Lighthouse's simulated slow connection turned that small gap
+ * into 3.1 s instead of 1.8 s on about one run in ten.
+ *
+ * `rel="expect"` with `blocking="render"` holds the first picture until the element with this
+ * id is in the page (Chrome and Edge 124 and later). An element counts as there from its
+ * opening tag on, so the id belongs to an empty mark after the first section, not to the
+ * section itself. Other browsers ignore the line and draw as before. If the mark never
+ * comes, the browser draws when the page has ended.
+ */
+export const WAIT_FOR_FIRST_SCREEN = `<link rel="expect" href="#${FIRST_SCREEN_END_ID}" blocking="render">`;
+
 /**
  * The value that allows `GATE_SCRIPT` in a Content-Security-Policy `script-src`.
  * @returns {string}
@@ -149,7 +170,8 @@ export function canInlineStylesheet(css) {
  *   styles it needs in the head. Served for the home page only. When `loaderHref` is given,
  *   this page starts the app through that small script (see `afterPaintLoader`) and no
  *   longer lists the app's files in its head. Its head starts with the gate (`GATE_SCRIPT`),
- *   which hides the drawn page when the address asks for something else.
+ *   which hides the drawn page when the address asks for something else, and with the line
+ *   that holds the first picture until the first screen has arrived (`WAIT_FOR_FIRST_SCREEN`).
  *
  * @param {{ shell: string, html: string, styleTags: string, entryCss: string | null, loaderHref?: string | null }} parts
  * @returns {{ indexHtml: string, appHtml: string, inlinedStylesheet: boolean, startsAfterPaint: boolean }}
@@ -164,6 +186,13 @@ export function assemblePages({ shell, html, styleTags, entryCss, loaderHref = n
   if (!/<h1[\s>]/.test(html)) {
     throw new Error('The prerendered home page has no main heading; refusing to write it.');
   }
+  const mark = html.indexOf(` id="${FIRST_SCREEN_END_ID}"`);
+  if (mark === -1) {
+    throw new Error(`The prerendered home page has no element with id="${FIRST_SCREEN_END_ID}"; the first picture would wait for nothing.`);
+  }
+  if (mark < html.search(/<h1[\s>]/)) {
+    throw new Error(`The mark id="${FIRST_SCREEN_END_ID}" comes before the main heading; the first picture would not wait for the headline.`);
+  }
   if (/<script[\s>]/i.test(html) || /<script[\s>]/i.test(styleTags)) {
     throw new Error('The prerendered markup contains a script; the page security policy forbids inline scripts.');
   }
@@ -175,7 +204,7 @@ export function assemblePages({ shell, html, styleTags, entryCss, loaderHref = n
 
   // The gate goes first in the head (after the charset line, which must stay within the first
   // bytes of the page), so it has run before the browser reads the body.
-  const gate = `<script>${GATE_SCRIPT}</script><style>${GATE_STYLE}</style>`;
+  const gate = `<script>${GATE_SCRIPT}</script><style>${GATE_STYLE}</style>${WAIT_FOR_FIRST_SCREEN}`;
   const charset = /<meta\b[^>]*\bcharset=[^>]*>/i.exec(page);
   const anchor = charset ? charset[0] : (/<head\b[^>]*>/i.exec(page) ?? ['<head>'])[0];
   page = page.replace(anchor, () => `${anchor}\n    ${gate}`);
