@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const API_BASE = process.env.E2E_API_URL || 'http://127.0.0.1:8000';
 
-test.describe('OWASP & API Security Suite (Rules 165–170)', () => {
+test.describe('API security suite', () => {
   test('returns all required OWASP security headers and Request-ID', async ({ request }) => {
     const res = await request.get(`${API_BASE}/api/v1/portfolio/profile`);
     expect(res.status()).toBe(200);

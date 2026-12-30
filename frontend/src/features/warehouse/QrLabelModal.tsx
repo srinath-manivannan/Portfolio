@@ -21,8 +21,8 @@ interface Props {
 
 export function QrLabelModal({ open, onClose, title, subtitle, payload }: Props) {
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>Printable QR Bin Label</DialogTitle>
+    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth aria-labelledby="qr-label-title">
+      <DialogTitle id="qr-label-title">Printable QR Bin Label</DialogTitle>
       <DialogContent>
         <Box
           sx={{
@@ -35,13 +35,14 @@ export function QrLabelModal({ open, onClose, title, subtitle, payload }: Props)
           }}
         >
           <Stack spacing={1.5} alignItems="center">
-            <Typography variant="h6" fontWeight={700}>
+            <Typography variant="h6" component="p" fontWeight={700}>
               {title}
             </Typography>
             <Typography variant="caption" color="#475569">
               {subtitle}
             </Typography>
-            <QRCodeSVG value={payload} size={172} level="M" includeMargin />
+            {/* The code carries the text printed under it, so that text is its name. */}
+            <QRCodeSVG value={payload} size={172} level="M" marginSize={4} title={`QR code for ${title}`} />
             <Typography
               variant="caption"
               className="mono"

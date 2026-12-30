@@ -3,9 +3,14 @@ import { sendVoiceTurn, type VoiceTurnPayload } from '@/features/voice/voiceServ
 import type { VoiceTurnResponse } from '@/features/voice/voice.types';
 import type { RequestStatus } from '@/shared/types/portfolio.types';
 
+/** What an interrupt stopped: the agent's voice, or the microphone. */
+export type BargeInTarget = 'speech' | 'microphone';
+
 interface VoiceState {
   turns: VoiceTurnResponse[];
+  /** How long the browser took to stop, as measured. Null until something was really stopped. */
   lastBargeInMs: number | null;
+  lastBargeInTarget: BargeInTarget | null;
   status: RequestStatus;
   error: string | null;
 }
@@ -13,6 +18,7 @@ interface VoiceState {
 const initialState: VoiceState = {
   turns: [],
   lastBargeInMs: null,
+  lastBargeInTarget: null,
   status: 'idle',
   error: null,
 };
@@ -26,12 +32,14 @@ const voiceSlice = createSlice({
   name: 'voice',
   initialState,
   reducers: {
-    recordBargeIn(state, action: PayloadAction<number>) {
-      state.lastBargeInMs = action.payload;
+    recordBargeIn(state, action: PayloadAction<{ ms: number; stopped: BargeInTarget }>) {
+      state.lastBargeInMs = action.payload.ms;
+      state.lastBargeInTarget = action.payload.stopped;
     },
     clearVoiceTurns(state) {
       state.turns = [];
       state.lastBargeInMs = null;
+      state.lastBargeInTarget = null;
     },
   },
   extraReducers: (builder) => {

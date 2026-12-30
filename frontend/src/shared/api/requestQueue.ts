@@ -1,5 +1,5 @@
 /**
- * Single-active-request queue enforcing Rules 65–68:
+ * Single-active-request queue:
  * - Strictly 1 active backend request per frontend instance
  * - Deduplicates identical concurrent read keys
  * - Cancels obsolete read requests via AbortController

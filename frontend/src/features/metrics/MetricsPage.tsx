@@ -1,22 +1,10 @@
 import { Link as RouterLink } from 'react-router';
-import {
-  Box,
-  Button,
-  Container,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material';
+import { Box, Button, Container, Paper, Stack, Typography } from '@mui/material';
 import { ArrowRight, FlaskConical, Info, Ruler } from 'lucide-react';
 import { METRIC_SYSTEMS, type MetricSystem } from '@/features/metrics/metricsData';
-import { RangeBar } from '@/features/metrics/RangeBar';
+import { MetricsTable } from '@/features/metrics/MetricsTable';
 import { HonestyLegend } from '@/shared/honesty/HonestyLegend';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 const READ_FIRST = [
   {
@@ -72,71 +60,19 @@ function SystemCard({ item }: { item: MetricSystem }) {
         )}
       </Stack>
 
-      <TableContainer>
-        <Table size="small" aria-label={`Figures for ${item.system}`}>
-          <TableHead>
-            <TableRow>
-              <TableCell sx={{ width: '22%' }}>Measure</TableCell>
-              <TableCell sx={{ width: '20%' }}>Result</TableCell>
-              <TableCell sx={{ width: '20%' }}>Before</TableCell>
-              <TableCell>What it means</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {item.records.map((rec) => (
-              <TableRow key={rec.id} sx={{ verticalAlign: 'top' }}>
-                <TableCell component="th" scope="row" sx={{ fontWeight: 600 }}>
-                  {rec.measure}
-                </TableCell>
-                <TableCell>
-                  <Typography variant="body2" className="mono" color="primary.main" fontWeight={700}>
-                    {rec.result}
-                  </Typography>
-                </TableCell>
-                <TableCell>
-                  <Typography variant="body2" className="mono" color="text.secondary">
-                    {rec.baseline ?? '—'}
-                  </Typography>
-                </TableCell>
-                <TableCell>
-                  <Typography variant="body2" color="text.secondary">
-                    {rec.meaning}
-                  </Typography>
-                  {rec.after && (
-                    <Box mt={1.2} sx={{ minWidth: { xs: 280, md: 0 } }}>
-                      <RangeBar before={rec.before} after={rec.after} />
-                    </Box>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <MetricsTable item={item} />
     </Paper>
   );
 }
 
 export default function MetricsPage() {
   return (
-    <Container maxWidth="lg" sx={{ py: 5 }}>
+    <Container maxWidth="xl" sx={{ py: 5 }}>
       <Stack spacing={3}>
-        <Box>
-          <Typography variant="caption" className="mono" color="primary.main">
-            METRICS AND METHODS
-          </Typography>
-          <Typography
-            variant="h2"
-            component="h1"
-            sx={{ fontSize: { xs: '1.9rem', md: '2.6rem' }, mt: 0.5 }}
-          >
-            Every number on this site, and how to read it
-          </Typography>
-          <Typography variant="body1" color="text.secondary" maxWidth={760} mt={0.8}>
-            Each figure is listed once, with what it was before and the size of the test where I
-            have one. If a number has no test size, I say so with a dash.
-          </Typography>
-        </Box>
+        <PageHeader eyebrow="METRICS AND METHODS" title="Every number on this site, and how to read it">
+          Each figure is listed once, with what it was before and the size of the test where I have one. If a
+          number has no test size, I say so with a dash.
+        </PageHeader>
 
         <Paper component="section" aria-label="Read this first" sx={{ p: { xs: 2.2, md: 3 } }}>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 2, md: 3 }}>

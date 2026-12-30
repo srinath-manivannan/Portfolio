@@ -31,7 +31,7 @@ describe('Warehouse demo', () => {
     expect(await screen.findByText(`${LAYOUT.racks.length} Racks`)).toBeInTheDocument();
     expect(screen.getByText(`Cap ${LAYOUT.totalCapacityL.toLocaleString()} L`)).toBeInTheDocument();
     expect(screen.getByText(/WebGL is unavailable/)).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: '2D Warehouse CAD floor blueprint' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /2D warehouse floor plan/ })).toBeInTheDocument();
     expect(screen.getByText(`Rack ${SELECTED.id}`)).toBeInTheDocument();
     expect(screen.getByText(`${SELECTED.availableVolumeL} L free`)).toBeInTheDocument();
   });
@@ -44,7 +44,7 @@ describe('Warehouse demo', () => {
     expect(expected.fitsAnywhere).toBe(true);
     expect(
       await screen.findByText(
-        `Best fit: ${expected.recommendedRackId} (${expected.requiredVolumeL} L / ${expected.requiredWeightKg} kg total). Highlighted in green!`,
+        `Best fit: ${expected.recommendedRackId} (${expected.requiredVolumeL} L / ${expected.requiredWeightKg} kg total). It is outlined in green in the plan.`,
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Runs in your browser')).toBeInTheDocument();
@@ -105,9 +105,11 @@ describe('Warehouse demo', () => {
     const { user } = renderWithProviders(<WarehouseLab />);
     await screen.findByText(`${LAYOUT.racks.length} Racks`);
     await user.click(screen.getByRole('button', { name: 'Generate QR Bin Label' }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('dialog', { name: 'Printable QR Bin Label' });
     expect(within(dialog).getByText(`Bin ${SELECTED.id} · ${SELECTED.zone}`)).toBeInTheDocument();
     expect(within(dialog).getByText(SELECTED.qrPayload)).toBeInTheDocument();
+    // The code itself is a named picture, so a screen reader does not meet an unnamed image.
+    expect(within(dialog).getByRole('img', { name: `QR code for Bin ${SELECTED.id} · ${SELECTED.zone}` })).toBeInTheDocument();
 
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
     await user.click(within(dialog).getByRole('button', { name: 'Print Label' }));
@@ -135,11 +137,77 @@ describe('Warehouse demo', () => {
     click.mockRestore();
   });
 
-  it('the heatmap switch is kept in the store for the 3D and 2D views', async () => {
+  it('racks in the 2D plan are buttons: a click or the Enter key selects one', async () => {
     const { user, store } = renderWithProviders(<WarehouseLab />);
     await screen.findByText(`${LAYOUT.racks.length} Racks`);
-    const before = store.getState().warehouse.heatmapMode;
-    await user.click(screen.getByRole('checkbox', { name: 'Heatmap' }));
-    expect(store.getState().warehouse.heatmapMode).toBe(!before);
+    const other = LAYOUT.racks.find((rack) => rack.id !== SELECTED.id);
+    if (!other) throw new Error('expected a second rack');
+    const selected = screen.getByRole('button', { name: new RegExp(`^${SELECTED.id} V:`) });
+    expect(selected).toHaveAttribute('aria-pressed', 'true');
+
+    const target = screen.getByRole('button', { name: new RegExp(`^${other.id} V:`) });
+    expect(target).toHaveAccessibleDescription(new RegExp(`^Rack in ${other.zone}\\. \\d+% of its volume`));
+    expect(target).toHaveAttribute('aria-pressed', 'false');
+    target.focus();
+    await user.keyboard('{Enter}');
+    expect(store.getState().warehouse.selectedRackId).toBe(other.id);
+    expect(screen.getByText(`Rack ${other.id}`)).toBeInTheDocument();
+
+    await user.click(selected);
+    expect(store.getState().warehouse.selectedRackId).toBe(SELECTED.id);
+  });
+
+  it('the recommended rack says so in its description, and only that rack', async () => {
+    const { user } = renderWithProviders(<WarehouseLab />);
+    await screen.findByText(`${LAYOUT.racks.length} Racks`);
+    await user.click(screen.getByRole('button', { name: 'Compute Optimal Rack' }));
+    const expected = runFitCheck(DEFAULT_SKU);
+    await screen.findByText(/^Best fit: /);
+    for (const rack of LAYOUT.racks) {
+      const button = screen.getByRole('button', { name: new RegExp(`^${rack.id} V:`) });
+      const description = button.getAttribute('aria-describedby');
+      const text = document.getElementById(description ?? '')?.textContent ?? '';
+      expect(text.endsWith('Recommended for this item.')).toBe(rack.id === expected.recommendedRackId);
+    }
+  });
+
+  it('without the 3D view, only the option the 2D plan uses is offered', async () => {
+    renderWithProviders(<WarehouseLab />);
+    await screen.findByText(`${LAYOUT.racks.length} Racks`);
+    const options = screen.getByRole('group', { name: 'View options' });
+    expect(within(options).getByRole('checkbox', { name: 'Robot path' })).toBeChecked();
+    expect(within(options).queryByRole('checkbox', { name: 'Heatmap' })).not.toBeInTheDocument();
+    expect(within(options).queryByRole('checkbox', { name: 'Labels' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: '3D camera angle' })).not.toBeInTheDocument();
+  });
+
+  it('the robot path switch removes the pick path from the 2D plan', async () => {
+    const { user } = renderWithProviders(<WarehouseLab />);
+    await screen.findByText(`${LAYOUT.racks.length} Racks`);
+    const plan = screen.getByRole('group', { name: /2D warehouse floor plan/ });
+    const pathsBefore = plan.querySelectorAll('[data-pick-path]').length;
+    expect(pathsBefore).toBeGreaterThan(0);
+    await user.click(screen.getByRole('checkbox', { name: 'Robot path' }));
+    expect(plan.querySelectorAll('[data-pick-path]')).toHaveLength(0);
+  });
+
+  it('the zone filter shows which zone is chosen and hides the other racks', async () => {
+    const { user } = renderWithProviders(<WarehouseLab />);
+    await screen.findByText(`${LAYOUT.racks.length} Racks`);
+    const zones = screen.getByRole('group', { name: 'Show zone' });
+    expect(within(zones).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(within(zones).getByRole('button', { name: 'Zone B' }));
+    expect(within(zones).getByRole('button', { name: 'Zone B' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(zones).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
+    const inPlan = screen.getAllByRole('button', { name: /^R-[A-D]\d V:/ });
+    const zoneB = LAYOUT.racks.filter((rack) => rack.zone.startsWith('Zone B'));
+    expect(inPlan).toHaveLength(zoneB.length);
+  });
+
+  it('names the demo as a planner with sample data, not a live twin of a real site', async () => {
+    renderWithProviders(<WarehouseLab />);
+    expect(await screen.findByRole('heading', { level: 2, name: '3D Warehouse Layout Planner' })).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`^Sample warehouse: ${LAYOUT.facility}\\.`))).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/digital twin|updated live/i);
   });
 });

@@ -9,7 +9,7 @@ import {
 import type { AuditEntry, StorageMode } from '@/features/admin/admin.types';
 import type { RequestStatus } from '@/shared/types/portfolio.types';
 
-/** Stores ONLY non-sensitive session metadata — NEVER passwords or tokens (Rule 57). */
+/** Stores ONLY non-sensitive session metadata — NEVER passwords or tokens. */
 interface AdminState {
   authenticated: boolean;
   configured: boolean;
@@ -116,7 +116,7 @@ const adminSlice = createSlice({
         state.error = String(action.payload ?? 'Login failed.');
       })
       .addCase(signOutOwner.fulfilled, (state) => {
-        // Clear owner state immediately on logout (Rule 58)
+        // Clear owner state immediately on logout
         state.authenticated = false;
         state.email = null;
         state.expiresAt = null;

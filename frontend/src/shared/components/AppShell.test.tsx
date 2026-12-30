@@ -8,7 +8,7 @@ import { AppShell } from './AppShell';
 
 const NAV = ['Overview', 'AI Labs', 'Systems', 'Experience', 'Metrics', 'Security', 'Contact'];
 
-const withBackend = (backendMode: 'live' | 'edge-demo' | 'checking') => ({
+const withBackend = (backendMode: 'live' | 'in-browser' | 'checking') => ({
   portfolio: { ...makeStore().getState().portfolio, backendMode },
 });
 
@@ -72,6 +72,24 @@ describe('Site shell: navigation', () => {
     await user.click(within(drawer).getByRole('link', { name: 'Contact' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Close navigation menu' })).not.toBeInTheDocument());
   });
+
+  it('the phone menu is a named dialog with a navigation landmark, and marks the current page', async () => {
+    const { user } = renderWithProviders(<AppShell><p>page body</p></AppShell>, { route: '/metrics' });
+    const opener = screen.getByRole('button', { name: 'Open navigation menu' });
+    expect(opener).toHaveAttribute('aria-expanded', 'false');
+    expect(opener).toHaveAttribute('aria-haspopup', 'dialog');
+
+    await user.click(opener);
+    const menu = await screen.findByRole('dialog', { name: 'Navigation menu' });
+    expect(menu).toHaveAttribute('aria-modal', 'true');
+    expect(opener).toHaveAttribute('aria-expanded', 'true');
+    const nav = within(menu).getByRole('navigation', { name: 'Primary navigation' });
+    expect(within(nav).getByRole('link', { name: 'Metrics' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current');
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Navigation menu' })).not.toBeInTheDocument());
+  });
 });
 
 describe('Site shell: controls', () => {
@@ -97,11 +115,26 @@ describe('Site shell: controls', () => {
 
   it.each([
     ['live', 'FASTAPI LIVE'],
-    ['edge-demo', 'EDGE DEMO'],
-    ['checking', 'SYNCING'],
+    ['in-browser', 'RUNS IN BROWSER'],
+    ['checking', 'CHECKING API'],
   ] as const)('shows the API state "%s" as %s', (mode, label) => {
     renderWithProviders(<AppShell><p>page body</p></AppShell>, { preloadedState: withBackend(mode) });
     expect(screen.getByText(label)).toBeInTheDocument();
+  });
+
+  it('says in words where the demo answers come from when the server is not reached', () => {
+    renderWithProviders(<AppShell><p>page body</p></AppShell>, { preloadedState: withBackend('in-browser') });
+    const chip = document.querySelector<HTMLElement>('[role="status"]');
+    expect(chip?.getAttribute('aria-label')).toBe(
+      'RUNS IN BROWSER. The FastAPI server was not reached. The demos run on a copy of the same engine in your browser.',
+    );
+  });
+
+  it('calls the search button a site search, not an AI search', () => {
+    renderWithProviders(<AppShell><p>page body</p></AppShell>);
+    const button = screen.getByRole('button', { name: /Open the site search/ });
+    expect(button.textContent).toContain('Search site');
+    expect(button.textContent).not.toMatch(/Search AI/);
   });
 });
 
@@ -120,5 +153,17 @@ describe('Site shell: footer', () => {
       if (link.getAttribute('target') === '_blank') expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     }
     expect(footer.textContent).not.toMatch(/217|compliant/i);
+  });
+
+  it('groups its five links in a navigation landmark of its own', () => {
+    renderWithProviders(<AppShell><p>page body</p></AppShell>);
+    const nav = within(screen.getByRole('contentinfo')).getByRole('navigation', { name: 'Footer' });
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'GitHub',
+      'LinkedIn',
+      'Uddlo TMS',
+      'Resume (PDF)',
+      'Owner Login',
+    ]);
   });
 });

@@ -15,9 +15,9 @@ import type {
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api/v1';
 const STATIC_LOGIN_ERROR =
-  'Owner login requires the live FastAPI backend. Static Edge Demo mode is read-only.';
+  'Owner sign-in needs the FastAPI server. It is not connected on this address, so the site is read-only.';
 
-// Dedicated credentialed client for HttpOnly owner session cookies + CSRF header (Rules 27, 89)
+// A separate client for the owner area: it sends the HttpOnly session cookie and the CSRF header.
 const adminHttp = axios.create({
   baseURL: `${API_BASE_URL}/admin`,
   timeout: 8000,
@@ -49,7 +49,7 @@ export function extractAdminError(err: unknown): string {
   if (axios.isAxiosError(err)) {
     const status = err.response?.status;
     if (status === 404 || status === 405) {
-      return 'FastAPI backend is not connected on this host (static Edge Demo mode).';
+      return 'The FastAPI server is not connected on this address, so the site is read-only.';
     }
     const body = err.response?.data as { error?: { message?: string }; detail?: string } | undefined;
     return body?.error?.message || body?.detail || err.message || 'Admin request failed.';

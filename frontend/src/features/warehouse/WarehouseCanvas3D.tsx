@@ -6,6 +6,7 @@ import { ACESFilmicToneMapping, Vector3 } from 'three';
 import { WarehouseFacility3D } from '@/features/warehouse/WarehouseFacility3D';
 import { WarehouseRack3D } from '@/features/warehouse/WarehouseRack3D';
 import type { WarehouseRack } from '@/features/warehouse/warehouse.types';
+import type { TierSettings } from '@/three/quality/deviceTier';
 
 export type WarehouseCameraPreset = 'iso' | 'aisle' | 'top' | 'tour';
 
@@ -17,6 +18,10 @@ interface Props {
   showAmr: boolean;
   showLabels: boolean;
   cameraPreset: WarehouseCameraPreset;
+  /** How much the device can take: pixel ratio and shadows. */
+  quality: TierSettings;
+  /** False while the scene is off screen or the tab is in the background: no frames are drawn. */
+  active: boolean;
   onSelectRack: (id: string) => void;
 }
 
@@ -66,6 +71,8 @@ export default function WarehouseCanvas3D({
   showAmr,
   showLabels,
   cameraPreset,
+  quality,
+  active,
   onSelectRack,
 }: Props) {
   const isDark = useTheme().palette.mode === 'dark';
@@ -74,8 +81,9 @@ export default function WarehouseCanvas3D({
 
   return (
     <Canvas
-      shadows
-      dpr={[1, 1.6]}
+      shadows={quality.shadows}
+      dpr={[1, quality.maxDpr]}
+      frameloop={active ? 'always' : 'never'}
       camera={{ position: [11.5, 9.5, 11.8], fov: 42 }}
       gl={{
         antialias: true,
@@ -89,11 +97,11 @@ export default function WarehouseCanvas3D({
         background: isDark ? '#0B1120' : '#EBF0F6',
         borderRadius: 14,
       }}
-      aria-label="Interactive 3D Warehouse Digital Twin viewport"
+      aria-label="Interactive 3D view of the sample warehouse. The 2D plan below it has the same racks as buttons."
     >
       <CameraRig cameraPreset={cameraPreset} />
 
-      <Environment resolution={128} frames={1}>
+      <Environment resolution={quality.envResolution} frames={1}>
         <Lightformer
           form="rect"
           intensity={isDark ? 1.8 : 2.2}

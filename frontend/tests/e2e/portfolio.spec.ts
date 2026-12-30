@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { startHeroStage } from './helpers';
+import { installFakeSpeech, startHeroStage } from './helpers';
 
 const SHOT_DIR =
   process.env.E2E_SHOT_DIR || path.join(os.tmpdir(), 'srinath-portfolio-e2e-shots');
@@ -70,12 +70,20 @@ test('Full-stack portfolio E2E, 3D Avatar, 5 AI Labs & Owner Guard', async ({ pa
   await expect(page.getByText('Live API · no AI model').first()).toBeVisible();
   await expect(page.getByText(/NO AI MODEL/).first()).toBeVisible();
 
-  // Voice Lab
+  // Voice Lab. With nothing being spoken, the interrupt button records no time.
+  await installFakeSpeech(page);
   await page.goto('/labs/voice', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('region', { name: 'How one turn works' })).toBeVisible();
+  await page.getByRole('button', { name: 'Barge-In Interrupt' }).click();
+  await expect(page.getByText(/Nothing is being spoken right now/)).toBeVisible();
+  await expect(page.getByText(/stopped in .* measured in this browser/i)).toHaveCount(0);
+  // A turn is read out; interrupting it stops the voice and shows the measured stop time.
   await page.getByText('Tanglish · 20k Phone').click();
   await expect(page.getByText(/search_retail_catalog/i)).toBeVisible({ timeout: 8000 });
+  await expect(page.getByText('Agent speaking…')).toBeVisible();
   await page.getByRole('button', { name: 'Barge-In Interrupt' }).click();
   await expect(page.getByText(/Speech stopped in .* measured in this browser/i)).toBeVisible();
+  await expect(page.getByText('Idle · Ready')).toBeVisible();
 
   // 3D Warehouse Planner
   await page.goto('/labs/warehouse', { waitUntil: 'networkidle' });

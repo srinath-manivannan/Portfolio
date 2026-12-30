@@ -75,8 +75,8 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
     await waitFor(() => expect(store.getState().portfolio.status).toBe('succeeded'));
     // No API in this test, so the site says it runs on its bundled data.
-    expect(store.getState().portfolio.backendMode).toBe('edge-demo');
+    expect(store.getState().portfolio.backendMode).toBe('in-browser');
     expect(store.getState().portfolio.posture).toBeNull();
-    expect(screen.getByText('EDGE DEMO')).toBeInTheDocument();
+    expect(screen.getByText('RUNS IN BROWSER')).toBeInTheDocument();
   });
 });

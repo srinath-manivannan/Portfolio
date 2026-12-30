@@ -86,6 +86,7 @@ export default function SearchLab() {
                 if (e.key === 'Enter') handleRun();
               }}
               placeholder="Try: '20k kulla best 5g phone' or '₹35,000 கீழ் லேப்டாப்'..."
+              inputProps={{ 'aria-label': 'Search query in English, Tamil or Tanglish' }}
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
@@ -133,7 +134,7 @@ export default function SearchLab() {
             <Paper sx={{ p: 2.5, height: '100%' }}>
               <Stack spacing={2}>
                 <Stack direction="row" justifyContent="space-between" alignItems="center">
-                  <Typography variant="subtitle2" fontWeight={700}>
+                  <Typography variant="subtitle2" component="h3" fontWeight={700}>
                     Query Pipeline Inspector
                   </Typography>
                   <Chip size="small" color="primary" label={`${formatMs(response.totalMs)} · measured`} className="mono" />
@@ -228,7 +229,7 @@ export default function SearchLab() {
                       <Stack spacing={1.2}>
                         <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
                           <Box>
-                            <Typography variant="subtitle1" fontWeight={700} lineHeight={1.25}>
+                            <Typography variant="subtitle1" component="h3" fontWeight={700} lineHeight={1.25}>
                               {item.title}
                             </Typography>
                             <Typography variant="caption" color="text.secondary">
@@ -257,6 +258,7 @@ export default function SearchLab() {
                           </Stack>
                           <LinearProgress
                             variant="determinate"
+                            aria-label={`Match score of ${item.title}`}
                             value={Math.min(100, Math.round(item.score * 100))}
                             sx={{ height: 5, borderRadius: 4 }}
                           />

@@ -2,12 +2,11 @@
 
 The request body cap is FastAPI's own ``max_body_size`` (set in ``app.main``); it also covers
 chunked requests that carry no Content-Length.
-
-Implements Rules 29, 89, 91, 137, 166, 167, 170.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
@@ -20,6 +19,7 @@ from typing import Deque, Dict
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
+from starlette.requests import ClientDisconnect
 from starlette.responses import Response
 from starlette.types import ASGIApp
 
@@ -27,6 +27,14 @@ from app.core.client_ip import get_client_ip
 from app.core.config import Settings
 
 logger = logging.getLogger("portfolio.api")
+
+# A refused oversized body is still read and thrown away when it is at most this many times
+# the cap, so the sender can finish writing and then read the 413. Without this, a proxy in
+# front of the API sees the connection close mid-upload and reports HTTP 502 instead.
+# Anything larger is not read at all: the reply is sent and the connection is closed.
+DRAIN_FACTOR = 4
+# The longest the server waits for a refused body to arrive before it replies anyway.
+DRAIN_TIMEOUT_SECONDS = 2.0
 
 _SECRET_PATTERN = re.compile(
     r"(sk-[A-Za-z0-9_-]{12,}|re_[A-Za-z0-9_]{12,}|AIza[0-9A-Za-z_-]{20,}|Bearer\s+[A-Za-z0-9._-]{16,})"
@@ -51,7 +59,7 @@ SECURITY_HEADERS: Dict[str, str] = {
 
 
 def scrub_text(value: str) -> str:
-    """Remove accidental tokens/secrets from log strings (Rule 91/137)."""
+    """Remove accidental tokens/secrets from log strings."""
     return _SECRET_PATTERN.sub("[REDACTED]", value)
 
 
@@ -61,7 +69,7 @@ def resolve_request_id(incoming: str) -> str:
 
 
 class SlidingWindowRateLimiter:
-    """Thread-safe in-memory sliding-window limiter, one counter per key (Rule 29).
+    """Thread-safe in-memory sliding-window limiter, one counter per key.
 
     The counters live in this process. Several server instances each keep their own, so the
     limit is per instance. The number of tracked keys is capped: when the cap is reached the
@@ -142,20 +150,21 @@ class SecurityAndTelemetryMiddleware(BaseHTTPMiddleware):
         request.state.started_at = time.perf_counter()
         request.state.client_ip = get_client_ip(request, self.settings.trust_proxy_headers)
 
-        # Payload cap, first line (Rule 29): a request that declares an oversized body is
-        # refused here, before anything is read, with the standard JSON error. FastAPI's
+        # Payload cap, first line: a request that declares an oversized body is refused here
+        # with the standard JSON error. Its body is never parsed or kept. FastAPI's
         # max_body_size is the second line and counts bytes of chunked bodies as they arrive.
         declared = request.headers.get("content-length", "")
         if declared.isdigit() and int(declared) > self.settings.max_request_bytes:
-            return self._attach_headers(
-                self._error(
-                    request,
-                    413,
-                    "PAYLOAD_TOO_LARGE",
-                    f"Request body exceeds {self.settings.max_request_bytes} bytes.",
-                ),
-                request_id,
+            refusal = self._error(
+                request,
+                413,
+                "PAYLOAD_TOO_LARGE",
+                f"Request body exceeds {self.settings.max_request_bytes} bytes.",
             )
+            if not await self._discard_body(request, int(declared)):
+                # The body was not read to its end, so this connection cannot be reused.
+                refusal.headers["Connection"] = "close"
+            return self._attach_headers(refusal, request_id)
 
         # Rate limit check (exempt health probes and CORS preflights)
         if request.url.path not in ("/healthz", "/readyz") and request.method != "OPTIONS":
@@ -171,7 +180,7 @@ class SecurityAndTelemetryMiddleware(BaseHTTPMiddleware):
         elapsed_ms = round((time.perf_counter() - request.state.started_at) * 1000.0, 2)
         self._attach_headers(response, request_id)
 
-        # Structured, secret-scrubbed log (Rule 91). The client address is not logged.
+        # Structured, secret-scrubbed log. The client address is not logged.
         log_record = {
             "requestId": request_id,
             "method": request.method,
@@ -181,6 +190,30 @@ class SecurityAndTelemetryMiddleware(BaseHTTPMiddleware):
         }
         logger.info(json.dumps(log_record))
         return response
+
+    async def _discard_body(self, request: Request, declared_bytes: int) -> bool:
+        """Reads and throws away a refused body. Returns True when it was read to its end.
+
+        Nothing is kept or parsed. A body declared larger than ``DRAIN_FACTOR`` times the cap
+        is not read at all, and reading stops after ``DRAIN_TIMEOUT_SECONDS``, so a slow or
+        huge upload cannot hold the server.
+        """
+        limit = self.settings.max_request_bytes * DRAIN_FACTOR
+        if declared_bytes > limit:
+            return False
+
+        async def drain() -> bool:
+            seen = 0
+            async for chunk in request.stream():
+                seen += len(chunk)
+                if seen > limit:
+                    return False
+            return True
+
+        try:
+            return await asyncio.wait_for(drain(), timeout=DRAIN_TIMEOUT_SECONDS)
+        except (asyncio.TimeoutError, ClientDisconnect):
+            return False
 
     @staticmethod
     def _attach_headers(response: Response, request_id: str) -> Response:

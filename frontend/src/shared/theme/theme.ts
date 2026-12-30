@@ -2,8 +2,27 @@ import { createTheme, type Theme } from '@mui/material/styles';
 
 export type ColorMode = 'dark' | 'light';
 
+/**
+ * The two ends of the gradient on the main (green) buttons, at rest and on hover, with the
+ * colour of the label. Kept as named values so a test can check every stop against the label:
+ * white on the old lighter green was 3.8:1, below the 4.5:1 that WCAG AA asks for.
+ */
+export const PRIMARY_BUTTON = {
+  light: { rest: ['#047857', '#0F766E'], hover: ['#065F46', '#115E59'], label: '#FFFFFF' },
+  dark: { rest: ['#10B981', '#059669'], hover: ['#34D399', '#10B981'], label: '#04120C' },
+} as const;
+
+/** Page and card backgrounds per mode, as solid colours a contrast check can use. */
+export const SURFACES = {
+  light: { page: '#F7F9FC', card: '#FFFFFF' },
+  dark: { page: '#07090D', card: '#0E131B' },
+} as const;
+
 export function buildAppTheme(mode: ColorMode): Theme {
   const isDark = mode === 'dark';
+  const button = PRIMARY_BUTTON[mode];
+  const gradient = (stops: readonly [string, string]): string =>
+    `linear-gradient(135deg, ${stops[0]} 0%, ${stops[1]} 100%)`;
 
   return createTheme({
     palette: {
@@ -13,7 +32,7 @@ export function buildAppTheme(mode: ColorMode): Theme {
         main: isDark ? '#10B981' : '#047857',
         light: '#34D399',
         dark: isDark ? '#047857' : '#065F46',
-        contrastText: isDark ? '#04120C' : '#FFFFFF',
+        contrastText: button.label,
       },
       secondary: {
         main: isDark ? '#818CF8' : '#4F46E5',
@@ -30,8 +49,10 @@ export function buildAppTheme(mode: ColorMode): Theme {
       },
       divider: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)',
       success: { main: isDark ? '#10B981' : '#047857' },
-      warning: { main: '#D97706' },
-      error: { main: '#DC2626' },
+      // Light mode uses the deeper amber so warning text and outlined buttons pass WCAG AA on white.
+      warning: { main: isDark ? '#F59E0B' : '#B45309' },
+      // Dark mode uses the lighter red: the deeper one is 3.9:1 on a dark card, below WCAG AA.
+      error: { main: isDark ? '#F87171' : '#DC2626' },
     },
     shape: {
       borderRadius: 14,
@@ -114,16 +135,12 @@ export function buildAppTheme(mode: ColorMode): Theme {
             },
           },
           containedPrimary: {
-            background: isDark
-              ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)'
-              : 'linear-gradient(135deg, #059669 0%, #0D9488 100%)',
+            background: gradient(button.rest),
             boxShadow: isDark
               ? '0 8px 24px -8px rgba(16, 185, 129, 0.45)'
               : '0 8px 22px -6px rgba(5, 150, 105, 0.45)',
             '&:hover': {
-              background: isDark
-                ? 'linear-gradient(135deg, #34D399 0%, #10B981 100%)'
-                : 'linear-gradient(135deg, #047857 0%, #0F766E 100%)',
+              background: gradient(button.hover),
               transform: 'translateY(-1px)',
               boxShadow: isDark
                 ? '0 12px 28px -8px rgba(16, 185, 129, 0.5)'
@@ -144,6 +161,13 @@ export function buildAppTheme(mode: ColorMode): Theme {
             fontWeight: 500,
           },
         },
+      },
+      // A switch between two or three choices keeps each label on one line and is never squeezed.
+      MuiToggleButtonGroup: {
+        styleOverrides: { root: { flexShrink: 0 } },
+      },
+      MuiToggleButton: {
+        styleOverrides: { root: { whiteSpace: 'nowrap', textTransform: 'none' } },
       },
       MuiTabs: {
         styleOverrides: {

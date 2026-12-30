@@ -168,7 +168,7 @@ def test_malformed_json_is_a_clean_422(client: TestClient) -> None:
 # ---------------------------------------------------------------- body cap
 
 
-def test_declared_oversized_body_is_refused_before_it_is_read(client: TestClient) -> None:
+def test_declared_oversized_body_is_refused_and_never_parsed(client: TestClient) -> None:
     res = client.post(
         "/api/v1/search/query",
         content=b"A" * 300_000,

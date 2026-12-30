@@ -1,4 +1,4 @@
-"""Single validated configuration module (Rule 86).
+"""Single validated configuration module.
 
 Reads strictly from environment variables without bundling secrets.
 """
@@ -48,7 +48,7 @@ class Settings(BaseModel):
     contact_from_email: str = Field(default="Portfolio contact <onboarding@resend.dev>")
     contact_limit_per_10min: int = Field(default=3, ge=1, le=60)
 
-    # Owner-only Admin CMS auth (Rules 27, 112, 137, 143 — NO hardcoded default password)
+    # Owner-only Admin CMS auth (there is no built-in default password)
     admin_email: str = Field(default="srinathmpro2001@gmail.com")
     admin_password: str = Field(default="")
     admin_password_hash: str = Field(default="")

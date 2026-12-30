@@ -1,4 +1,4 @@
-"""Owner-only stateless HMAC-signed session manager & security guards (Rules 27, 28, 89, 112, 209).
+"""Owner-only stateless HMAC-signed session manager & security guards.
 
 Uses self-contained HMAC-SHA256 signed HttpOnly cookies so sessions stay valid across
 Vercel Serverless cold starts and multiple instances while still honoring explicit logout.
@@ -86,7 +86,7 @@ class AdminSessionManager:
         return OwnerSession(session_id=sid, email=email, expires_at=exp, expires_iso=exp_iso)
 
     def verify_password(self, provided_password: str, settings: Settings) -> bool:
-        """Verify against scrypt hash or constant-time env password (Rule 143)."""
+        """Verify against scrypt hash or constant-time env password."""
         if settings.admin_password_hash.strip():
             raw = settings.admin_password_hash.strip()
             if ":" not in raw:
@@ -191,7 +191,7 @@ session_manager = AdminSessionManager()
 
 
 def require_owner_session(request: Request) -> OwnerSession:
-    """FastAPI dependency enforcing authenticated owner session (Rule 27–28)."""
+    """FastAPI dependency enforcing authenticated owner session."""
     settings = get_settings()
     cookie_value = request.cookies.get(SESSION_COOKIE_NAME)
     sess = session_manager.get_session(cookie_value, settings)
@@ -201,6 +201,6 @@ def require_owner_session(request: Request) -> OwnerSession:
 
 
 def require_csrf_header(request: Request) -> None:
-    """FastAPI dependency enforcing custom CSRF header on state-changing routes (Rule 89)."""
+    """FastAPI dependency enforcing custom CSRF header on state-changing routes."""
     if request.headers.get(CSRF_HEADER_NAME) != "1":
         raise HTTPException(status_code=403, detail="Missing CSRF protection header.")

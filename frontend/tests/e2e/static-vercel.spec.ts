@@ -60,7 +60,7 @@ test('Static Vercel simulation: Light-first premium UI, all 12 routes, zero cras
   // 1. Default LIGHT MODE Hero + Full-body 3D Cartoon Avatar
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/', { waitUntil: 'networkidle' });
-  await expect(page.getByText('EDGE DEMO').first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('RUNS IN BROWSER').first()).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(900);
   await assertHealthyPage();
   await page.screenshot({ path: path.join(SHOT_DIR, '01-hero-wave-light.png'), fullPage: false });
@@ -171,7 +171,7 @@ test('Static Vercel simulation: Light-first premium UI, all 12 routes, zero cras
   // 11. /admin/dashboard guard redirects to /admin/login
   await page.goto('/admin/dashboard', { waitUntil: 'networkidle' });
   await expect(page).toHaveURL(/\/admin\/login/);
-  await expect(page.getByRole('button', { name: /Backend Required/i })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Server needed to sign in' })).toBeDisabled();
   await assertHealthyPage();
   await page.screenshot({ path: path.join(SHOT_DIR, '06-admin-login-light.png'), fullPage: false });
 

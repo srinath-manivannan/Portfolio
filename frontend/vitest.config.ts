@@ -25,7 +25,7 @@ export default defineConfig({
       reporter: ['text-summary', 'html', 'json-summary'],
       // Floors, set a little under what the tests reach today. A change that drops coverage
       // below them fails `npm run test:coverage`, and so fails CI.
-      thresholds: { statements: 92, branches: 83, functions: 88, lines: 93 },
+      thresholds: { statements: 94, branches: 85, functions: 91, lines: 95 },
       include: ['src/**/*.{ts,tsx}'],
       exclude: [
         'src/**/*.test.{ts,tsx}',

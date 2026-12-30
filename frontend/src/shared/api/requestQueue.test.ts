@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SingleRequestQueue } from '@/shared/api/requestQueue';
 
-describe('SingleRequestQueue (Rules 65–68)', () => {
+describe('SingleRequestQueue', () => {
   it('enforces strictly one active request at a time and releases slot on completion', async () => {
     const queue = new SingleRequestQueue();
     let concurrent = 0;

@@ -22,7 +22,7 @@ export default function AdminLoginPage() {
   );
   const backendMode = useAppSelector((s) => s.portfolio.backendMode);
 
-  // Kept strictly in local component state — never stored in Redux or browser storage (Rules 57, 84)
+  // Kept strictly in local component state — never stored in Redux or browser storage
   const [email, setEmail] = useState('srinathmpro2001@gmail.com');
   const [password, setPassword] = useState('');
 
@@ -67,20 +67,20 @@ export default function AdminLoginPage() {
               <Lock size={20} />
             </Box>
             <Box>
-              <Typography variant="h5">Owner Studio Login</Typography>
+              <Typography variant="h5" component="h1">Owner Studio Login</Typography>
               <Typography variant="caption" color="text.secondary" className="mono">
-                HttpOnly Session · CSRF Protected · No Supabase
+                HttpOnly session cookie · CSRF header · lockout after 5 wrong passwords
               </Typography>
             </Box>
           </Stack>
 
           <Typography variant="body2" color="text.secondary">
-            Private editing portal exclusively for Srinath Manivannan to update profile copy, projects, and experience live without redeploying.
+            Private area for the site owner. It edits the profile text, projects and experience without a new deployment.
           </Typography>
 
           {backendMode !== 'live' && (
             <Alert severity="info">
-              Currently in static Edge Demo mode (read-only). Run the FastAPI backend locally (
+              The FastAPI server is not connected on this address, so the site is read-only. Run it locally (
               <code>docker compose up</code> / <code>uvicorn</code>) or connect a hosted API via{' '}
               <code>VITE_API_BASE_URL</code> in Vercel env vars to sign in and persist edits.
             </Alert>
@@ -125,9 +125,9 @@ export default function AdminLoginPage() {
             disabled={loginStatus === 'loading' || backendMode !== 'live'}
           >
             {backendMode === 'checking'
-              ? 'Checking Backend…'
+              ? 'Checking the server…'
               : backendMode !== 'live'
-                ? 'Backend Required (Edge Demo)'
+                ? 'Server needed to sign in'
                 : loginStatus === 'loading'
                   ? 'Verifying…'
                   : 'Sign In as Owner'}

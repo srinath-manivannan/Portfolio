@@ -138,7 +138,7 @@ describe('Security page: the running API', () => {
   it('says plainly that no API is answering on a static copy of the site', () => {
     network();
     renderWithProviders(<SecurityPage />, {
-      preloadedState: { portfolio: { ...makeStore().getState().portfolio, backendMode: 'edge-demo' } },
+      preloadedState: { portfolio: { ...makeStore().getState().portfolio, backendMode: 'in-browser' } },
     });
     expect(screen.getByText('not answering')).toBeInTheDocument();
     expect(screen.getByText(/No Python API is answering/)).toBeInTheDocument();

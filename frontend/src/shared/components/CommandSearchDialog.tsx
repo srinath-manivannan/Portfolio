@@ -7,6 +7,7 @@ import {
   DialogContent,
   InputAdornment,
   List,
+  ListItem,
   ListItemButton,
   ListItemText,
   Stack,
@@ -113,41 +114,50 @@ export function CommandSearchDialog() {
         )}
       </Box>
 
+      {/* Tells a screen reader how the search went, without moving the focus out of the box. */}
+      <Box role="status" aria-live="polite" className="sr-only">
+        {!query.trim()
+          ? ''
+          : result
+            ? `${result.results.length} result${result.results.length === 1 ? '' : 's'}`
+            : 'Searching'}
+      </Box>
+
       <DialogContent sx={{ p: 1, maxHeight: 380 }}>
         {!query.trim() ? (
-          <List dense>
+          <List dense aria-label="Quick links">
             {QUICK_ROUTES.map((item) => (
-              <ListItemButton key={item.route} onClick={() => handleSelect(item.route)} sx={{ borderRadius: 2 }}>
-                <ListItemText primary={item.title} secondary={item.subtitle} />
-                <ArrowRight size={15} />
-              </ListItemButton>
+              <ListItem key={item.route} disablePadding>
+                <ListItemButton onClick={() => handleSelect(item.route)} sx={{ borderRadius: 2 }}>
+                  <ListItemText primary={item.title} secondary={item.subtitle} />
+                  <ArrowRight size={15} aria-hidden="true" />
+                </ListItemButton>
+              </ListItem>
             ))}
           </List>
         ) : result && result.results.length > 0 ? (
-          <List dense>
+          <List dense aria-label="Search results">
             {result.results.map((hit) => (
-              <ListItemButton
-                key={`${hit.kind}-${hit.id}`}
-                onClick={() => handleSelect(hit.route)}
-                sx={{ borderRadius: 2 }}
-              >
-                <ListItemText
-                  primary={
-                    <Stack direction="row" spacing={1} alignItems="center">
-                      <span>{hit.title}</span>
-                      {hit.priceInr && (
-                        <Chip
-                          size="small"
-                          color="primary"
-                          label={`₹${hit.priceInr.toLocaleString('en-IN')}`}
-                        />
-                      )}
-                    </Stack>
-                  }
-                  secondary={`${hit.kind.toUpperCase()} · ${hit.subtitle} · score ${hit.score}`}
-                />
-                <ArrowRight size={15} />
-              </ListItemButton>
+              <ListItem key={`${hit.kind}-${hit.id}`} disablePadding>
+                <ListItemButton onClick={() => handleSelect(hit.route)} sx={{ borderRadius: 2 }}>
+                  <ListItemText
+                    primary={
+                      <Stack direction="row" spacing={1} alignItems="center">
+                        <span>{hit.title}</span>
+                        {hit.priceInr && (
+                          <Chip
+                            size="small"
+                            color="primary"
+                            label={`₹${hit.priceInr.toLocaleString('en-IN')}`}
+                          />
+                        )}
+                      </Stack>
+                    }
+                    secondary={`${hit.kind.toUpperCase()} · ${hit.subtitle} · score ${hit.score}`}
+                  />
+                  <ArrowRight size={15} aria-hidden="true" />
+                </ListItemButton>
+              </ListItem>
             ))}
           </List>
         ) : (

@@ -16,9 +16,21 @@ import { Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { setCommandOpen, toggleColorMode } from '@/shared/state/uiSlice';
 import { CommandSearchDialog } from '@/shared/components/CommandSearchDialog';
+import { SiteFooter } from '@/shared/components/SiteFooter';
 import { applyRouteMeta } from '@/shared/seo/routeTitles';
 import { useRoleLensUrlSync } from '@/shared/state/useRoleLensUrlSync';
+import type { BackendMode } from '@/shared/types/portfolio.types';
 import styles from '@/shared/components/AppShell.module.css';
+
+/** What the header chip says about where the demo answers come from. */
+const STATUS_TEXT: Record<BackendMode, { label: string; detail: string }> = {
+  live: { label: 'FASTAPI LIVE', detail: 'The demos are answered by the FastAPI server.' },
+  checking: { label: 'CHECKING API', detail: 'Checking whether the FastAPI server answers.' },
+  'in-browser': {
+    label: 'RUNS IN BROWSER',
+    detail: 'The FastAPI server was not reached. The demos run on a copy of the same engine in your browser.',
+  },
+};
 
 const NAV_ITEMS = [
   { label: 'Overview', to: '/' },
@@ -64,12 +76,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   const isDark = theme.palette.mode === 'dark';
-  const statusLabel =
-    backendMode === 'live'
-      ? 'FASTAPI LIVE'
-      : backendMode === 'checking'
-        ? 'SYNCING'
-        : 'EDGE DEMO';
+  const status = STATUS_TEXT[backendMode];
+  const statusLabel = status.label;
   const statusColor = backendMode === 'live' ? '#10B981' : '#818CF8';
 
   return (
@@ -123,7 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 SM
               </Box>
               <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-                <Typography variant="subtitle2" fontWeight={700} lineHeight={1.1}>
+                <Typography variant="subtitle2" component="span" display="block" fontWeight={700} lineHeight={1.1}>
                   {profile.name}
                 </Typography>
                 <Typography
@@ -188,9 +196,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                   },
                 }}
               >
-                <span className="sr-only">Open the command search.</span>
+                <span className="sr-only">Open the site search.</span>
                 <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' }, fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
-                  Search AI...
+                  Search site
                 </Box>
                 <Box
                   component="kbd"
@@ -209,7 +217,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Box>
               </Button>
 
-              <Tooltip title="Active API runtime mode">
+              <Tooltip title={status.detail}>
                 <Chip
                   size="small"
                   variant="outlined"
@@ -224,6 +232,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                       </span>
                     </Stack>
                   }
+                  role="status"
+                  aria-label={`${statusLabel}. ${status.detail}`}
                   sx={{ display: { xs: 'none', md: 'inline-flex' }, borderColor: 'divider' }}
                 />
               </Tooltip>
@@ -241,6 +251,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 size="small"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open navigation menu"
+                aria-haspopup="dialog"
+                aria-expanded={mobileOpen}
                 sx={{
                   display: { xs: 'inline-flex', lg: 'none' },
                   border: '1px solid',
@@ -256,25 +268,31 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Container>
       </Box>
 
-      <Drawer anchor="right" open={mobileOpen} onClose={() => setMobileOpen(false)}>
+      <Drawer
+        anchor="right"
+        open={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+        PaperProps={{ role: 'dialog', 'aria-modal': true, 'aria-label': 'Navigation menu' }}
+      >
         <Box sx={{ width: 280, p: 2.5 }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
-            <Typography variant="subtitle1" fontWeight={700}>
+            <Typography variant="subtitle1" component="p" fontWeight={700}>
               Navigation
             </Typography>
             <IconButton onClick={() => setMobileOpen(false)} aria-label="Close navigation menu">
               <X size={18} />
             </IconButton>
           </Stack>
-          <Stack spacing={0.75}>
+          <Stack component="nav" aria-label="Primary navigation" spacing={0.75}>
             {NAV_ITEMS.map((item) => (
               <Button
                 key={item.to}
                 component={RouterLink}
                 to={item.to}
                 onClick={() => setMobileOpen(false)}
+                aria-current={isActive(item.to) ? 'page' : undefined}
                 variant={isActive(item.to) ? 'contained' : 'text'}
-                sx={{ justifyContent: 'flex-start' }}
+                sx={{ justifyContent: 'flex-start', minHeight: 44 }}
               >
                 {item.label}
               </Button>
@@ -283,7 +301,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Chip
             size="small"
             variant="outlined"
-            label={`Mode: ${statusLabel}`}
+            label={statusLabel}
+            title={status.detail}
             sx={{ mt: 3, fontFamily: 'var(--font-mono)' }}
           />
         </Box>
@@ -293,88 +312,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </Box>
 
-      <Box
-        component="footer"
-        sx={{
-          borderTop: '1px solid',
-          borderColor: 'divider',
-          py: 4,
-          mt: 8,
-        }}
-      >
-        <Container maxWidth="xl">
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            justifyContent="space-between"
-            alignItems={{ xs: 'flex-start', sm: 'center' }}
-            spacing={2}
-          >
-            <Box>
-              <Typography variant="subtitle2" component="p" fontWeight={700}>
-                {profile.name} · {profile.location}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Built with React, strict TypeScript, MUI v6, Redux Toolkit, Three.js &amp; Python FastAPI
-              </Typography>
-            </Box>
-            <Stack direction="row" spacing={2}>
-              <Typography
-                component="a"
-                href={profile.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="caption"
-                color="text.secondary"
-                sx={{ textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
-              >
-                GitHub
-              </Typography>
-              <Typography
-                component="a"
-                href={profile.linkedinUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="caption"
-                color="text.secondary"
-                sx={{ textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
-              >
-                LinkedIn
-              </Typography>
-              <Typography
-                component="a"
-                href={profile.uddloUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="caption"
-                color="text.secondary"
-                sx={{ textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
-              >
-                Uddlo TMS
-              </Typography>
-              <Typography
-                component="a"
-                href="/Srinath-Manivannan-Resume.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="caption"
-                color="text.secondary"
-                sx={{ textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
-              >
-                Resume (PDF)
-              </Typography>
-              <Typography
-                component={RouterLink}
-                to="/admin/login"
-                variant="caption"
-                color="text.secondary"
-                sx={{ textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
-              >
-                Owner Login
-              </Typography>
-            </Stack>
-          </Stack>
-        </Container>
-      </Box>
+      <SiteFooter profile={profile} />
 
       <CommandSearchDialog />
     </Box>

@@ -1,4 +1,4 @@
-"""Pydantic schemas for multilingual search (Rule 24)."""
+"""Pydantic schemas for multilingual search."""
 
 from __future__ import annotations
 

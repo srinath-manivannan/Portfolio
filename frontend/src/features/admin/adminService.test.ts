@@ -80,7 +80,7 @@ describe('owner calls go through the request queue', () => {
 
   it('without a backend, signing in is refused before any request is sent', async () => {
     setBackendAvailable(false);
-    await expect(admin.loginAdmin('owner@example.com', 'x')).rejects.toThrow(/live FastAPI backend/);
+    await expect(admin.loginAdmin('owner@example.com', 'x')).rejects.toThrow(/needs the FastAPI server/);
     expect(await admin.getAdminSession()).toMatchObject({ authenticated: false, configured: false });
     expect(net.calls).toHaveLength(0);
   });

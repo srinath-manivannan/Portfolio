@@ -1,4 +1,4 @@
-"""Strict Pydantic schemas for owner-only Admin CMS operations (Rule 24)."""
+"""Strict Pydantic schemas for owner-only Admin CMS operations."""
 
 from __future__ import annotations
 

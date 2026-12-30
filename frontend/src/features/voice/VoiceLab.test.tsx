@@ -107,14 +107,87 @@ describe('Voice demo', () => {
 
     expect(synth.cancel).toHaveBeenCalled();
     expect(store.getState().voice.lastBargeInMs).toBe(0);
+    expect(store.getState().voice.lastBargeInTarget).toBe('speech');
     expect(screen.getByText('Speech stopped in < 0.1 ms · measured in this browser')).toBeInTheDocument();
     expect(screen.getByText('Idle · Ready')).toBeInTheDocument();
+  });
+
+  it('records no stop time when nothing was speaking: it says there is nothing to interrupt', async () => {
+    installSpeech();
+    const { user, store } = renderWithProviders(<VoiceLab />);
+    await user.click(screen.getByRole('button', { name: 'Barge-In Interrupt' }));
+    expect(store.getState().voice.lastBargeInMs).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent(/Nothing is being spoken right now/);
+    expect(screen.queryByText(/stopped in .* measured in this browser/)).not.toBeInTheDocument();
+  });
+
+  it('interrupting the microphone is reported as the microphone, not as speech', async () => {
+    installSpeech();
+    class Recognition {
+      lang = '';
+      interimResults = true;
+      onresult?: () => void;
+      onerror?: () => void;
+      onend?: () => void;
+      start(): void {}
+      stop(): void {}
+    }
+    Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: Recognition });
+    const { user, store } = renderWithProviders(<VoiceLab />);
+    await user.click(screen.getByRole('button', { name: 'Dictate (Mic)' }));
+    expect(await screen.findByText('Listening…')).toBeInTheDocument();
+    // Starting the microphone with nothing playing stops nothing, so nothing is recorded yet.
+    expect(store.getState().voice.lastBargeInMs).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Barge-In Interrupt' }));
+    expect(store.getState().voice.lastBargeInTarget).toBe('microphone');
+    expect(screen.getByText(/^Microphone stopped in .* measured in this browser$/)).toBeInTheDocument();
+    expect(screen.getByText('Idle · Ready')).toBeInTheDocument();
+  });
+
+  it('starting the microphone while the agent speaks cuts the agent off and records that stop', async () => {
+    const { synth } = installSpeech();
+    class Recognition {
+      lang = '';
+      interimResults = true;
+      onresult?: () => void;
+      onerror?: () => void;
+      onend?: () => void;
+      start(): void {}
+      stop(): void {}
+    }
+    Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: Recognition });
+    const { user, store } = renderWithProviders(<VoiceLab />);
+    await user.click(screen.getByText('EN · Uddlo TMS'));
+    await screen.findByText('Agent speaking…');
+    synth.cancel.mockClear();
+
+    await user.click(screen.getByRole('button', { name: 'Dictate (Mic)' }));
+    expect(synth.cancel).toHaveBeenCalled();
+    expect(store.getState().voice.lastBargeInTarget).toBe('speech');
+    expect(await screen.findByText('Listening…')).toBeInTheDocument();
+  });
+
+  it('explains how a turn works until the first turn, then shows the turn instead', async () => {
+    const { user } = renderWithProviders(<VoiceLab />);
+    const guide = screen.getByRole('region', { name: 'How one turn works' });
+    expect(within(guide).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(guide).getByText('A router picks the tool')).toBeInTheDocument();
+
+    await user.click(screen.getByText('EN · 3D Warehouse'));
+    expect(await screen.findByText('open_warehouse_planner()')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'How one turn works' })).not.toBeInTheDocument();
+  });
+
+  it('names the language switch for screen readers', () => {
+    renderWithProviders(<VoiceLab />);
+    expect(screen.getByRole('group', { name: 'Speech language' })).toBeInTheDocument();
   });
 
   it('explains what to do when the browser has no speech recognition', async () => {
     const { user } = renderWithProviders(<VoiceLab />);
     await user.click(screen.getByRole('button', { name: 'Dictate (Mic)' }));
-    expect(screen.getByRole('alert')).toHaveTextContent(/SpeechRecognition is unavailable here/);
+    expect(screen.getByRole('alert')).toHaveTextContent(/This browser has no speech recognition/);
   });
 
   it('dictation: what the browser heard becomes the turn', async () => {
@@ -156,7 +229,7 @@ describe('Voice demo', () => {
     Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: Blocked });
     const { user } = renderWithProviders(<VoiceLab />);
     await user.click(screen.getByRole('button', { name: 'Dictate (Mic)' }));
-    expect(await screen.findByText(/Microphone permission was unavailable/)).toBeInTheDocument();
+    expect(await screen.findByText(/The microphone could not be used/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Dictate (Mic)' })).toBeInTheDocument();
   });
 });

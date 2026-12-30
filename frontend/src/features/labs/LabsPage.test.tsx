@@ -47,10 +47,20 @@ describe('Demo tabs page', () => {
     expect(await screen.findByText('Uddlo Freight Document Auto-Fill')).toBeInTheDocument();
   });
 
-  it('an unknown demo name shows the search demo instead of an empty page', async () => {
+  it('an unknown demo name goes to the search demo and corrects the address', async () => {
     renderLabs('/labs/does-not-exist');
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/labs/search'));
     expect(screen.getByRole('tab', { name: 'AI Search' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByRole('heading', { name: 'Multilingual Product Search' })).toBeInTheDocument();
+  });
+
+  it('the open demo sits in a tab panel named by its tab', async () => {
+    renderLabs('/labs/voice');
+    const tab = screen.getByRole('tab', { name: 'Voice & Dictate' });
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveAttribute('aria-labelledby', tab.id);
+    expect(tab).toHaveAttribute('aria-controls', panel.id);
+    expect(panel).toHaveAccessibleName('Voice & Dictate');
   });
 
   it('has all five demos as tabs', () => {

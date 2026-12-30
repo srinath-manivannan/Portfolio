@@ -1,4 +1,4 @@
-"""Standardized API response envelope and error types (Rule 25)."""
+"""Standardized API response envelope and error types."""
 
 from __future__ import annotations
 

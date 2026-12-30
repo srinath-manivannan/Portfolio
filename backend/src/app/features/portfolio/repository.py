@@ -1,4 +1,4 @@
-"""Portfolio repository backed by atomic JSON PortfolioStore (Rule 23)."""
+"""Portfolio repository backed by atomic JSON PortfolioStore."""
 
 from __future__ import annotations
 

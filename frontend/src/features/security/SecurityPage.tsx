@@ -4,29 +4,17 @@ import { ApiPanel } from './ApiPanel';
 import { ChecksLedger } from './ChecksLedger';
 import { LiveChecksPanel } from './LiveChecksPanel';
 import { KNOWN_LIMITS, SECURITY_CHECKS } from './securityChecks';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 export default function SecurityPage() {
   return (
-    <Container maxWidth="lg" sx={{ py: 5 }}>
+    <Container maxWidth="xl" sx={{ py: 5 }}>
       <Stack spacing={3}>
-        <Box>
-          <Typography variant="caption" className="mono" color="primary.main">
-            SECURITY AND ENGINEERING CHECKS
-          </Typography>
-          <Typography
-            variant="h2"
-            component="h1"
-            sx={{ fontSize: { xs: '1.9rem', md: '2.6rem' }, mt: 0.5 }}
-          >
-            What this site enforces, and how to check it
-          </Typography>
-          <Typography variant="body1" color="text.secondary" maxWidth={780} mt={0.8}>
-            The first box is measured in your browser as you read. The second lets you send bad
-            requests to the API and see it refuse them. Then come {SECURITY_CHECKS.length} rules,
-            each tied to the code that sets it and the test that guards it. The last box says
-            what is not covered.
-          </Typography>
-        </Box>
+        <PageHeader eyebrow="SECURITY AND ENGINEERING CHECKS" title="What this site enforces, and how to check it">
+          The first box is measured in your browser as you read. The second lets you send bad requests to the
+          API and see it refuse them. Then come {SECURITY_CHECKS.length} rules, each tied to the code that sets
+          it and the test that guards it. The last box says what is not covered.
+        </PageHeader>
 
         <LiveChecksPanel />
         <ApiPanel />

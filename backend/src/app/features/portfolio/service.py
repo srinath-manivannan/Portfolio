@@ -1,4 +1,4 @@
-"""Portfolio business rules and service layer (Rule 22)."""
+"""Portfolio business rules and service layer."""
 
 from __future__ import annotations
 

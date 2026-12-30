@@ -1,6 +1,7 @@
-import { Box, Typography, useTheme } from '@mui/material';
+import { useId } from 'react';
+import { Box, Typography, useMediaQuery, useTheme } from '@mui/material';
 import type { ArchEdge, ArchNode } from '@/shared/types/portfolio.types';
-import { clipEdgeToBoxes } from '@/features/systems/archGeometry';
+import { clipEdgeToBoxes, describeFlow, layoutDiagram } from '@/features/systems/archGeometry';
 import { usePrefersReducedMotion } from '@/shared/motion/usePrefersReducedMotion';
 
 interface Props {
@@ -10,25 +11,14 @@ interface Props {
 }
 
 export function ArchitectureDiagram({ nodes, edges, title }: Props) {
-  const isDark = useTheme().palette.mode === 'dark';
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const reducedMotion = usePrefersReducedMotion();
-  const maxCol = Math.max(2, ...nodes.map((n) => n.col));
-  const maxRow = Math.max(1, ...nodes.map((n) => n.row));
-  const colW = 190;
-  const rowH = 92;
-  const padX = 24;
-  const padY = 20;
-  const boxW = 152;
-  const boxH = 58;
-  const svgW = padX * 2 + maxCol * colW + boxW;
-  const svgH = padY * 2 + maxRow * rowH + boxH;
-
-  const posMap = new Map<string, { cx: number; cy: number; x: number; y: number }>();
-  nodes.forEach((n) => {
-    const x = padX + n.col * colW;
-    const y = padY + n.row * rowH;
-    posMap.set(n.id, { x, y, cx: x + boxW / 2, cy: y + boxH / 2 });
-  });
+  // On a phone the flow runs top to bottom, so the boxes stay large enough to read.
+  const vertical = useMediaQuery(theme.breakpoints.down('sm'), { noSsr: true });
+  const layout = layoutDiagram(nodes, vertical);
+  const { boxW, boxH, width: svgW, height: svgH, boxes: posMap } = layout;
+  const descId = useId();
 
   const bg = isDark ? '#07090D' : '#F8FAFC';
   const border = isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0';
@@ -60,8 +50,18 @@ export function ArchitectureDiagram({ nodes, edges, title }: Props) {
         viewBox={`0 0 ${svgW} ${svgH}`}
         role="img"
         aria-label={`Architecture diagram for ${title}`}
-        style={{ width: '100%', minWidth: 420, height: 'auto', display: 'block' }}
+        aria-describedby={descId}
+        data-layout={vertical ? 'vertical' : 'horizontal'}
+        style={{
+          width: '100%',
+          maxWidth: vertical ? svgW : undefined,
+          minWidth: vertical ? 0 : 420,
+          height: 'auto',
+          display: 'block',
+          margin: '0 auto',
+        }}
       >
+        <desc id={descId}>{describeFlow(nodes, edges)}</desc>
         <defs>
           <marker id={arrowId} markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
             <path d="M0,0 L0,6 L7,3 z" fill={edgeStroke} />

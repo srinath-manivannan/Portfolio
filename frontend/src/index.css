@@ -44,6 +44,17 @@ body {
   left: 0;
 }
 
+/* Racks in the 2D warehouse plan are buttons drawn in SVG: show keyboard focus on them. */
+.rack-hit:focus-visible {
+  outline: 0.12px solid currentColor;
+  outline-offset: 0.08px;
+}
+
+.rack-hit:focus-visible rect {
+  stroke: #d97706;
+  stroke-width: 0.16;
+}
+
 .arch-grid-bg {
   background-image:
     linear-gradient(to right, rgba(15, 23, 42, 0.042) 1px, transparent 1px),

@@ -66,10 +66,10 @@ export default function ExtractLab() {
       <Grid2 size={{ xs: 12, lg: 6 }}>
         <Paper sx={{ p: 3, height: '100%' }}>
           <Stack spacing={2.2}>
-            <Stack direction="row" spacing={1.2} alignItems="center">
-              <Truck size={20} color="#10B981" />
-              <Box>
-                <Typography variant="h6">Uddlo Freight Document Auto-Fill</Typography>
+            <Stack direction="row" spacing={1.2} alignItems="flex-start">
+              <Truck size={20} color="#10B981" aria-hidden style={{ flexShrink: 0, marginTop: 6 }} />
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="h6" component="h2">Uddlo Freight Document Auto-Fill</Typography>
                 <Typography variant="caption" color="text.secondary">
                   Rate Confirmation / BOL / Invoice → Structured TMS JSON + 15+ Status Workflow
                 </Typography>
@@ -99,6 +99,7 @@ export default function ExtractLab() {
               fullWidth
               value={docText}
               onChange={(e) => setDocText(e.target.value)}
+              inputProps={{ 'aria-label': 'Freight document text' }}
               InputProps={{ sx: { fontFamily: 'var(--font-mono)', fontSize: '0.78rem' } }}
             />
 
@@ -149,7 +150,7 @@ export default function ExtractLab() {
                             found
                           </Typography>
                         </Stack>
-                        <Typography variant="body2" fontWeight={600} noWrap>
+                        <Typography variant="body2" fontWeight={600} sx={{ overflowWrap: 'anywhere' }}>
                           {field.value}
                         </Typography>
                       </Box>
@@ -184,11 +185,11 @@ export default function ExtractLab() {
       <Grid2 size={{ xs: 12, lg: 6 }}>
         <Paper sx={{ p: 3, height: '100%' }}>
           <Stack spacing={2.2}>
-            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
-              <Stack direction="row" spacing={1.2} alignItems="center">
-                <Tag size={20} color="#818CF8" />
-                <Box>
-                  <Typography variant="h6">Two-Tier AI Ticket Classifier</Typography>
+            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={1.2} alignItems="flex-start" sx={{ minWidth: 0, flex: '1 1 240px' }}>
+                <Tag size={20} color="#818CF8" aria-hidden style={{ flexShrink: 0, marginTop: 6 }} />
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="h6" component="h2">Two-Tier AI Ticket Classifier</Typography>
                   <Typography variant="caption" color="text.secondary">
                     At work: 95% accuracy (38/40 test issues), 25–42% fewer LLM calls. This demo routes by rules only.
                   </Typography>
@@ -228,6 +229,7 @@ export default function ExtractLab() {
               value={ticketText}
               onChange={(e) => setTicketText(e.target.value)}
               placeholder="Paste a support ticket in English, Tamil, or Tanglish..."
+              inputProps={{ 'aria-label': 'Support ticket text' }}
             />
 
             <Button
@@ -255,7 +257,7 @@ export default function ExtractLab() {
                       <Typography variant="caption" color="text.secondary" className="mono">
                         CATEGORY
                       </Typography>
-                      <Typography variant="subtitle2" fontWeight={700}>
+                      <Typography variant="subtitle2" component="p" fontWeight={700}>
                         {ticketResult.category}
                       </Typography>
                     </Paper>
@@ -265,7 +267,7 @@ export default function ExtractLab() {
                       <Typography variant="caption" color="text.secondary" className="mono">
                         PRIORITY / SLA
                       </Typography>
-                      <Typography variant="subtitle2" fontWeight={700}>
+                      <Typography variant="subtitle2" component="p" fontWeight={700}>
                         {ticketResult.priority} · {ticketResult.slaTarget}
                       </Typography>
                     </Paper>
@@ -275,7 +277,7 @@ export default function ExtractLab() {
                       <Typography variant="caption" color="text.secondary" className="mono">
                         ASSIGNED TEAM
                       </Typography>
-                      <Typography variant="subtitle2" fontWeight={700}>
+                      <Typography variant="subtitle2" component="p" fontWeight={700}>
                         {ticketResult.assignedTeam}
                       </Typography>
                     </Paper>
@@ -285,7 +287,7 @@ export default function ExtractLab() {
                       <Typography variant="caption" color="text.secondary" className="mono">
                         MEASURED TIME / LANGUAGE
                       </Typography>
-                      <Typography variant="subtitle2" fontWeight={700} className="mono">
+                      <Typography variant="subtitle2" component="p" fontWeight={700} className="mono">
                         {formatMs(ticketResult.latencyMs)} · {ticketResult.language}
                       </Typography>
                     </Paper>

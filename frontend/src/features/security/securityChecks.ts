@@ -9,6 +9,7 @@
  */
 export type CheckArea =
   | 'Pages'
+  | 'Accessibility'
   | 'API'
   | 'Contact form'
   | 'Owner login'
@@ -18,6 +19,7 @@ export type CheckArea =
 
 export const CHECK_AREAS: CheckArea[] = [
   'Pages',
+  'Accessibility',
   'API',
   'Contact form',
   'Owner login',
@@ -97,6 +99,61 @@ export const SECURITY_CHECKS: SecurityCheck[] = [
     test: 'enforces strictly one active request at a time and releases slot on completion',
   },
   {
+    id: 'a11y-wcag',
+    area: 'Accessibility',
+    claim: 'Every page passes the axe-core rules for WCAG 2.2 levels A and AA, in light, dark and phone layouts.',
+    enforcedIn: 'frontend/tests/e2e/accessibility.spec.ts',
+    proof: "const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];",
+    checkedBy: 'frontend/tests/e2e/accessibility.spec.ts',
+    test: 'has no WCAG A or AA violation',
+  },
+  {
+    id: 'a11y-contrast',
+    area: 'Accessibility',
+    claim: 'Text and button labels have a contrast of at least 4.5 to 1 in both colour modes.',
+    enforcedIn: 'frontend/src/shared/theme/theme.ts',
+    proof: 'export const PRIMARY_BUTTON',
+    checkedBy: 'frontend/src/shared/theme/themeContrast.test.ts',
+    test: 'every text colour is at least 4.5:1 on its background',
+  },
+  {
+    id: 'a11y-phone-width',
+    area: 'Accessibility',
+    claim: 'No page is wider than a 360 px phone screen.',
+    enforcedIn: 'frontend/tests/e2e/phone-layout.spec.ts',
+    proof: 'for (const width of [360, 390])',
+    checkedBy: 'frontend/tests/e2e/phone-layout.spec.ts',
+    test: 'no page is wider than a',
+  },
+  {
+    id: 'a11y-phone-diagrams',
+    area: 'Accessibility',
+    claim: 'On a phone the system diagrams turn top to bottom, so they fit and their text stays readable.',
+    enforcedIn: 'frontend/src/features/systems/archGeometry.ts',
+    proof: 'export function layoutDiagram',
+    checkedBy: 'frontend/tests/e2e/phone-layout.spec.ts',
+    test: 'architecture diagrams run top to bottom, fit the screen and keep readable text',
+  },
+  {
+    id: 'a11y-less-motion',
+    area: 'Accessibility',
+    claim: 'A visitor who asked their device for less motion or less data gets no 3D scene unless they ask for it.',
+    enforcedIn: 'frontend/src/three/quality/deviceTier.ts',
+    proof: 'if (!hints.webgl || hints.reducedMotion || hints.saveData) {',
+    checkedBy: 'frontend/src/three/quality/deviceTier.test.ts',
+    test: 'shows a picture only when the visitor asked for less motion or data, or WebGL is missing',
+  },
+  {
+    id: 'a11y-one-heading',
+    area: 'Accessibility',
+    claim: 'Every page has exactly one main heading, its own title and its own address.',
+    enforcedIn: 'frontend/src/shared/components/PageHeader.tsx',
+    proof: 'component="h1"',
+    checkedBy: 'frontend/src/shared/components/PageHeader.test.tsx',
+    test: 'has exactly one main heading with a label above it',
+  },
+
+  {
     id: 'api-validation',
     area: 'API',
     claim: 'Every request body is validated. Unknown fields are rejected.',
@@ -131,6 +188,15 @@ export const SECURITY_CHECKS: SecurityCheck[] = [
     proof: 'max_body_size',
     checkedBy: 'backend/tests/test_hardening.py',
     test: 'test_chunked_oversized_body_without_content_length_is_refused',
+  },
+  {
+    id: 'api-refused-upload',
+    area: 'API',
+    claim: 'A refused upload is read and thrown away only within fixed size and time limits. It is never parsed.',
+    enforcedIn: 'backend/src/app/core/security.py',
+    proof: 'async def _discard_body',
+    checkedBy: 'backend/tests/test_body_drain.py',
+    test: 'test_a_slow_upload_cannot_hold_the_server',
   },
   {
     id: 'api-no-echo',
@@ -315,9 +381,9 @@ export const SECURITY_CHECKS: SecurityCheck[] = [
   {
     id: 'frontend-coverage',
     area: 'Code',
-    claim: 'Tests must keep covering at least 93% of the front-end lines, or the build fails.',
+    claim: 'Tests must keep covering at least 95% of the front-end lines, or the build fails.',
     enforcedIn: 'frontend/vitest.config.ts',
-    proof: 'thresholds: { statements: 92, branches: 83, functions: 88, lines: 93 }',
+    proof: 'thresholds: { statements: 94, branches: 85, functions: 91, lines: 95 }',
     checkedBy: '.github/workflows/ci.yml',
     test: 'npm run test:coverage',
   },
@@ -357,5 +423,6 @@ export const KNOWN_LIMITS: string[] = [
   'The rate limit and the login lockout are counted in the memory of each server instance. With several instances, each keeps its own count.',
   'Signing out cannot cancel a copied session cookie on another server instance. A session ends by itself after its time limit.',
   'On Vercel the owner\'s edits are kept in temporary storage and are lost when the server instance is replaced.',
+  'The accessibility checks are automatic. No one has tested the site with a screen reader or with users who rely on one.',
   'No outside party has audited this site. Every check here is a test in the repository.',
 ];

@@ -65,11 +65,11 @@ const portfolioSlice = createSlice({
         state.repos = action.payload.repos;
         state.skills = action.payload.skills;
         state.posture = action.payload.posture;
-        state.backendMode = action.payload.backendLive ? 'live' : 'edge-demo';
+        state.backendMode = action.payload.backendLive ? 'live' : 'in-browser';
       })
       .addCase(loadPortfolio.rejected, (state, action) => {
         state.status = 'failed';
-        state.backendMode = 'edge-demo';
+        state.backendMode = 'in-browser';
         state.error = action.error.message ?? 'Could not reach backend API.';
       });
   },

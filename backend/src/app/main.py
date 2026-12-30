@@ -76,7 +76,7 @@ def create_app() -> FastAPI:
     limiter = SlidingWindowRateLimiter(settings.rate_limit_rpm)
     app.state.rate_limiter = limiter
 
-    # Restricted CORS allowlist with credential support for HttpOnly owner session (Rules 89, 166)
+    # Restricted CORS allowlist with credential support for HttpOnly owner session
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -142,7 +142,7 @@ def create_app() -> FastAPI:
         )
 
     prefix = settings.api_prefix
-    # Payload cap, second line (Rule 29): FastAPI counts the body bytes each route actually
+    # Payload cap, second line: FastAPI counts the body bytes each route actually
     # receives, so a chunked request with no Content-Length is refused with HTTP 413 too.
     body_cap = settings.max_request_bytes
     for router in (

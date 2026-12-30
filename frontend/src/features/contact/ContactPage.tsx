@@ -18,6 +18,7 @@ import { useAppSelector } from '@/app/hooks';
 import { DRAFT_REASON_TEXT, sendInquiry, type DraftReason } from './contactService';
 import { buildInquiryEmailDraft, type InquiryEmailDraft } from './inquiryMailto';
 import { INQUIRY_LIMITS, ROLE_TRACKS, inquirySchema, type RoleTrack } from './inquirySchema';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 export default function ContactPage() {
   const profile = useAppSelector((s) => s.portfolio.profile);
@@ -71,7 +72,7 @@ export default function ContactPage() {
         return;
       }
       // The site could not deliver it. Hand over the message as an email the visitor sends
-      // from their own mail app, and keep the form filled in (Rule 56).
+      // from their own mail app, and keep the form filled in.
       setDraft({
         email: buildInquiryEmailDraft(profile.email, parsed.data),
         reason: outcome.reason,
@@ -84,23 +85,15 @@ export default function ContactPage() {
   return (
     <Container maxWidth="xl" sx={{ py: 5 }}>
       <Stack spacing={4}>
-        <Box>
-          <Typography variant="caption" className="mono" color="primary.main">
-            RECRUITER &amp; FOUNDER FAST-TRACK
-          </Typography>
-          <Typography variant="h2" component="h1" sx={{ fontSize: { xs: '1.9rem', md: '2.6rem' }, mt: 0.5 }}>
-            Let&apos;s build production AI together.
-          </Typography>
-          <Typography variant="body1" color="text.secondary" maxWidth={680} mt={0.8}>
-            {profile.availability}. Fast responses within 24 hours (IST).
-          </Typography>
-        </Box>
+        <PageHeader eyebrow="RECRUITER &amp; FOUNDER FAST-TRACK" title="Let&apos;s build production AI together.">
+          {profile.availability}. Fast responses within 24 hours (IST).
+        </PageHeader>
 
         <Grid2 container spacing={3}>
           <Grid2 size={{ xs: 12, md: 5 }}>
             <Paper sx={{ p: 3, height: '100%' }}>
               <Stack spacing={2.2}>
-                <Typography variant="h6">Direct Contact</Typography>
+                <Typography variant="h6" component="h2">Direct Contact</Typography>
 
                 <Stack spacing={1.2}>
                   <Button

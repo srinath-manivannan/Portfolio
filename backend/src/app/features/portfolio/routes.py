@@ -1,4 +1,4 @@
-"""Portfolio routes & controllers (Rules 20, 21)."""
+"""Portfolio routes & controllers."""
 
 from __future__ import annotations
 

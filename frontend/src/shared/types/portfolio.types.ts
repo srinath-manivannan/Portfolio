@@ -160,6 +160,10 @@ export interface SecurityPosture {
 }
 
 export type RequestStatus = 'idle' | 'loading' | 'succeeded' | 'failed';
-export type BackendMode = 'checking' | 'live' | 'edge-demo';
+/**
+ * Whether the FastAPI server answers on this address.
+ * `in-browser`: it does not, so the demos run on the copy of the engine inside the page.
+ */
+export type BackendMode = 'checking' | 'live' | 'in-browser';
 
 export type UnusedMiddleware = Middleware;

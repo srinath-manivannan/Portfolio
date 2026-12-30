@@ -1,7 +1,7 @@
 """Thread-safe atomic JSON store powering live owner-only portfolio CMS edits.
 
 Eliminates Supabase dependency while persisting profile, projects, experiences,
-skills, and audit trail safely to disk (Rule 92).
+skills, and audit trail safely to disk.
 """
 
 from __future__ import annotations

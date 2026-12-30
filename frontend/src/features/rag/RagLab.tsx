@@ -76,10 +76,11 @@ export default function RagLab() {
                 />
               }
               label={
-                <Typography variant="caption" className="mono">
+                <Typography variant="caption" className="mono" sx={{ whiteSpace: 'nowrap' }}>
                   Simulate OpenAI Outage
                 </Typography>
               }
+              sx={{ flexShrink: 0, mr: 0 }}
             />
           </Stack>
 
@@ -93,6 +94,7 @@ export default function RagLab() {
                 if (e.key === 'Enter') handleAsk();
               }}
               placeholder="Ask about Uddlo, the voice agent, ChurnGuard RAG or this site's security checks..."
+              inputProps={{ 'aria-label': 'Your question' }}
             />
             <Button
               variant="contained"
@@ -128,6 +130,8 @@ export default function RagLab() {
                   setQuestion(q);
                   handleAsk(q);
                 }}
+                // A long sample question wraps onto a second line instead of being cut off.
+                sx={{ height: 'auto', maxWidth: '100%', '& .MuiChip-label': { whiteSpace: 'normal', py: 0.4 } }}
               />
             ))}
           </Stack>
@@ -172,7 +176,7 @@ export default function RagLab() {
                   <Typography variant="caption" className="mono" color="text.secondary">
                     QUESTION
                   </Typography>
-                  <Typography variant="subtitle1" fontWeight={600} mt={0.3}>
+                  <Typography variant="subtitle1" component="p" fontWeight={600} mt={0.3}>
                     {active.question}
                   </Typography>
                 </Box>
@@ -193,7 +197,11 @@ export default function RagLab() {
                         ? 'NOTHING RELEVANT FOUND · NO AI MODEL ASKED'
                         : 'ANSWER BUILT FROM THE RETRIEVED FACTS · NO AI MODEL'}
                   </Typography>
-                  <Typography variant="body1" mt={1} sx={{ whiteSpace: 'pre-line', lineHeight: 1.7 }}>
+                  <Typography
+                    variant="body1"
+                    mt={1}
+                    sx={{ whiteSpace: 'pre-line', lineHeight: 1.65, fontSize: { xs: '0.95rem', sm: '1rem' } }}
+                  >
                     {active.answer}
                   </Typography>
                 </Box>
@@ -203,7 +211,7 @@ export default function RagLab() {
 
           <Grid2 size={{ xs: 12, lg: 5 }}>
             <Paper sx={{ p: 2.5, height: '100%' }}>
-              <Typography variant="subtitle2" fontWeight={700} mb={1.5}>
+              <Typography variant="subtitle2" component="h3" fontWeight={700} mb={1.5}>
                 {active.chunks.length === 0
                   ? 'Retrieval X-Ray'
                   : `Retrieval X-Ray (Top-${active.chunks.length} Chunks)`}
@@ -236,6 +244,7 @@ export default function RagLab() {
                     </Typography>
                     <LinearProgress
                       variant="determinate"
+                      aria-label={`Relevance of passage ${chunk.citation}`}
                       value={Math.min(100, Math.round(chunk.score * 100))}
                       sx={{ my: 0.8, height: 4, borderRadius: 4 }}
                     />

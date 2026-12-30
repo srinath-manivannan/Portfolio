@@ -50,7 +50,7 @@ const ROUTES: RouteRule[] = [
     description: 'Turn a freight rate confirmation into structured fields and route support tickets in two tiers.',
   },
   {
-    match: /^\/labs(\/[^/]+)?\/?$/,
+    match: /^\/labs\/?$/,
     title: `Interactive demos · ${SITE}`,
     description: 'Small working rebuilds of the systems on the resume: search, RAG, voice, warehouse planning and document extraction.',
   },

@@ -1,6 +1,7 @@
 import { Box, Chip, Container, Grid2, Paper, Stack, Typography } from '@mui/material';
 import { Award, Briefcase, CheckCircle2, GraduationCap } from 'lucide-react';
 import { useAppSelector } from '@/app/hooks';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 export default function ExperiencePage() {
   const experiences = useAppSelector((s) => s.portfolio.experiences);
@@ -10,17 +11,9 @@ export default function ExperiencePage() {
   return (
     <Container maxWidth="xl" sx={{ py: 5 }}>
       <Stack spacing={5}>
-        <Box>
-          <Typography variant="caption" className="mono" color="primary.main">
-            VERIFIED CAREER TIMELINE · 3.5+ YEARS
-          </Typography>
-          <Typography variant="h2" component="h1" sx={{ fontSize: { xs: '1.9rem', md: '2.6rem' }, mt: 0.5 }}>
-            Experience, Skills &amp; Credentials
-          </Typography>
-          <Typography variant="body1" color="text.secondary" maxWidth={720} mt={0.8}>
-            {profile.summary}
-          </Typography>
-        </Box>
+        <PageHeader eyebrow="CAREER TIMELINE · 3.5+ YEARS" title="Experience, Skills &amp; Credentials">
+          {profile.summary}
+        </PageHeader>
 
         <Stack spacing={2.5}>
           {experiences.map((exp) => (
@@ -41,7 +34,7 @@ export default function ExperiencePage() {
                 <Stack direction="row" spacing={1.2} alignItems="center">
                   <Briefcase size={18} color="#10B981" />
                   <Box>
-                    <Typography variant="h6" lineHeight={1.2}>
+                    <Typography variant="h6" component="h2" lineHeight={1.2}>
                       {exp.role}
                     </Typography>
                     <Typography variant="body2" color="primary.main" fontWeight={600}>
@@ -81,14 +74,14 @@ export default function ExperiencePage() {
         </Stack>
 
         <Box>
-          <Typography variant="h4" mb={2.5}>
+          <Typography variant="h4" component="h2" mb={2.5}>
             Technical Skill Matrix
           </Typography>
           <Grid2 container spacing={2.5}>
             {skills.map((group) => (
               <Grid2 key={group.category} size={{ xs: 12, md: 6 }}>
                 <Paper sx={{ p: 2.8, height: '100%' }}>
-                  <Typography variant="subtitle1" fontWeight={700} mb={1.5}>
+                  <Typography variant="subtitle1" component="h3" fontWeight={700} mb={1.5}>
                     {group.category}
                   </Typography>
                   <Stack direction="row" spacing={0.8} flexWrap="wrap" useFlexGap>
@@ -113,9 +106,9 @@ export default function ExperiencePage() {
             <Paper sx={{ p: 3, height: '100%' }}>
               <Stack direction="row" spacing={1.2} alignItems="center" mb={1.5}>
                 <GraduationCap size={20} color="#10B981" />
-                <Typography variant="h6">Education</Typography>
+                <Typography variant="h6" component="h2">Education</Typography>
               </Stack>
-              <Typography variant="subtitle1" fontWeight={700}>
+              <Typography variant="subtitle1" component="p" fontWeight={700}>
                 {profile.education.degree}
               </Typography>
               <Typography variant="body2" color="primary.main">
@@ -130,7 +123,7 @@ export default function ExperiencePage() {
             <Paper sx={{ p: 3, height: '100%' }}>
               <Stack direction="row" spacing={1.2} alignItems="center" mb={1.5}>
                 <Award size={20} color="#818CF8" />
-                <Typography variant="h6">Certifications &amp; Mentoring</Typography>
+                <Typography variant="h6" component="h2">Certifications &amp; Mentoring</Typography>
               </Stack>
               <Stack spacing={1.1}>
                 {profile.certifications.map((cert) => (

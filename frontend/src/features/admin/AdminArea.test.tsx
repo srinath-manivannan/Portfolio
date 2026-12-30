@@ -74,10 +74,10 @@ beforeEach(() => {
 
 describe('Owner login', () => {
   it('is switched off on a copy of the site that has no API', async () => {
-    renderArea('/admin/login', { portfolio: { ...base().portfolio, backendMode: 'edge-demo' } });
-    expect(screen.getByRole('button', { name: 'Backend Required (Edge Demo)' })).toBeDisabled();
+    renderArea('/admin/login', { portfolio: { ...base().portfolio, backendMode: 'in-browser' } });
+    expect(screen.getByRole('button', { name: 'Server needed to sign in' })).toBeDisabled();
     expect(screen.getByLabelText(/Owner Password/)).toBeDisabled();
-    expect(screen.getByText(/static Edge Demo mode \(read-only\)/)).toBeInTheDocument();
+    expect(screen.getByText(/not connected on this address, so the site is read-only/)).toBeInTheDocument();
   });
 
   it('warns when the server has no owner password set', async () => {
@@ -251,7 +251,7 @@ describe('Owner dashboard', () => {
     const project = store.getState().portfolio.projects[0];
     if (!project) throw new Error('expected at least one project');
     await user.click(await screen.findByRole('tab', { name: /^Projects/ }));
-    await user.click(screen.getAllByRole('button', { name: 'Edit' })[0] as HTMLElement);
+    await user.click(screen.getAllByRole('button', { name: /^Edit project / })[0] as HTMLElement);
 
     expect(screen.getByRole('heading', { name: `Edit: ${project.id}` })).toBeInTheDocument();
     expect(screen.getByLabelText(/Slug ID/)).toBeDisabled();
@@ -274,7 +274,7 @@ describe('Owner dashboard', () => {
   it('"New" leaves edit mode without saving anything', async () => {
     const { user } = renderArea('/admin/dashboard', signedIn());
     await user.click(await screen.findByRole('tab', { name: /^Projects/ }));
-    await user.click(screen.getAllByRole('button', { name: 'Edit' })[0] as HTMLElement);
+    await user.click(screen.getAllByRole('button', { name: /^Edit project / })[0] as HTMLElement);
     await user.click(screen.getByRole('button', { name: 'New' }));
     expect(screen.getByRole('heading', { name: 'Add New Project' })).toBeInTheDocument();
     expect(screen.getByLabelText('Title')).toHaveValue('');
@@ -312,7 +312,7 @@ describe('Owner dashboard', () => {
     const job = store.getState().portfolio.experiences[0];
     if (!job) throw new Error('expected at least one experience');
     await user.click(await screen.findByRole('tab', { name: /^Experience/ }));
-    await user.click(screen.getAllByRole('button', { name: 'Edit' })[0] as HTMLElement);
+    await user.click(screen.getAllByRole('button', { name: /^Edit experience / })[0] as HTMLElement);
     expect(screen.getByLabelText('Role Title')).toHaveValue(job.role);
     expect(screen.getByLabelText(/^ID/)).toBeDisabled();
   });

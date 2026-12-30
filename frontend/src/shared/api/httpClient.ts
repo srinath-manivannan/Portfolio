@@ -103,7 +103,7 @@ export async function queuedPost<TBody, TResult>(
 ): Promise<ApiEnvelope<TResult>> {
   return requestQueue.enqueue<ApiEnvelope<TResult>>(
     async (signal) => {
-      // Never auto-retry non-idempotent POST writes (Rule 69)
+      // Never auto-retry non-idempotent POST writes
       const resp = await httpClient.post<unknown>(url, body, { signal });
       const ct = String(resp.headers?.['content-type'] ?? '');
       return assertApiEnvelope<TResult>(resp.data, ct);
