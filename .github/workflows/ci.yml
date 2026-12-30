@@ -25,6 +25,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r ../requirements.txt -r requirements-dev.txt
+      - name: Vercel entry point starts with the runtime packages only
+        # Vercel installs requirements.txt and nothing else. A package the code imports but that
+        # file does not list would stop every API route on the live site.
+        run: |
+          python -m venv /tmp/runtime-only
+          /tmp/runtime-only/bin/pip install -q -r ../requirements.txt
+          cd .. && /tmp/runtime-only/bin/python -c "import sys; sys.path.insert(0, 'api'); import index; assert index.app is not None"
       - name: Run Ruff lint
         run: ruff check src tests
       - name: Run pytest suite

@@ -1,6 +1,28 @@
-# Runtime packages for the FastAPI backend (Vercel reads this file).
-# Exact versions, so every deploy installs what the tests ran against.
-# Update together with backend/requirements-dev.txt and run the backend tests.
+# Runtime packages for the FastAPI backend. Vercel installs exactly this file.
+# Every version is exact, so each deploy runs what the tests ran against.
+# CI imports api/index.py with only this file installed (a missing package fails the build).
+#
+# To update: change the four direct packages, run
+#   python -m venv /tmp/v && /tmp/v/bin/pip install <the four> && /tmp/v/bin/pip freeze
+# copy the result here, then run the backend tests.
+
+# Direct
 fastapi==0.170.4
 pydantic==2.13.5
 uvicorn==0.55.0
+httpx==0.29.0
+
+# Pulled in by the four above
+annotated-doc==0.0.7
+annotated-types==0.9.0
+anyio==4.17.0
+certifi==2026.11.20
+click==8.5.1
+h11==0.16.0
+httpcore==1.0.9
+idna==3.22
+opentelemetry-api==1.46.2
+pydantic_core==2.46.5
+starlette==1.11.2
+typing-inspection==0.4.5
+typing_extensions==4.16.0

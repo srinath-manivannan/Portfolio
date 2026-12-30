@@ -1,5 +1,5 @@
 # Tools for testing and checking the backend. Not installed on Vercel.
-httpx==0.29.0
+# Install together with the runtime file: pip install -r ../requirements.txt -r requirements-dev.txt
 pytest==9.1.1
 ruff==0.17.8
 mypy==2.3.1
