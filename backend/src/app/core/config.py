@@ -40,6 +40,8 @@ class Settings(BaseModel):
     # True when a reverse proxy in front of the app sets X-Real-IP / X-Forwarded-For.
     trust_proxy_headers: bool = Field(default=False)
     on_vercel: bool = Field(default=False)
+    # Vercel's own name for a deployment: "production" for the live site, "preview" for a branch.
+    vercel_env: str = Field(default="")
 
     # Contact form delivery (optional). Without an API key the site hands the visitor an
     # email draft instead of pretending the message was delivered.
@@ -82,6 +84,18 @@ class Settings(BaseModel):
     @property
     def is_production(self) -> bool:
         return self.env == "production" or self.on_vercel
+
+    @property
+    def environment_name(self) -> str:
+        """The name of the environment the API runs in, as the Security page shows it.
+
+        On Vercel the ENV setting is not what decides: the production rules are in force on
+        every deployment there, and Vercel itself says whether a deployment is the live one
+        or a preview. Reporting ENV there showed "development" on the live site.
+        """
+        if self.on_vercel:
+            return self.vercel_env.strip().lower() or "production"
+        return self.env
 
     @property
     def admin_configured(self) -> bool:
@@ -138,6 +152,7 @@ def get_settings() -> Settings:
         # Vercel always sits in front of the function and overwrites the forwarded headers.
         trust_proxy_headers=_flag("TRUST_PROXY_HEADERS") or _flag("VERCEL"),
         on_vercel=_flag("VERCEL"),
+        vercel_env=os.getenv("VERCEL_ENV", ""),
         resend_api_key=os.getenv("RESEND_API_KEY", ""),
         contact_to_email=os.getenv("CONTACT_TO_EMAIL", ""),
         contact_from_email=os.getenv(

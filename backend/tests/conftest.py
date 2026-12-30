@@ -15,6 +15,7 @@ from app.features.contact import routes as contact_routes
 _ENV_KEYS = (
     "ENV",
     "VERCEL",
+    "VERCEL_ENV",
     "TRUST_PROXY_HEADERS",
     "RATE_LIMIT_RPM",
     "MAX_REQUEST_BYTES",

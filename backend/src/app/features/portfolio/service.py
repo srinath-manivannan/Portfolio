@@ -66,7 +66,7 @@ class PortfolioService:
         """
         return {
             "apiVersion": "v1",
-            "environment": self.settings.env,
+            "environment": self.settings.environment_name,
             "rateLimitRpm": self.settings.rate_limit_rpm,
             "maxRequestBytes": self.settings.max_request_bytes,
             "corsOriginCount": len(self.settings.cors_origins),

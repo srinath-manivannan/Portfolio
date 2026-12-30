@@ -196,6 +196,33 @@ def test_chunked_oversized_body_without_content_length_is_refused(client: TestCl
 # ---------------------------------------------------------------- docs
 
 
+@pytest.mark.parametrize(
+    ("variables", "expected"),
+    [
+        ({}, "development"),
+        ({"ENV": "production"}, "production"),
+        ({"VERCEL": "1", "VERCEL_ENV": "production"}, "production"),
+        ({"VERCEL": "1", "VERCEL_ENV": "preview"}, "preview"),
+        # Vercel without its own name for the deployment: the production rules are in force.
+        ({"VERCEL": "1"}, "production"),
+        # The live site has no ENV setting. It used to show "development" for that reason.
+        ({"VERCEL": "1", "VERCEL_ENV": "production", "ENV": "development"}, "production"),
+    ],
+)
+def test_the_api_names_the_environment_it_really_runs_in(
+    monkeypatch: pytest.MonkeyPatch, variables: dict[str, str], expected: str
+) -> None:
+    for name in ("ENV", "VERCEL", "VERCEL_ENV"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in variables.items():
+        monkeypatch.setenv(name, value)
+    get_settings.cache_clear()
+    facts = TestClient(create_app()).get("/api/v1/portfolio/security-posture").json()["data"]
+    assert facts["environment"] == expected
+    # The name and the rules go together: the API docs are open only under "development".
+    assert facts["apiDocsEnabled"] is (expected == "development")
+
+
 def test_api_docs_are_off_in_production_and_on_vercel(monkeypatch: pytest.MonkeyPatch) -> None:
     dev = TestClient(create_app())
     assert dev.get("/openapi.json").status_code == 200
