@@ -34,9 +34,14 @@ export function AudioWaveform({ active, mode }: AudioWaveformProps) {
         const barH = Math.max(6, wave * (height - 10));
         const x = i * barGap + 2;
         const y = (height - barH) / 2;
-        ctx.beginPath();
-        ctx.roundRect(x, y, Math.max(3, barGap - 5), barH, 3);
-        ctx.fill();
+        const barW = Math.max(3, barGap - 5);
+        if (typeof ctx.roundRect === 'function') {
+          ctx.beginPath();
+          ctx.roundRect(x, y, barW, barH, 3);
+          ctx.fill();
+        } else {
+          ctx.fillRect(x, y, barW, barH);
+        }
       }
 
       if (active) {

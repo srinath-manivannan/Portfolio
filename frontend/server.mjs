@@ -17,6 +17,7 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.json': 'application/json; charset=utf-8',
   '.woff2': 'font/woff2',
@@ -48,7 +49,17 @@ const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
   if (urlPath === '/healthz') {
     res.writeHead(200, { ...HEADERS, 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ok: true, status: 'ok' }));
+    res.end(JSON.stringify({ ok: true, status: 'static-preview' }));
+    return;
+  }
+  if (urlPath.startsWith('/api/') || urlPath === '/readyz') {
+    res.writeHead(404, { ...HEADERS, 'Content-Type': 'application/json' });
+    res.end(
+      JSON.stringify({
+        ok: false,
+        error: { code: 'NOT_FOUND', message: 'API route unavailable in static mode.' },
+      }),
+    );
     return;
   }
 

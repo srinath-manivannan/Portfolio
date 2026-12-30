@@ -80,8 +80,9 @@ export default function AdminLoginPage() {
 
           {backendMode !== 'live' && (
             <Alert severity="info">
-              Currently in static Edge Demo mode. Start the FastAPI backend with{' '}
-              <code>ADMIN_PASSWORD</code> or <code>ADMIN_PASSWORD_HASH</code> set to sign in and persist edits.
+              Currently in static Edge Demo mode (read-only). Run the FastAPI backend locally (
+              <code>docker compose up</code> / <code>uvicorn</code>) or connect a hosted API via{' '}
+              <code>VITE_API_BASE_URL</code> in Vercel env vars to sign in and persist edits.
             </Alert>
           )}
 
@@ -91,7 +92,7 @@ export default function AdminLoginPage() {
             </Alert>
           )}
 
-          {error && <Alert severity="error">{error}</Alert>}
+          {backendMode === 'live' && error && <Alert severity="error">{error}</Alert>}
 
           <TextField
             label="Owner Email"
@@ -99,6 +100,7 @@ export default function AdminLoginPage() {
             required
             fullWidth
             size="small"
+            disabled={backendMode !== 'live'}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="username"
@@ -109,6 +111,7 @@ export default function AdminLoginPage() {
             required
             fullWidth
             size="small"
+            disabled={backendMode !== 'live'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
@@ -119,9 +122,15 @@ export default function AdminLoginPage() {
             variant="contained"
             size="large"
             startIcon={<ShieldCheck size={17} />}
-            disabled={loginStatus === 'loading'}
+            disabled={loginStatus === 'loading' || backendMode !== 'live'}
           >
-            {loginStatus === 'loading' ? 'Verifying…' : 'Sign In as Owner'}
+            {backendMode === 'checking'
+              ? 'Checking Backend…'
+              : backendMode !== 'live'
+                ? 'Backend Required (Edge Demo)'
+                : loginStatus === 'loading'
+                  ? 'Verifying…'
+                  : 'Sign In as Owner'}
           </Button>
         </Stack>
       </Paper>

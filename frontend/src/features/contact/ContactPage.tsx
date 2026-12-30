@@ -16,7 +16,7 @@ import {
 import { Check, Copy, Github, Linkedin, Mail, Phone, Printer, Send } from 'lucide-react';
 import { useAppSelector } from '@/app/hooks';
 import { API_ENDPOINTS } from '@/shared/api/endpoints';
-import { queuedPost } from '@/shared/api/httpClient';
+import { ensureBackendChecked, isStaticDemoMode, queuedPost } from '@/shared/api/httpClient';
 
 const ROLE_TRACKS = [
   'AI Engineer / LLM Dev',
@@ -67,6 +67,13 @@ export default function ContactPage() {
 
     setSubmitting(true);
     try {
+      if (isStaticDemoMode() || !(await ensureBackendChecked())) {
+        // Skip network POST in static Edge Demo mode to avoid 404/405 console noise (Rule 56)
+        setReceipt(
+          `Draft saved locally on screen. Backend API is currently in static Edge Demo mode — reach me directly at ${profile.email} or ${profile.phone}.`,
+        );
+        return;
+      }
       const resp = await queuedPost<
         typeof parsed.data,
         { receiptId: string; message: string }

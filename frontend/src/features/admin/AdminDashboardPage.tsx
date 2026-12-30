@@ -6,9 +6,11 @@ import {
   Button,
   Chip,
   Container,
+  FormControlLabel,
   Grid2,
   Paper,
   Stack,
+  Switch,
   Tab,
   Tabs,
   TextField,
@@ -68,11 +70,15 @@ export default function AdminDashboardPage() {
   const [tab, setTab] = useState<'profile' | 'projects' | 'experience' | 'audit'>('profile');
   const [notice, setNotice] = useState<{ severity: 'success' | 'error'; text: string } | null>(null);
 
-  const [headline, setHeadline] = useState(profile.headline);
-  const [tagline, setTagline] = useState(profile.tagline);
-  const [location, setLocation] = useState(profile.location);
-  const [availability, setAvailability] = useState(profile.availability);
-  const [summary, setSummary] = useState(profile.summary);
+  const safeProjects = projects ?? [];
+  const safeExperiences = experiences ?? [];
+  const safeAuditLog = auditLog ?? [];
+
+  const [headline, setHeadline] = useState(profile?.headline ?? '');
+  const [tagline, setTagline] = useState(profile?.tagline ?? '');
+  const [location, setLocation] = useState(profile?.location ?? '');
+  const [availability, setAvailability] = useState(profile?.availability ?? '');
+  const [summary, setSummary] = useState(profile?.summary ?? '');
 
   const [projForm, setProjForm] = useState<ProjectUpsertPayload>(EMPTY_PROJECT);
   const [projImpactText, setProjImpactText] = useState('');
@@ -89,11 +95,11 @@ export default function AdminDashboardPage() {
   }, [dispatch]);
 
   useEffect(() => {
-    setHeadline(profile.headline);
-    setTagline(profile.tagline);
-    setLocation(profile.location);
-    setAvailability(profile.availability);
-    setSummary(profile.summary);
+    setHeadline(profile?.headline ?? '');
+    setTagline(profile?.tagline ?? '');
+    setLocation(profile?.location ?? '');
+    setAvailability(profile?.availability ?? '');
+    setSummary(profile?.summary ?? '');
   }, [profile]);
 
   const refreshAll = async (msg: string) => {
@@ -201,8 +207,8 @@ export default function AdminDashboardPage() {
         <Paper sx={{ px: 1.5 }}>
           <Tabs value={tab} onChange={(_, v: typeof tab) => setTab(v)} variant="scrollable" scrollButtons="auto">
             <Tab value="profile" label="Profile" />
-            <Tab value="projects" label={`Projects (${projects.length})`} />
-            <Tab value="experience" label={`Experience (${experiences.length})`} />
+            <Tab value="projects" label={`Projects (${safeProjects.length})`} />
+            <Tab value="experience" label={`Experience (${safeExperiences.length})`} />
             <Tab value="audit" label="Audit & Backup" />
           </Tabs>
         </Paper>
@@ -232,7 +238,7 @@ export default function AdminDashboardPage() {
           <Grid2 container spacing={3}>
             <Grid2 size={{ xs: 12, lg: 6 }}>
               <Stack spacing={1.5}>
-                {projects.map((p) => (
+                {safeProjects.map((p) => (
                   <Paper key={p.id} sx={{ p: 2 }}>
                     <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
                       <Box>
@@ -305,7 +311,7 @@ export default function AdminDashboardPage() {
           <Grid2 container spacing={3}>
             <Grid2 size={{ xs: 12, lg: 6 }}>
               <Stack spacing={1.5}>
-                {experiences.map((exp) => (
+                {safeExperiences.map((exp) => (
                   <Paper key={exp.id} sx={{ p: 2 }}>
                     <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
                       <Box>
@@ -340,12 +346,30 @@ export default function AdminDashboardPage() {
             <Grid2 size={{ xs: 12, lg: 6 }}>
               <Paper sx={{ p: 3 }}>
                 <Stack spacing={1.8}>
-                  <Typography variant="h6">{expIsNew ? 'Add Experience' : `Edit: ${expForm.id}`}</Typography>
+                  <Stack direction="row" justifyContent="space-between" alignItems="center">
+                    <Typography variant="h6">{expIsNew ? 'Add Experience' : `Edit: ${expForm.id}`}</Typography>
+                    {!expIsNew && (
+                      <Button size="small" startIcon={<Plus size={14} />} onClick={() => { setExpForm(EMPTY_EXP); setExpBulletsText(''); setExpStackText(''); setExpIsNew(true); }}>
+                        New
+                      </Button>
+                    )}
+                  </Stack>
                   <TextField label="ID (e.g. acme-ai)" size="small" disabled={!expIsNew} value={expForm.id} onChange={(e) => setExpForm({ ...expForm, id: e.target.value })} />
                   <TextField label="Role Title" size="small" value={expForm.role} onChange={(e) => setExpForm({ ...expForm, role: e.target.value })} />
                   <Grid2 container spacing={1.5}>
                     <Grid2 size={6}><TextField label="Company" fullWidth size="small" value={expForm.company} onChange={(e) => setExpForm({ ...expForm, company: e.target.value })} /></Grid2>
                     <Grid2 size={6}><TextField label="Period" fullWidth size="small" value={expForm.period} onChange={(e) => setExpForm({ ...expForm, period: e.target.value })} /></Grid2>
+                  </Grid2>
+                  <Grid2 container spacing={1.5} alignItems="center">
+                    <Grid2 size={{ xs: 12, sm: 7 }}>
+                      <TextField label="Location" fullWidth size="small" value={expForm.location} onChange={(e) => setExpForm({ ...expForm, location: e.target.value })} />
+                    </Grid2>
+                    <Grid2 size={{ xs: 12, sm: 5 }}>
+                      <FormControlLabel
+                        control={<Switch checked={expForm.current} onChange={(_, checked) => setExpForm({ ...expForm, current: checked })} />}
+                        label="Current Role"
+                      />
+                    </Grid2>
                   </Grid2>
                   <TextField label="Summary" size="small" value={expForm.summary} onChange={(e) => setExpForm({ ...expForm, summary: e.target.value })} />
                   <TextField label="Bullets (one per line)" multiline minRows={3} size="small" value={expBulletsText} onChange={(e) => setExpBulletsText(e.target.value)} />
@@ -376,10 +400,10 @@ export default function AdminDashboardPage() {
                 </Button>
               </Stack>
               <Stack spacing={1}>
-                {auditLog.length === 0 ? (
+                {safeAuditLog.length === 0 ? (
                   <Typography variant="body2" color="text.secondary">No audit entries yet.</Typography>
                 ) : (
-                  auditLog.map((entry) => (
+                  safeAuditLog.map((entry) => (
                     <Box key={entry.id} sx={{ p: 1.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
                       <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
                         <Chip size="small" color="primary" label={entry.action} className="mono" />

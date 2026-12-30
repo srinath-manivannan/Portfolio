@@ -1,5 +1,7 @@
-import { Canvas } from '@react-three/fiber';
+import { useEffect, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
+import { Vector3 } from 'three';
 import type { WarehouseRack } from '@/features/warehouse/warehouse.types';
 
 interface Props {
@@ -85,6 +87,36 @@ function RackMesh({
   );
 }
 
+function CameraRig({ cameraPreset }: { cameraPreset: 'iso' | 'aisle' | 'top' }) {
+  const { camera } = useThree();
+  const targetRef = useRef<Vector3>(new Vector3(10, 9.5, 11));
+  const animatingRef = useRef(true);
+
+  useEffect(() => {
+    const coords: [number, number, number] =
+      cameraPreset === 'top'
+        ? [0, 18, 0.01]
+        : cameraPreset === 'aisle'
+          ? [-11, 3.2, 0]
+          : [10, 9.5, 11];
+    targetRef.current.set(coords[0], coords[1], coords[2]);
+    animatingRef.current = true;
+  }, [cameraPreset]);
+
+  useFrame((_, delta) => {
+    if (!animatingRef.current) return;
+    const step = 1 - Math.exp(-Math.min(delta, 0.05) * 6);
+    camera.position.lerp(targetRef.current, step);
+    camera.lookAt(0, 1, 0);
+    if (camera.position.distanceTo(targetRef.current) < 0.06) {
+      camera.position.copy(targetRef.current);
+      animatingRef.current = false;
+    }
+  });
+
+  return null;
+}
+
 export default function WarehouseCanvas3D({
   racks,
   selectedRackId,
@@ -93,21 +125,14 @@ export default function WarehouseCanvas3D({
   cameraPreset,
   onSelectRack,
 }: Props) {
-  const cameraPos: [number, number, number] =
-    cameraPreset === 'top'
-      ? [0, 18, 0.01]
-      : cameraPreset === 'aisle'
-        ? [-11, 3.2, 0]
-        : [10, 9.5, 11];
-
   return (
     <Canvas
-      key={cameraPreset}
       shadows
       dpr={[1, 1.5]}
-      camera={{ position: cameraPos, fov: 44 }}
+      camera={{ position: [10, 9.5, 11], fov: 44 }}
       style={{ width: '100%', height: 380, background: '#07090D', borderRadius: 12 }}
     >
+      <CameraRig cameraPreset={cameraPreset} />
       <ambientLight intensity={0.75} />
       <directionalLight position={[10, 14, 10]} intensity={1.25} castShadow />
       <pointLight position={[-8, 6, -6]} intensity={0.9} color="#10B981" />

@@ -43,10 +43,18 @@ export function CommandSearchDialog() {
       setResult(null);
       return;
     }
+    let cancelled = false;
     const timer = window.setTimeout(() => {
-      void runMultilingualSearch({ query, scope: 'all', limit: 6 }).then(setResult);
+      void runMultilingualSearch({ query, scope: 'all', limit: 6 }).then((res) => {
+        if (!cancelled) {
+          setResult(res);
+        }
+      });
     }, 180);
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [open, query]);
 
   const handleClose = () => {

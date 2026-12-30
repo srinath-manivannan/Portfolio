@@ -24,12 +24,26 @@ export default function ExtractLab() {
   const { samples, docResult, ticketResult, docStatus, ticketStatus, ticketHistory } =
     useAppSelector((s) => s.extract);
 
-  const [docText, setDocText] = useState(samples.documents[0]?.content ?? '');
-  const [ticketText, setTicketText] = useState(samples.tickets[0]?.text ?? '');
+  const documents = samples?.documents ?? [];
+  const tickets = samples?.tickets ?? [];
+  const firstDocContent = documents[0]?.content ?? '';
+  const firstTicketText = tickets[0]?.text ?? '';
+
+  const [docText, setDocText] = useState(firstDocContent);
+  const [ticketText, setTicketText] = useState(firstTicketText);
 
   useEffect(() => {
     void dispatch(loadExtractSamples());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!docText && firstDocContent) {
+      setDocText(firstDocContent);
+    }
+    if (!ticketText && firstTicketText) {
+      setTicketText(firstTicketText);
+    }
+  }, [firstDocContent, firstTicketText, docText, ticketText]);
 
   useEffect(() => {
     if (!docResult && docStatus === 'idle' && docText) {
@@ -61,7 +75,7 @@ export default function ExtractLab() {
             </Stack>
 
             <Stack direction="row" spacing={0.8} flexWrap="wrap" useFlexGap>
-              {samples.documents.map((doc) => (
+              {documents.map((doc) => (
                 <Chip
                   key={doc.id}
                   label={doc.title}
@@ -189,7 +203,7 @@ export default function ExtractLab() {
             </Stack>
 
             <Stack direction="row" spacing={0.8} flexWrap="wrap" useFlexGap>
-              {samples.tickets.map((tk) => (
+              {tickets.map((tk) => (
                 <Chip
                   key={tk.id}
                   label={tk.label}

@@ -1,6 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { fallbackRag, fallbackSearch } from '@/shared/api/fallbackEngine';
+import {
+  FALLBACK_SAMPLES,
+  fallbackClassifyTicket,
+  fallbackExtractDoc,
+  fallbackRag,
+  fallbackSearch,
+  fallbackVoiceTurn,
+} from '@/shared/api/fallbackEngine';
+import { assertApiEnvelope } from '@/shared/api/httpClient';
 import uiReducer, { setRoleLens, toggleColorMode } from '@/shared/state/uiSlice';
+
+describe('API envelope guard', () => {
+  it('rejects HTML catch-all responses and malformed envelopes', () => {
+    expect(() =>
+      assertApiEnvelope('<!doctype html><html></html>', 'text/html; charset=utf-8'),
+    ).toThrow(/HTML/i);
+    expect(() => assertApiEnvelope(null, 'application/json')).toThrow();
+    expect(() => assertApiEnvelope({ ok: false, error: {} }, 'application/json')).toThrow();
+    expect(() => assertApiEnvelope({ ok: true }, 'application/json')).toThrow();
+    const valid = assertApiEnvelope<{ status: string }>(
+      { ok: true, data: { status: 'ok' } },
+      'application/json',
+    );
+    expect(valid.data.status).toBe('ok');
+  });
+});
 
 describe('Multilingual fallbackEngine & UI slice', () => {
   it('filters Tanglish budget phone queries strictly under budget', () => {
@@ -11,11 +35,46 @@ describe('Multilingual fallbackEngine & UI slice', () => {
     expect(res.results.every((r) => (r.priceInr ?? 0) <= 20000)).toBe(true);
   });
 
-  it('switches RAG provider to gemini-failover when OpenAI outage simulated', () => {
-    const res = fallbackRag('ChurnGuard failover', true);
-    expect(res.failoverTriggered).toBe(true);
-    expect(res.providerUsed).toBe('gemini-failover');
-    expect(res.chunks.length).toBe(3);
+  it('switches RAG provider to gemini-failover and ranks topic-specific chunks #1', () => {
+    const failover = fallbackRag('ChurnGuard failover', true);
+    expect(failover.failoverTriggered).toBe(true);
+    expect(failover.providerUsed).toBe('gemini-failover');
+    expect(failover.chunks.length).toBe(3);
+
+    const uddlo = fallbackRag('Tell me about Uddlo trucking TMS Stripe RBAC', false);
+    expect(`${uddlo.chunks[0]?.source} ${uddlo.chunks[0]?.section}`).toMatch(/uddlo/i);
+
+    const security = fallbackRag('217 rules OWASP Distroless headers', false);
+    expect(`${security.chunks[0]?.source} ${security.chunks[0]?.section}`).toMatch(/security|217|architecture/i);
+
+    const voice = fallbackRag('barge-in voice agent Gemini Live cost', false);
+    expect(`${voice.chunks[0]?.source} ${voice.chunks[0]?.section}`).toMatch(/voice/i);
+  });
+
+  it('routes all 4 voice tool intents and honors explicit language override', () => {
+    expect(fallbackVoiceTurn('20k kulla 5g phone').toolCalls[0]?.tool).toBe('search_retail_catalog');
+    expect(fallbackVoiceTurn('open 3d warehouse rack planner').toolCalls[0]?.tool).toBe(
+      'open_warehouse_planner',
+    );
+    expect(fallbackVoiceTurn('uddlo tms freight architecture').toolCalls[0]?.tool).toBe(
+      'get_project_architecture',
+    );
+    const career = fallbackVoiceTurn('tell me your experience', 'ta');
+    expect(career.toolCalls[0]?.tool).toBe('get_career_metrics');
+    expect(career.detectedLanguage).toBe('ta');
+    expect(career.speechLocale).toBe('ta-IN');
+  });
+
+  it('extracts all 11 freight document fields and separates Tier-1 vs Tier-2 tickets', () => {
+    const extracted = fallbackExtractDoc(FALLBACK_SAMPLES.documents[0].content);
+    expect(extracted.extractedCount).toBe(11);
+    expect(extracted.totalSchemaFields).toBe(11);
+    expect(extracted.structured.loadNumber).toBe('HX-2026-88412');
+
+    const fastPath = fallbackClassifyTicket('UPI payment deducted but order failed');
+    expect(fastPath.llmCallSaved).toBe(true);
+    const escalated = fallbackClassifyTicket('App crashed and promo code maybe applied twice');
+    expect(escalated.llmCalled).toBe(true);
   });
 
   it('updates theme mode and recruiter role lens in Redux uiSlice', () => {

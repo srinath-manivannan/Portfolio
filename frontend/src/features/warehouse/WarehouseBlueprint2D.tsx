@@ -23,7 +23,7 @@ export function WarehouseBlueprint2D({
         border: '1px solid rgba(255,255,255,0.08)',
       }}
     >
-      <Typography variant="caption" className="mono" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
+      <Typography variant="caption" className="mono" color="#94A3B8" sx={{ mb: 1, display: 'block' }}>
         2D FLOOR BLUEPRINT (CLICK RACK TO INSPECT)
       </Typography>
       <svg

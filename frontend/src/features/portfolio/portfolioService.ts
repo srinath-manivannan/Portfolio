@@ -1,5 +1,5 @@
 import { API_ENDPOINTS } from '@/shared/api/endpoints';
-import { probeBackendHealth, queuedGet } from '@/shared/api/httpClient';
+import { probeBackendHealth, queuedGet, setBackendAvailable } from '@/shared/api/httpClient';
 import {
   FALLBACK_EXPERIENCES,
   FALLBACK_POSTURE,
@@ -50,6 +50,25 @@ export async function fetchPortfolioSnapshot(): Promise<PortfolioSnapshot> {
       queuedGet<SkillGroup[]>(API_ENDPOINTS.portfolio.skills),
       queuedGet<SecurityPosture>(API_ENDPOINTS.portfolio.securityPosture),
     ]);
+    if (
+      !profileRes.data?.roleLenses?.length ||
+      !Array.isArray(expRes.data) ||
+      !Array.isArray(projRes.data) ||
+      !Array.isArray(reposRes.data) ||
+      !Array.isArray(skillsRes.data) ||
+      !postureRes.data?.pillars
+    ) {
+      setBackendAvailable(false);
+      return {
+        profile: FALLBACK_PROFILE,
+        experiences: FALLBACK_EXPERIENCES,
+        projects: FALLBACK_PROJECTS,
+        repos: FALLBACK_REPOS,
+        skills: FALLBACK_SKILLS,
+        posture: FALLBACK_POSTURE,
+        backendLive: false,
+      };
+    }
     return {
       profile: profileRes.data,
       experiences: expRes.data,
@@ -60,6 +79,7 @@ export async function fetchPortfolioSnapshot(): Promise<PortfolioSnapshot> {
       backendLive: true,
     };
   } catch {
+    setBackendAvailable(false);
     return {
       profile: FALLBACK_PROFILE,
       experiences: FALLBACK_EXPERIENCES,

@@ -91,11 +91,19 @@ export default function SystemsPage() {
                   </Stack>
                 </Grid2>
                 <Grid2 size={{ xs: 12, lg: 7 }}>
-                  <ArchitectureDiagram
-                    nodes={proj.architecture.nodes}
-                    edges={proj.architecture.edges}
-                    title={proj.title}
-                  />
+                  {proj.architecture?.nodes?.length > 0 ? (
+                    <ArchitectureDiagram
+                      nodes={proj.architecture.nodes}
+                      edges={proj.architecture.edges ?? []}
+                      title={proj.title}
+                    />
+                  ) : (
+                    <Paper variant="outlined" sx={{ p: 3, textAlign: 'center' }}>
+                      <Typography variant="caption" className="mono" color="text.secondary">
+                        Architecture blueprint pending for {proj.title}.
+                      </Typography>
+                    </Paper>
+                  )}
                 </Grid2>
               </Grid2>
             </Paper>

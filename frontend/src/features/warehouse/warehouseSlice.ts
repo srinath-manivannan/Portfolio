@@ -52,7 +52,9 @@ const warehouseSlice = createSlice({
       })
       .addCase(loadWarehouseLayout.fulfilled, (state, action) => {
         state.loadStatus = 'succeeded';
-        state.layout = action.payload;
+        if (Array.isArray(action.payload?.racks) && action.payload.racks.length > 0) {
+          state.layout = action.payload;
+        }
       })
       .addCase(checkSkuFit.pending, (state) => {
         state.fitStatus = 'loading';

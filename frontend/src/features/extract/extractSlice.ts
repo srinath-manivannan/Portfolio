@@ -55,7 +55,14 @@ const extractSlice = createSlice({
   extraReducers: (builder) => {
     builder
       .addCase(loadExtractSamples.fulfilled, (state, action) => {
-        state.samples = action.payload;
+        if (
+          Array.isArray(action.payload?.documents) &&
+          action.payload.documents.length > 0 &&
+          Array.isArray(action.payload?.tickets) &&
+          action.payload.tickets.length > 0
+        ) {
+          state.samples = action.payload;
+        }
       })
       .addCase(runDocumentExtraction.pending, (state) => {
         state.docStatus = 'loading';

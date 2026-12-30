@@ -384,6 +384,60 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
       ],
     },
   },
+  {
+    id: 'chat-widget',
+    title: 'Embeddable AI Chat Widget',
+    org: 'Poorvika Mobiles Pvt. Ltd.',
+    period: '2026',
+    category: 'Agents',
+    liveUrl: null,
+    githubUrl: null,
+    labRoute: '/labs/voice',
+    tagline: 'Drop-in storefront chat box with tool calling, guided shopping mode, and guardrails.',
+    impact: [
+      'Answers catalogue questions and guides buyers step-by-step',
+      'Hard guardrails prevent off-topic hallucinations and price leaks',
+    ],
+    stack: ['FastAPI', 'WebSockets', 'Gemini', 'JavaScript'],
+    architecture: {
+      nodes: [
+        { id: 'embed', label: 'Store Widget', sub: 'Vanilla JS', col: 0, row: 0 },
+        { id: 'guard', label: 'Guardrails', sub: 'Policy Filter', col: 1, row: 0 },
+        { id: 'agent', label: 'Guided Agent', sub: 'Gemini + Tools', col: 2, row: 0 },
+      ],
+      edges: [
+        { from: 'embed', to: 'guard' },
+        { from: 'guard', to: 'agent' },
+      ],
+    },
+  },
+  {
+    id: 'convex-agile',
+    title: 'Convex Agile & ReportLens',
+    org: 'HEPL (CavinKare Group)',
+    period: '2024 – 2025',
+    category: 'Enterprise Web',
+    liveUrl: null,
+    githubUrl: null,
+    labRoute: '/experience',
+    tagline: 'Waterfall-and-agile project suite linked to Jira alongside OpenAI report generation.',
+    impact: [
+      'Unified sprint and waterfall milestones synced bi-directionally with Jira',
+      'Automated executive status reports via ReportLens (OpenAI)',
+    ],
+    stack: ['React', 'Redux', 'Jira API', 'OpenAI'],
+    architecture: {
+      nodes: [
+        { id: 'ui', label: 'Convex UI', sub: 'React + Redux', col: 0, row: 0 },
+        { id: 'jira', label: 'Jira Sync', sub: 'Webhooks / REST', col: 1, row: 0 },
+        { id: 'report', label: 'ReportLens', sub: 'OpenAI Summary', col: 2, row: 0 },
+      ],
+      edges: [
+        { from: 'ui', to: 'jira' },
+        { from: 'jira', to: 'report' },
+      ],
+    },
+  },
 ];
 
 export const FALLBACK_REPOS: GithubRepoItem[] = [

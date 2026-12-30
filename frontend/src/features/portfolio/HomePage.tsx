@@ -93,13 +93,20 @@ export default function HomePage() {
   const projects = useAppSelector((s) => s.portfolio.projects);
   const activeLensId = useAppSelector((s) => s.ui.activeRoleLens);
 
+  const roleLenses = profile?.roleLenses ?? [];
+  const metrics = profile?.metrics ?? [];
+  const awards = profile?.awards ?? [];
   const activeLens =
-    profile.roleLenses.find((l) => l.id === activeLensId) ?? profile.roleLenses[0];
+    roleLenses.find((l) => l.id === activeLensId) ?? roleLenses[0];
 
-  const orderedProjects = activeLens.featuredProjectIds
+  const orderedProjects = (activeLens?.featuredProjectIds ?? [])
     .map((id) => projects.find((p) => p.id === id))
     .filter((p): p is NonNullable<typeof p> => Boolean(p))
     .slice(0, 6);
+
+  if (!activeLens) {
+    return null;
+  }
 
   return (
     <Box>
@@ -208,7 +215,7 @@ export default function HomePage() {
                     RECRUITER ROLE LENS — ADAPTS COPY, SKILLS &amp; PROJECTS:
                   </Typography>
                   <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
-                    {profile.roleLenses.map((lens) => (
+                    {roleLenses.map((lens) => (
                       <Chip
                         key={lens.id}
                         label={lens.label}
@@ -235,7 +242,7 @@ export default function HomePage() {
       {/* Verified Production Metrics Strip */}
       <Container maxWidth="xl" sx={{ mt: 5 }}>
         <Grid2 container spacing={2}>
-          {profile.metrics.map((metric) => (
+          {metrics.map((metric) => (
             <Grid2 key={metric.id} size={{ xs: 6, sm: 4, md: 2 }}>
               <Paper sx={{ p: 2.2, height: '100%' }}>
                 <Typography
@@ -441,7 +448,7 @@ export default function HomePage() {
       {/* Awards & Recognition Strip */}
       <Container maxWidth="xl" sx={{ mt: 8 }}>
         <Grid2 container spacing={2.5}>
-          {profile.awards.map((award) => (
+          {awards.map((award) => (
             <Grid2 key={award.title} size={{ xs: 12, md: 4 }}>
               <Paper sx={{ p: 2.8, height: '100%' }}>
                 <Stack direction="row" spacing={1.2} alignItems="center" mb={1}>

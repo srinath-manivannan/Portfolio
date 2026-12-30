@@ -60,18 +60,27 @@ export default function WarehouseLab() {
     void dispatch(loadWarehouseLayout());
   }, [dispatch]);
 
-  const activeRack =
-    layout.racks.find((r) => r.id === selectedRackId) ?? layout.racks[0];
+  const racks = layout?.racks ?? [];
+  const activeRack = racks.find((r) => r.id === selectedRackId) ?? racks[0];
+
+  if (!activeRack) {
+    return <LoadingPanel rows={3} />;
+  }
+
+  const safeNum = (raw: string, fallback: number) => {
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? parsed : fallback;
+  };
 
   const handleFitCheck = () => {
     void dispatch(
       checkSkuFit({
         skuName: skuName.trim() || 'Sample SKU',
-        lengthCm: Math.max(2, Number(lengthCm)),
-        widthCm: Math.max(2, Number(widthCm)),
-        heightCm: Math.max(2, Number(heightCm)),
-        weightKg: Math.max(0.2, Number(weightKg)),
-        quantity: Math.max(1, Number(quantity)),
+        lengthCm: Math.max(2, Number.isFinite(lengthCm) ? lengthCm : 42),
+        widthCm: Math.max(2, Number.isFinite(widthCm) ? widthCm : 30),
+        heightCm: Math.max(2, Number.isFinite(heightCm) ? heightCm : 24),
+        weightKg: Math.max(0.2, Number.isFinite(weightKg) ? weightKg : 4.5),
+        quantity: Math.max(1, Number.isFinite(quantity) ? quantity : 12),
       }),
     );
   };
@@ -122,8 +131,8 @@ export default function WarehouseLab() {
               <ErrorBoundary fallbackTitle="3D viewport fallback active">
                 <Suspense fallback={<LoadingPanel rows={2} />}>
                   <WarehouseCanvas3D
-                    racks={layout.racks}
-                    selectedRackId={selectedRackId}
+                    racks={racks}
+                    selectedRackId={activeRack.id}
                     recommendedRackId={fitResult?.recommendedRackId ?? null}
                     heatmapMode={heatmapMode}
                     cameraPreset={cameraPreset}
@@ -138,8 +147,8 @@ export default function WarehouseLab() {
             )}
             <Box mt={2}>
               <WarehouseBlueprint2D
-                racks={layout.racks}
-                selectedRackId={selectedRackId}
+                racks={racks}
+                selectedRackId={activeRack.id}
                 recommendedRackId={fitResult?.recommendedRackId ?? null}
                 onSelectRack={(id) => dispatch(selectRack(id))}
               />
@@ -204,21 +213,21 @@ export default function WarehouseLab() {
                 />
                 <Grid2 container spacing={1}>
                   <Grid2 size={4}>
-                    <TextField label="L (cm)" type="number" size="small" value={lengthCm} onChange={(e) => setLengthCm(Number(e.target.value))} />
+                    <TextField label="L (cm)" type="number" size="small" value={lengthCm} onChange={(e) => setLengthCm(safeNum(e.target.value, 2))} />
                   </Grid2>
                   <Grid2 size={4}>
-                    <TextField label="W (cm)" type="number" size="small" value={widthCm} onChange={(e) => setWidthCm(Number(e.target.value))} />
+                    <TextField label="W (cm)" type="number" size="small" value={widthCm} onChange={(e) => setWidthCm(safeNum(e.target.value, 2))} />
                   </Grid2>
                   <Grid2 size={4}>
-                    <TextField label="H (cm)" type="number" size="small" value={heightCm} onChange={(e) => setHeightCm(Number(e.target.value))} />
+                    <TextField label="H (cm)" type="number" size="small" value={heightCm} onChange={(e) => setHeightCm(safeNum(e.target.value, 2))} />
                   </Grid2>
                 </Grid2>
                 <Grid2 container spacing={1}>
                   <Grid2 size={6}>
-                    <TextField label="Weight (kg)" type="number" size="small" fullWidth value={weightKg} onChange={(e) => setWeightKg(Number(e.target.value))} />
+                    <TextField label="Weight (kg)" type="number" size="small" fullWidth value={weightKg} onChange={(e) => setWeightKg(safeNum(e.target.value, 0.2))} />
                   </Grid2>
                   <Grid2 size={6}>
-                    <TextField label="Quantity" type="number" size="small" fullWidth value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} />
+                    <TextField label="Quantity" type="number" size="small" fullWidth value={quantity} onChange={(e) => setQuantity(safeNum(e.target.value, 1))} />
                   </Grid2>
                 </Grid2>
                 <Button variant="contained" onClick={handleFitCheck} disabled={fitStatus === 'loading'}>

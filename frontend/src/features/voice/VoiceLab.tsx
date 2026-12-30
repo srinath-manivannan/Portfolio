@@ -127,7 +127,12 @@ export default function VoiceLab() {
     recog.onend = () => setListening(false);
     recogRef.current = recog;
     setListening(true);
-    recog.start();
+    try {
+      recog.start();
+    } catch {
+      setListening(false);
+      setNotice('Could not start microphone capture — use the one-click scenarios below.');
+    }
   };
 
   const latest = turns[turns.length - 1] ?? null;

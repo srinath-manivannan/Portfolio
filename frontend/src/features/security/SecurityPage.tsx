@@ -13,6 +13,7 @@ import { Activity, CheckCircle2, Lock, RefreshCw, ShieldCheck } from 'lucide-rea
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { loadPortfolio } from '@/features/portfolio/portfolioSlice';
 import { requestQueue, type QueueTelemetry } from '@/shared/api/requestQueue';
+import { setBackendAvailable } from '@/shared/api/httpClient';
 
 export default function SecurityPage() {
   const dispatch = useAppDispatch();
@@ -47,7 +48,10 @@ export default function SecurityPage() {
           <Button
             variant="outlined"
             startIcon={<RefreshCw size={15} />}
-            onClick={() => void dispatch(loadPortfolio())}
+            onClick={() => {
+              setBackendAvailable(null);
+              void dispatch(loadPortfolio());
+            }}
           >
             Re-Probe API Health
           </Button>

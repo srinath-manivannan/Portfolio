@@ -12,7 +12,7 @@ export function buildAppTheme(mode: ColorMode): Theme {
         main: isDark ? '#10B981' : '#059669',
         light: '#34D399',
         dark: '#047857',
-        contrastText: '#04120C',
+        contrastText: isDark ? '#04120C' : '#FFFFFF',
       },
       secondary: {
         main: isDark ? '#818CF8' : '#4F46E5',
