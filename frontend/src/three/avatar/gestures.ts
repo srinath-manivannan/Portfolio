@@ -61,8 +61,8 @@ export function sampleGesture(gesture: GestureId, t: number, energy: number, out
   } else if (gesture === 'present') {
     const drift = Math.sin(t * 1.7);
     out.weight.right = 1;
-    // Open hand held forward at waist height, palm turned up.
-    setArm(out.arm.right, 'right', -0.3, -0.86, 0.34, -0.5 + drift * 0.05, 0.16 + Math.sin(t * 2.3) * 0.05, 0.85, 1.15);
+    // Open hand raised in front of the chest, palm turned up: the gesture of explaining something.
+    setArm(out.arm.right, 'right', -0.24, -0.92, 0.2, -0.3 + drift * 0.05, 0.5 + Math.sin(t * 2.3) * 0.05, 0.8, 1.0);
     out.head.yaw = -0.1 + drift * 0.04;
     out.head.pitch = 0.02;
   } else if (gesture === 'type') {
@@ -71,9 +71,10 @@ export function sampleGesture(gesture: GestureId, t: number, energy: number, out
     out.weight.left = 1;
     out.weight.right = 1;
     // Both forearms forward and slightly inward, palms down, with small alternating taps.
-    setArm(out.arm.right, 'right', -0.2, -0.88, 0.3, 0.2, 0.03 + tapR, 1, -1.35);
-    setArm(out.arm.left, 'left', -0.2, -0.88, 0.3, 0.2, 0.03 + tapL, 1, -1.35);
-    out.head.pitch = 0.2 + Math.sin(t * 0.8) * 0.02;
+    setArm(out.arm.right, 'right', -0.22, -0.9, 0.22, 0.12, -0.1 + tapR, 1, -1.35);
+    setArm(out.arm.left, 'left', -0.22, -0.9, 0.22, 0.12, -0.1 + tapL, 1, -1.35);
+    // Mostly looking at the visitor, with a glance down at the screen now and then.
+    out.head.pitch = 0.03 + Math.max(0, Math.sin(t * 0.55)) * 0.09;
   }
   return out;
 }

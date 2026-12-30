@@ -14,10 +14,18 @@ export interface PoseConfig {
  * The rigged 3D character (exported from Avaturn) and the still pictures shown
  * before it loads. Set `glbUrl` to null to use the 2D pictures only.
  */
-export const AVATAR_ASSET: { glbUrl: string | null; poster: string; thumb: string; hairTint: string | null } = {
+export const AVATAR_ASSET: {
+  glbUrl: string | null;
+  poster: string;
+  thumb: string;
+  hairTint: string | null;
+  expression: { smile: number; brow: number };
+} = {
   glbUrl: '/avatars/srinath-avatar.glb',
   // The export came with brown hair; this multiplies it down to black. Null keeps the exported colour.
   hairTint: '#55819c',
+  // Resting face, 0..1: a gentle closed-mouth smile and slightly lifted brows.
+  expression: { smile: 0.75, brow: 0.6 },
   poster: '/avatars/srinath-3d-poster.webp',
   thumb: '/avatars/srinath-3d-thumb.webp',
 };

@@ -241,6 +241,7 @@ export function Hero3DShowcase() {
                   spinNonce={spinNonce}
                   glbUrl={activeGlbUrl}
                   hairTint={customGlbUrl ? null : AVATAR_ASSET.hairTint}
+                  expression={AVATAR_ASSET.expression}
                   quality={quality}
                   active={inView && tabVisible}
                   allowOrbit={finePointer}

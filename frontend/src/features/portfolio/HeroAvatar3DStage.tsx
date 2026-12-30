@@ -1,7 +1,7 @@
 import { Suspense, useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
-import { ACESFilmicToneMapping, CanvasTexture } from 'three';
+import { ACESFilmicToneMapping, CanvasTexture, NeutralToneMapping } from 'three';
 import { AvatarStudioStandee } from '@/features/portfolio/AvatarStudioStandee';
 import {
   ArchitectActionProps,
@@ -11,6 +11,7 @@ import {
   WaveActionProps,
   type AvatarPoseId,
 } from '@/features/portfolio/AvatarStageProps';
+import type { AvatarExpression } from '@/three/avatar/AvatarRig';
 import { RiggedAvatar } from '@/three/avatar/RiggedAvatar';
 import type { GestureId } from '@/three/avatar/gestures';
 import type { TierSettings } from '@/three/quality/deviceTier';
@@ -26,6 +27,7 @@ interface StageProps {
   spinNonce: number;
   glbUrl?: string | null;
   hairTint?: string | null;
+  expression?: AvatarExpression;
   quality: TierSettings;
   /** Render frames only while the stage is on screen and the tab is visible. */
   active: boolean;
@@ -45,6 +47,8 @@ const POSE_GESTURE: Record<AvatarPoseId, GestureId> = {
 
 const FLOOR_Y = -1.64;
 const AVATAR_HEIGHT = 3.3;
+/** Camera height for the rigged character: a portrait view from mid-thigh up. */
+const PORTRAIT_Y = 0.86;
 
 /** Soft round shadow under the feet: cheap grounding that works on every device tier. */
 function useBlobShadowTexture(): CanvasTexture {
@@ -74,6 +78,7 @@ export default function HeroAvatar3DStage({
   spinNonce,
   glbUrl = null,
   hairTint = null,
+  expression,
   quality,
   active,
   allowOrbit,
@@ -91,13 +96,20 @@ export default function HeroAvatar3DStage({
       shadows={quality.shadows}
       dpr={[1, quality.maxDpr]}
       frameloop={active ? 'always' : 'never'}
-      camera={faceShot ? { position: [0, 1.32, 1.9], fov: 26 } : { position: [0, 0.22, 6.35], fov: 37 }}
+      camera={
+        faceShot
+          ? { position: [0, 1.32, 1.9], fov: 26 }
+          : isRigged
+            ? { position: [0, PORTRAIT_Y + 0.22, 4.35], fov: 34 }
+            : { position: [0, 0.22, 6.35], fov: 37 }
+      }
       gl={{
         antialias: true,
         alpha: true,
         powerPreference: 'high-performance',
-        toneMapping: ACESFilmicToneMapping,
-        toneMappingExposure: isRigged ? 0.9 : isDark ? 1.06 : 1.08,
+        // Neutral tone mapping keeps skin and cloth colours as they are; the filmic curve greys them.
+        toneMapping: isRigged ? NeutralToneMapping : ACESFilmicToneMapping,
+        toneMappingExposure: isRigged ? 1.0 : isDark ? 1.06 : 1.08,
       }}
       style={{ width: '100%', height: '100%', cursor: allowOrbit ? 'grab' : 'default', touchAction: 'pan-y' }}
       role="img"
@@ -116,7 +128,7 @@ export default function HeroAvatar3DStage({
         <Lightformer
           form="rect"
           intensity={isRigged ? 1.25 : 2.0}
-          color={isRigged ? '#D1FAE5' : '#34D399'}
+          color={isRigged ? '#F2FFF9' : '#34D399'}
           position={[-5, 2, 1]}
           rotation={[0, Math.PI / 2, 0]}
           scale={[6, 5, 1]}
@@ -124,19 +136,21 @@ export default function HeroAvatar3DStage({
         <Lightformer
           form="rect"
           intensity={isRigged ? 1.15 : 1.8}
-          color={isRigged ? '#E0E7FF' : '#818CF8'}
+          color={isRigged ? '#F4F5FF' : '#818CF8'}
           position={[5, 2, -1]}
           rotation={[0, -Math.PI / 2, 0]}
           scale={[6, 5, 1]}
         />
-        <Lightformer form="circle" intensity={isRigged ? 0.7 : 1.4} color="#FFFFFF" position={[0, 1, 6]} scale={5} />
+        <Lightformer form="circle" intensity={isRigged ? 1.3 : 1.4} color={isRigged ? '#FFF6EC' : '#FFFFFF'} position={[0, 1, 6]} scale={5} />
       </Environment>
 
-      <hemisphereLight args={['#FFFFFF', isDark ? '#0F172A' : '#E2E8F0', isRigged ? 0.55 : isDark ? 0.85 : 1.0]} />
+      <hemisphereLight args={['#FFFFFF', isDark ? '#0F172A' : '#E2E8F0', isRigged ? 0.75 : isDark ? 0.85 : 1.0]} />
+      {/* Soft warm light from the camera side: fills the eye sockets so the face reads as awake. */}
+      {isRigged && <directionalLight position={[0, 1.6, 6]} intensity={0.6} color="#FFF8F0" />}
       <directionalLight
         position={isRigged ? [2.6, 4.6, 5.2] : [3.2, 6, 5]}
-        intensity={isRigged ? 1.75 : isDark ? 1.45 : 1.55}
-        color="#FFFBF5"
+        intensity={isRigged ? 1.6 : isDark ? 1.45 : 1.55}
+        color={isRigged ? '#FFF9F2' : '#FFFBF5'}
         castShadow={quality.shadows}
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-2.6}
@@ -148,8 +162,9 @@ export default function HeroAvatar3DStage({
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
       />
-      <pointLight position={[-4, 3, -3]} intensity={isRigged ? 0.7 : 1.15} color="#10B981" />
-      <pointLight position={[4, 2, -3]} intensity={isRigged ? 0.6 : 0.95} color="#6366F1" />
+      {/* Coloured rim lights suit the flat pictures; on skin they look sickly, so the character gets near-white rims. */}
+      <pointLight position={[-4, 3, -3]} intensity={isRigged ? 0.5 : 1.15} color={isRigged ? '#EAFFF5' : '#10B981'} />
+      <pointLight position={[4, 2, -3]} intensity={isRigged ? 0.45 : 0.95} color={isRigged ? '#EEF0FF' : '#6366F1'} />
 
       <group position={[0, -0.05, 0]}>
         {glbUrl ? (
@@ -165,6 +180,7 @@ export default function HeroAvatar3DStage({
               targetHeight={AVATAR_HEIGHT}
               floorY={FLOOR_Y}
               hairTint={hairTint}
+              expression={expression}
               onReady={onAvatarReady}
             />
           </Suspense>
@@ -198,7 +214,7 @@ export default function HeroAvatar3DStage({
           />
         )}
         {pose === 'wave' && <WaveActionProps accent={accent} />}
-        {pose === 'laptop' && <LaptopActionProps />}
+        {pose === 'laptop' && !isRigged && <LaptopActionProps />}
         {pose === 'architect' && <ArchitectActionProps />}
         {speaking && <VoicePulseRings />}
       </group>
@@ -209,7 +225,7 @@ export default function HeroAvatar3DStage({
           enablePan={false}
           enableDamping
           dampingFactor={0.07}
-          target={faceShot ? [0, 1.3, 0] : [0, 0, 0]}
+          target={faceShot ? [0, 1.3, 0] : isRigged ? [0, PORTRAIT_Y, 0] : [0, 0, 0]}
           minPolarAngle={Math.PI * 0.3}
           maxPolarAngle={Math.PI * 0.64}
           minAzimuthAngle={isRigged ? -Infinity : -Math.PI * 0.22}

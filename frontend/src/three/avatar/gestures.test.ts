@@ -37,7 +37,10 @@ describe('sampleGesture', () => {
     expect(pose.arm.left.upper.x).toBeCloseTo(-pose.arm.right.upper.x, 6);
     expect(pose.arm.left.upper.y).toBeCloseTo(pose.arm.right.upper.y, 6);
     expect(pose.arm.left.twist).toBeCloseTo(-(pose.arm.right.twist ?? 0), 6);
-    expect(pose.head.pitch).toBeGreaterThan(0.1);
+    // Mostly up toward the visitor, with a glance down at the screen now and then.
+    expect(pose.head.pitch).toBeCloseTo(0.03, 6);
+    const glance = sampleGesture('type', Math.PI / 2 / 0.55, 0, createGesturePose());
+    expect(glance.head.pitch).toBeCloseTo(0.12, 6);
   });
 
   it('resets weights when switching gesture on the same pose object', () => {

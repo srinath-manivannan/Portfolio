@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { MathUtils, Mesh, Vector3, type Group } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { AvatarRig } from '@/three/avatar/AvatarRig';
+import { AvatarRig, type AvatarExpression } from '@/three/avatar/AvatarRig';
 import type { GestureId } from '@/three/avatar/gestures';
 import { damp } from '@/three/avatar/poseMath';
 
@@ -22,6 +22,8 @@ interface RiggedAvatarProps {
   floorY: number;
   /** Colour multiplied into the hair texture; null keeps the exported colour. */
   hairTint?: string | null;
+  /** Resting smile and brow lift (0..1), for models that have those face shapes. */
+  expression?: AvatarExpression;
   onReady?: (info: { hasFaceShapes: boolean }) => void;
 }
 
@@ -38,6 +40,7 @@ export function RiggedAvatar({
   targetHeight,
   floorY,
   hairTint = null,
+  expression,
   onReady,
 }: RiggedAvatarProps) {
   // No Draco (its decoder would come from a third-party host); Meshopt decoder is bundled.
@@ -52,12 +55,15 @@ export function RiggedAvatar({
         obj.material = Array.isArray(obj.material) ? obj.material.map((m) => m.clone()) : obj.material.clone();
       }
     });
-    const built = new AvatarRig(cloned, gltf.animations, { hairTint });
+    const built = new AvatarRig(cloned, gltf.animations, { hairTint, expression });
     return { scene: cloned, rig: built, scale: targetHeight / built.height };
-  }, [gltf.animations, gltf.scene, hairTint, targetHeight]);
+  }, [expression, gltf.animations, gltf.scene, hairTint, targetHeight]);
 
   const groupRef = useRef<Group>(null);
   const laptopRef = useRef<Group>(null);
+  const deskRef = useRef<Group>(null);
+  const propsRef = useRef<Group>(null);
+  const deskSeededRef = useRef(false);
   const spinRef = useRef(0);
   const prevNonceRef = useRef(spinNonce);
   const entranceRef = useRef(arriving ? 0 : 1);
@@ -114,25 +120,57 @@ export function RiggedAvatar({
       speaking,
       energy,
       lookYaw: lookRef.current.x * 0.5,
-      lookPitch: lookRef.current.y * 0.22,
+      // Follow the pointer upward freely but only a little downward, so he never stares at the floor.
+      lookPitch: MathUtils.clamp(lookRef.current.y, -1, 0.3) * 0.2,
       stageYaw: group?.rotation.y ?? 0,
     });
 
+    // The laptop sits under the hands on a standing desk; both follow the hands smoothly.
     const laptop = laptopRef.current;
-    if (laptop && group) {
+    const desk = deskRef.current;
+    const propsFrame = propsRef.current;
+    if (laptop && desk && propsFrame) {
       const mid = rig.handsMidpoint(_mid);
       if (mid) {
-        group.worldToLocal(mid);
-        laptop.position.set(mid.x, mid.y - 0.085, mid.z + 0.03);
+        propsFrame.worldToLocal(mid);
+        const k = deskSeededRef.current ? damp(5, dt) : 1;
+        deskSeededRef.current = true;
+        laptop.position.x = MathUtils.lerp(laptop.position.x, mid.x, k);
+        laptop.position.y = MathUtils.lerp(laptop.position.y, mid.y - 0.09, k);
+        laptop.position.z = MathUtils.lerp(laptop.position.z, mid.z + 0.05, k);
+        desk.position.set(0, laptop.position.y - 0.04, laptop.position.z + 0.12);
       }
+    } else {
+      deskSeededRef.current = false;
     }
   });
 
   return (
     <group ref={groupRef}>
       <primitive object={scene} scale={scale} position={[0, floorY - rig.minY * scale, 0]} />
+      {/* Props share the direction the chest faces in the idle stance. */}
+      <group ref={propsRef} rotation={[0, rig.idleYaw, 0]}>
       {gesture === 'type' && (
-        <group ref={laptopRef} rotation={[0.08, 0, 0]}>
+        <group ref={deskRef}>
+          {/* Standing desk: top, front edge strip and two side panels. */}
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[2.1, 0.05, 0.86]} />
+            <meshStandardMaterial color="#F8FAFC" metalness={0.05} roughness={0.55} />
+          </mesh>
+          <mesh position={[0, 0, 0.431]}>
+            <boxGeometry args={[2.1, 0.052, 0.006]} />
+            <meshStandardMaterial color="#10B981" emissive="#10B981" emissiveIntensity={0.25} roughness={0.4} />
+          </mesh>
+          {[-0.98, 0.98].map((x) => (
+            <mesh key={x} position={[x, -0.95, 0.02]} castShadow>
+              <boxGeometry args={[0.05, 1.85, 0.7]} />
+              <meshStandardMaterial color="#E2E8F0" metalness={0.1} roughness={0.5} />
+            </mesh>
+          ))}
+        </group>
+      )}
+      {gesture === 'type' && (
+        <group ref={laptopRef} rotation={[0, 0, 0]}>
           <mesh castShadow>
             <boxGeometry args={[0.56, 0.026, 0.38]} />
             <meshStandardMaterial color="#CBD5E1" metalness={0.75} roughness={0.28} />
@@ -150,6 +188,7 @@ export function RiggedAvatar({
           </group>
         </group>
       )}
+      </group>
     </group>
   );
 }
