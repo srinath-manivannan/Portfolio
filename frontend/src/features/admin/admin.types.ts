@@ -1,8 +1,12 @@
+/** Where the server keeps the owner's edits. Only `file` survives a server restart. */
+export type StorageMode = 'file' | 'temporary' | 'memory';
+
 export interface AdminSessionInfo {
   authenticated: boolean;
   configured: boolean;
   email: string | null;
   expiresAt: string | null;
+  storage?: StorageMode | null;
 }
 
 export interface AuditEntry {

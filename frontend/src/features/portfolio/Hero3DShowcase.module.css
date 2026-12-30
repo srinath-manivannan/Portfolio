@@ -1,3 +1,5 @@
+/* Laid out from the top down (not centred in its height): the page is painted while it is
+   still arriving, and parts that are already on screen must not move as the rest comes in. */
 .stage {
   position: relative;
   width: 100%;
@@ -5,28 +7,65 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .viewport {
   position: relative;
-  width: min(480px, 94vw);
-  height: min(500px, 102vw);
+  width: min(520px, 94vw);
+  height: min(580px, 108vw);
   border-radius: 28px;
 }
 
-.fallbackWrap {
-  width: 100%;
+/* Still picture painted first; fades out once the 3D character is on screen. */
+.poster {
+  position: absolute;
+  top: 0;
+  left: 50%;
   height: 100%;
-  display: grid;
-  place-items: center;
+  width: auto;
+  max-width: none;
+  transform: translateX(-50%);
+  object-fit: contain;
+  opacity: 1;
+  transition: opacity 420ms ease;
+  pointer-events: none;
+  user-select: none;
 }
 
-.fallbackImg {
-  height: min(440px, 90vw);
-  width: auto;
-  object-fit: contain;
-  animation: floatY 5.2s ease-in-out infinite;
+.poster[data-plain='true'] {
+  top: 6%;
+  height: 88%;
+}
+
+.poster[data-hidden='true'] {
+  opacity: 0;
+}
+
+.canvasWrap {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+
+.canvasWrap[data-ready='true'] {
+  opacity: 1;
+}
+
+.startButton {
+  position: absolute !important;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster,
+  .canvasWrap {
+    transition: none;
+  }
 }
 
 .posePill {

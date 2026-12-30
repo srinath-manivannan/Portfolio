@@ -1,7 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { startHeroStage } from './helpers';
 
 const SHOT_DIR =
   process.env.E2E_STATIC_SHOT_DIR || path.join(os.tmpdir(), 'srinath-portfolio-light-audit');
@@ -59,25 +60,26 @@ test('Static Vercel simulation: Light-first premium UI, all 12 routes, zero cras
   // 1. Default LIGHT MODE Hero + Full-body 3D Cartoon Avatar
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/', { waitUntil: 'networkidle' });
-  await expect(page.getByText('EDGE DEMO').first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('RUNS IN BROWSER').first()).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(900);
   await assertHealthyPage();
   await page.screenshot({ path: path.join(SHOT_DIR, '01-hero-wave-light.png'), fullPage: false });
 
+  await startHeroStage(page);
   await page.getByRole('button', { name: 'Coding' }).click();
   await page.waitForTimeout(900);
-  await expect(page.getByAltText(/Coding pose/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Coding' })).toHaveAttribute('aria-pressed', 'true');
   await page.screenshot({ path: path.join(SHOT_DIR, '02-hero-coding-light.png'), fullPage: false });
 
-  await page.getByRole('button', { name: 'Walk' }).click();
+  await page.getByRole('button', { name: 'At ease' }).click();
   await page.waitForTimeout(900);
-  await expect(page.getByAltText(/Walk pose/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'At ease' })).toHaveAttribute('aria-pressed', 'true');
   await page.screenshot({ path: path.join(SHOT_DIR, '02b-hero-walk-light.png'), fullPage: false });
 
   await page.getByRole('button', { name: 'Architect' }).click();
-  await page.getByRole('button', { name: /Spin 3D avatar/i }).click();
+  await page.getByRole('button', { name: '360° Spin' }).click();
   await page.waitForTimeout(700);
-  await expect(page.getByAltText(/Architect pose/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Architect' })).toHaveAttribute('aria-pressed', 'true');
 
   // Dark Mode toggle check
   await page.getByRole('button', { name: /Switch to dark mode/i }).click();
@@ -99,6 +101,8 @@ test('Static Vercel simulation: Light-first premium UI, all 12 routes, zero cras
   await page.getByLabel('Simulate OpenAI Outage').check();
   await page.getByRole('button', { name: 'Ask RAG' }).click();
   await expect(page.getByText(/gemini-failover/i).first()).toBeVisible({ timeout: 8000 });
+  // Honest label: with no server, the engine runs in the visitor's browser
+  await expect(page.getByText('Runs in your browser').first()).toBeVisible();
 
   // 4. /labs/voice
   await page.goto('/labs/voice', { waitUntil: 'networkidle' });
@@ -135,7 +139,13 @@ test('Static Vercel simulation: Light-first premium UI, all 12 routes, zero cras
 
   // 9. /security
   await page.goto('/security', { waitUntil: 'networkidle' });
-  await expect(page.getByText(/217-Rule Compliance Posture/i)).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole('heading', { name: /What this site enforces/i })).toBeVisible({
+    timeout: 8000,
+  });
+  // No API on a static host: the page says so instead of showing settings it cannot know.
+  await expect(page.getByText(/No Python API is answering/i)).toBeVisible();
+  await expect(page.getByText('not answering', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('live-headers-result')).toHaveText(/^(\d+) of \1 match$/);
   await assertHealthyPage();
 
   // 10. /contact
@@ -144,13 +154,24 @@ test('Static Vercel simulation: Light-first premium UI, all 12 routes, zero cras
   await page.getByLabel(/Your Name/i).fill('Recruiter Test');
   await page.getByLabel(/Work Email/i).fill('recruiter@example.com');
   await page.getByLabel(/Message/i).fill('Interested in discussing an AI Architect role.');
-  await page.getByRole('button', { name: 'Send Inquiry' }).click();
-  await expect(page.getByText(/Draft saved locally on screen/i)).toBeVisible({ timeout: 8000 });
+  await page.getByRole('button', { name: 'Send message' }).click();
+  // No backend on a static host: the site must not claim delivery. It hands over an email
+  // draft that holds exactly what was typed.
+  await expect(page.getByText(/send it from your email/i)).toBeVisible({ timeout: 8000 });
+  await expect(page.getByText(/in Srinath's inbox/i)).toHaveCount(0);
+  const draftHref = await page.getByRole('link', { name: 'Open email draft' }).getAttribute('href');
+  expect(draftHref).toMatch(/^mailto:[^?]+@[^?]+\?subject=/);
+  const draftBody = new URLSearchParams((draftHref ?? '').split('?')[1]).get('body') ?? '';
+  expect(draftBody).toContain('Name: Recruiter Test');
+  expect(draftBody).toContain('Email: recruiter@example.com');
+  expect(draftBody).toContain('Interested in discussing an AI Architect role.');
+  // The form keeps what was typed, so nothing is lost if the mail app does not open.
+  await expect(page.getByLabel(/Message/i)).toHaveValue('Interested in discussing an AI Architect role.');
 
   // 11. /admin/dashboard guard redirects to /admin/login
   await page.goto('/admin/dashboard', { waitUntil: 'networkidle' });
   await expect(page).toHaveURL(/\/admin\/login/);
-  await expect(page.getByRole('button', { name: /Backend Required/i })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Server needed to sign in' })).toBeDisabled();
   await assertHealthyPage();
   await page.screenshot({ path: path.join(SHOT_DIR, '06-admin-login-light.png'), fullPage: false });
 

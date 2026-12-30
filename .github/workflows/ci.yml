@@ -11,26 +11,40 @@ permissions:
 
 jobs:
   backend:
-    name: Backend Test & Security Checks
+    name: Backend Test & Security Checks (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.12 is what Vercel runs. 3.11 is what the Docker image runs.
+        python-version: ["3.11", "3.12"]
     defaults:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - name: Install backend dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install "fastapi>=0.115.0" "uvicorn[standard]>=0.32.0" "pydantic>=2.9.0" "httpx>=0.27.0" "pytest>=8.0.0" "ruff>=0.6.0" "pip-audit>=2.7.0"
+          pip install -r ../requirements.txt -r requirements-dev.txt
+      - name: Vercel entry point starts with the runtime packages only
+        # Vercel installs requirements.txt and nothing else. A package the code imports but that
+        # file does not list would stop every API route on the live site.
+        run: |
+          python -m venv /tmp/runtime-only
+          /tmp/runtime-only/bin/pip install -q -r ../requirements.txt
+          cd .. && /tmp/runtime-only/bin/python -c "import sys; sys.path.insert(0, 'api'); import index; assert index.app is not None"
       - name: Run Ruff lint
-        run: ruff check src tests
-      - name: Run pytest suite
-        run: PYTHONPATH=src pytest -v
-      - name: Audit Python dependencies
-        run: pip-audit --ignore-vuln GHSA-none || true
+        run: ruff check src tests ../tools/demo_data
+      - name: Strict type check (mypy)
+        run: PYTHONPATH=src mypy src
+      - name: Run pytest suite with coverage (fails under 94%)
+        run: PYTHONPATH=src pytest -v --cov=app --cov-report=term-missing:skip-covered --cov-fail-under=94
+      - name: Audit Python dependencies (a known vulnerability fails the job)
+        run: pip-audit -r ../requirements.txt --strict
 
   frontend:
     name: Frontend Typecheck, Lint, Test & Build
@@ -39,8 +53,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -48,30 +62,37 @@ jobs:
       - name: Install dependencies cleanly
         run: npm ci
       - name: Strict TypeScript check
-        run: npx tsc --noEmit
+        run: npm run typecheck
       - name: ESLint check
         run: npm run lint
-      - name: Vitest unit tests
-        run: npx vitest run
+      - name: Unit and component tests with coverage (fails under the floors in vitest.config.ts)
+        run: npm run test:coverage
+      - name: Keep the coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-coverage
+          path: frontend/coverage
+          if-no-files-found: ignore
       - name: Production Vite build
         run: npm run build
-      - name: Audit npm dependencies
-        run: npm audit --audit-level=high || true
+      - name: Audit npm dependencies (a high or critical vulnerability fails the job)
+        run: npm audit --audit-level=high
 
   e2e-security:
     name: Playwright E2E & OWASP API Security
     runs-on: ubuntu-latest
     needs: [backend, frontend]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Install Python runtime
-        run: pip install "fastapi>=0.115.0" "uvicorn[standard]>=0.32.0" "pydantic>=2.9.0" "httpx>=0.27.0" "websockets>=12.0"
+        run: pip install -r requirements.txt
       - name: Install frontend and Playwright
         working-directory: frontend
         run: |
@@ -80,7 +101,14 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Start servers and execute Playwright security + E2E suite
         run: |
-          PYTHONPATH=backend/src python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 &
+          # The suite opens every page many times from one address; the default limit of
+          # 120 requests a minute is tested on its own in backend/tests.
+          # The owner password is a throwaway value made for this run only; the owner test
+          # reads the same value from E2E_ADMIN_PASSWORD. Edits go to a temporary store file.
+          export E2E_ADMIN_PASSWORD="$(openssl rand -hex 16)"
+          ADMIN_PASSWORD="$E2E_ADMIN_PASSWORD" SESSION_SECRET="$(openssl rand -hex 32)" \
+            PORTFOLIO_STORE_PATH="$RUNNER_TEMP/portfolio_store.json" \
+            RATE_LIMIT_RPM=5000 PYTHONPATH=backend/src python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 &
           API_PID=$!
           (cd frontend && npx vite preview --host 127.0.0.1 --port 4173 --strictPort) &
           WEB_PID=$!
@@ -92,3 +120,54 @@ jobs:
             sleep 1
           done
           cd frontend && npx playwright test --config=playwright.config.ts
+
+  docker:
+    name: Docker images build and run together
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build both images
+        run: docker compose build --build-arg BUILD_COMMIT="$GITHUB_SHA"
+      - name: Start the stack and wait until both containers report healthy
+        run: docker compose up -d --wait --wait-timeout 180
+      - name: The site, the API behind it and the container settings are as documented
+        run: |
+          set -euo pipefail
+          web=http://127.0.0.1:8080
+
+          # The home page arrives already drawn; another page arrives empty; both carry the security policy.
+          curl -sf "$web/" | grep -q '<h1'
+          curl -sf "$web/systems" | grep -q '<div id="root"></div>'
+          curl -sfI "$web/" | grep -qi 'content-security-policy: .*sha256-'
+
+          # The API answers through the web container, so the browser needs one address only.
+          curl -sf "$web/healthz" | grep -q '"status":"ok"'
+          curl -sf "$web/readyz" | grep -q '"status":"ready"'
+          curl -sf "$web/api/v1/portfolio/profile" | grep -q 'Srinath Manivannan'
+          curl -sf -X POST "$web/api/v1/search/query" -H 'Content-Type: application/json' \
+            -d '{"query":"laptop under 50000","scope":"catalog"}' | grep -q '"ok":true'
+
+          # The API itself is not published on the host.
+          if curl -s -m 3 http://127.0.0.1:8000/healthz >/dev/null; then
+            echo "The API port is published on the host; it must be reachable through the web container only."
+            exit 1
+          fi
+
+          # Both containers: non-root user, read-only file system, every extra privilege dropped.
+          for service in backend frontend; do
+            settings="$(docker inspect -f '{{.Config.User}} {{.HostConfig.ReadonlyRootfs}} {{.HostConfig.CapDrop}}' "$(docker compose ps -q "$service")")"
+            echo "$service: $settings"
+            test "$settings" = "nonroot true [ALL]"
+          done
+
+          # The owner's edits have a folder that the non-root user can write to.
+          docker compose exec -T backend /usr/bin/python3 -c \
+            "import pathlib; p = pathlib.Path('/data/probe'); p.write_text('ok'); assert p.read_text() == 'ok'; p.unlink()"
+      - name: Container logs
+        if: always()
+        run: docker compose logs --no-color | tail -80
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
+

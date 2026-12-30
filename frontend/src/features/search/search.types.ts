@@ -1,3 +1,5 @@
+import type { ServedBy } from '@/shared/honesty/runMode';
+
 export interface SearchEntity {
   label: string;
   value: string;
@@ -36,4 +38,6 @@ export interface SearchResponse {
   totalMs: number;
   totalMatches: number;
   results: SearchResultItem[];
+  /** Set by the client: who actually served this result. */
+  servedBy?: ServedBy;
 }

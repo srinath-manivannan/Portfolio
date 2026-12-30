@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Box,
   Button,
   Chip,
   Grid2,
-  LinearProgress,
   Paper,
   Stack,
   TextField,
@@ -13,6 +12,8 @@ import {
 } from '@mui/material';
 import { FileText, Sparkles, Tag, Truck } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { RunModeChip } from '@/shared/honesty/RunModeChip';
+import { formatMs } from '@/shared/honesty/formatMs';
 import {
   loadExtractSamples,
   runDocumentExtraction,
@@ -36,14 +37,15 @@ export default function ExtractLab() {
     void dispatch(loadExtractSamples());
   }, [dispatch]);
 
+  // Put the first samples into the boxes once, when they arrive. After that the boxes belong
+  // to the visitor: clearing one must leave it empty, not bring the sample back.
+  const seeded = useRef(false);
   useEffect(() => {
-    if (!docText && firstDocContent) {
-      setDocText(firstDocContent);
-    }
-    if (!ticketText && firstTicketText) {
-      setTicketText(firstTicketText);
-    }
-  }, [firstDocContent, firstTicketText, docText, ticketText]);
+    if (seeded.current || !firstDocContent || !firstTicketText) return;
+    seeded.current = true;
+    setDocText((current) => current || firstDocContent);
+    setTicketText((current) => current || firstTicketText);
+  }, [firstDocContent, firstTicketText]);
 
   useEffect(() => {
     if (!docResult && docStatus === 'idle' && docText) {
@@ -64,10 +66,10 @@ export default function ExtractLab() {
       <Grid2 size={{ xs: 12, lg: 6 }}>
         <Paper sx={{ p: 3, height: '100%' }}>
           <Stack spacing={2.2}>
-            <Stack direction="row" spacing={1.2} alignItems="center">
-              <Truck size={20} color="#10B981" />
-              <Box>
-                <Typography variant="h6">Uddlo Freight Document Auto-Fill</Typography>
+            <Stack direction="row" spacing={1.2} alignItems="flex-start">
+              <Truck size={20} color="#10B981" aria-hidden style={{ flexShrink: 0, marginTop: 6 }} />
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="h6" component="h2">Uddlo Freight Document Auto-Fill</Typography>
                 <Typography variant="caption" color="text.secondary">
                   Rate Confirmation / BOL / Invoice → Structured TMS JSON + 15+ Status Workflow
                 </Typography>
@@ -97,13 +99,14 @@ export default function ExtractLab() {
               fullWidth
               value={docText}
               onChange={(e) => setDocText(e.target.value)}
+              inputProps={{ 'aria-label': 'Freight document text' }}
               InputProps={{ sx: { fontFamily: 'var(--font-mono)', fontSize: '0.78rem' } }}
             />
 
             <Button
               variant="contained"
               startIcon={<FileText size={16} />}
-              disabled={docStatus === 'loading'}
+              disabled={docStatus === 'loading' || docText.trim() === ''}
               onClick={() => void dispatch(runDocumentExtraction(docText))}
             >
               Extract Structured Fields
@@ -122,10 +125,10 @@ export default function ExtractLab() {
                   <Chip
                     size="small"
                     variant="outlined"
-                    label={`avg conf ${Math.round(docResult.avgConfidence * 100)}%`}
+                    label={`${formatMs(docResult.latencyMs)} · measured`}
                     className="mono"
                   />
-                  <Chip size="small" variant="outlined" label={`${docResult.latencyMs} ms`} className="mono" />
+                  <RunModeChip servedBy={docResult.servedBy} />
                 </Stack>
 
                 <Grid2 container spacing={1}>
@@ -144,10 +147,10 @@ export default function ExtractLab() {
                             {field.label}
                           </Typography>
                           <Typography variant="caption" color="primary.main" className="mono">
-                            {Math.round(field.confidence * 100)}%
+                            found
                           </Typography>
                         </Stack>
-                        <Typography variant="body2" fontWeight={600} noWrap>
+                        <Typography variant="body2" fontWeight={600} sx={{ overflowWrap: 'anywhere' }}>
                           {field.value}
                         </Typography>
                       </Box>
@@ -182,13 +185,13 @@ export default function ExtractLab() {
       <Grid2 size={{ xs: 12, lg: 6 }}>
         <Paper sx={{ p: 3, height: '100%' }}>
           <Stack spacing={2.2}>
-            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
-              <Stack direction="row" spacing={1.2} alignItems="center">
-                <Tag size={20} color="#818CF8" />
-                <Box>
-                  <Typography variant="h6">Two-Tier AI Ticket Classifier</Typography>
+            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={1.2} alignItems="flex-start" sx={{ minWidth: 0, flex: '1 1 240px' }}>
+                <Tag size={20} color="#818CF8" aria-hidden style={{ flexShrink: 0, marginTop: 6 }} />
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="h6" component="h2">Two-Tier AI Ticket Classifier</Typography>
                   <Typography variant="caption" color="text.secondary">
-                    95% top-1 accuracy (38/40) · 25–42% fewer LLM calls via Tier-1 fast path
+                    At work: 95% accuracy (38/40 test issues), 25–42% fewer LLM calls. This demo routes by rules only.
                   </Typography>
                 </Box>
               </Stack>
@@ -196,7 +199,7 @@ export default function ExtractLab() {
                 <Chip
                   size="small"
                   color="primary"
-                  label={`Session saved: ${savedPct}%`}
+                  label={`Routed by rules this session: ${savedPct}%`}
                   className="mono"
                 />
               )}
@@ -226,13 +229,14 @@ export default function ExtractLab() {
               value={ticketText}
               onChange={(e) => setTicketText(e.target.value)}
               placeholder="Paste a support ticket in English, Tamil, or Tanglish..."
+              inputProps={{ 'aria-label': 'Support ticket text' }}
             />
 
             <Button
               variant="contained"
               color="secondary"
               startIcon={<Sparkles size={16} />}
-              disabled={ticketStatus === 'loading'}
+              disabled={ticketStatus === 'loading' || ticketText.trim() === ''}
               onClick={() => void dispatch(runTicketClassification(ticketText))}
             >
               Classify &amp; Route Ticket
@@ -240,9 +244,12 @@ export default function ExtractLab() {
 
             {ticketResult && (
               <Stack spacing={2}>
-                <Alert severity={ticketResult.llmCallSaved ? 'success' : 'info'}>
+                <Alert severity={ticketResult.needsLlm ? 'info' : 'success'}>
                   <strong>{ticketResult.tier}</strong> — {ticketResult.rationale}
                 </Alert>
+                <Box>
+                  <RunModeChip servedBy={ticketResult.servedBy} />
+                </Box>
 
                 <Grid2 container spacing={1.5}>
                   <Grid2 size={6}>
@@ -250,7 +257,7 @@ export default function ExtractLab() {
                       <Typography variant="caption" color="text.secondary" className="mono">
                         CATEGORY
                       </Typography>
-                      <Typography variant="subtitle2" fontWeight={700}>
+                      <Typography variant="subtitle2" component="p" fontWeight={700}>
                         {ticketResult.category}
                       </Typography>
                     </Paper>
@@ -260,7 +267,7 @@ export default function ExtractLab() {
                       <Typography variant="caption" color="text.secondary" className="mono">
                         PRIORITY / SLA
                       </Typography>
-                      <Typography variant="subtitle2" fontWeight={700}>
+                      <Typography variant="subtitle2" component="p" fontWeight={700}>
                         {ticketResult.priority} · {ticketResult.slaTarget}
                       </Typography>
                     </Paper>
@@ -270,7 +277,7 @@ export default function ExtractLab() {
                       <Typography variant="caption" color="text.secondary" className="mono">
                         ASSIGNED TEAM
                       </Typography>
-                      <Typography variant="subtitle2" fontWeight={700}>
+                      <Typography variant="subtitle2" component="p" fontWeight={700}>
                         {ticketResult.assignedTeam}
                       </Typography>
                     </Paper>
@@ -278,29 +285,30 @@ export default function ExtractLab() {
                   <Grid2 size={6}>
                     <Paper variant="outlined" sx={{ p: 1.5 }}>
                       <Typography variant="caption" color="text.secondary" className="mono">
-                        EST. LATENCY / LANG
+                        MEASURED TIME / LANGUAGE
                       </Typography>
-                      <Typography variant="subtitle2" fontWeight={700} className="mono">
-                        {ticketResult.estimatedLatencyMs} ms · {ticketResult.language}
+                      <Typography variant="subtitle2" component="p" fontWeight={700} className="mono">
+                        {formatMs(ticketResult.latencyMs)} · {ticketResult.language}
                       </Typography>
                     </Paper>
                   </Grid2>
                 </Grid2>
 
                 <Box>
-                  <Stack direction="row" justifyContent="space-between" mb={0.5}>
-                    <Typography variant="caption" className="mono" color="text.secondary">
-                      TOP-1 CONFIDENCE
-                    </Typography>
-                    <Typography variant="caption" className="mono" color="primary.main">
-                      {Math.round(ticketResult.confidence * 100)}%
-                    </Typography>
+                  <Typography variant="caption" className="mono" color="text.secondary" display="block" mb={0.6}>
+                    KEYWORDS THE RULES MATCHED ({ticketResult.matchedSignals.length})
+                  </Typography>
+                  <Stack direction="row" spacing={0.6} flexWrap="wrap" useFlexGap>
+                    {ticketResult.matchedSignals.length > 0 ? (
+                      ticketResult.matchedSignals.map((signal) => (
+                        <Chip key={signal} size="small" variant="outlined" label={signal} className="mono" />
+                      ))
+                    ) : (
+                      <Typography variant="body2" color="text.secondary">
+                        None.
+                      </Typography>
+                    )}
                   </Stack>
-                  <LinearProgress
-                    variant="determinate"
-                    value={Math.round(ticketResult.confidence * 100)}
-                    sx={{ height: 6, borderRadius: 4 }}
-                  />
                 </Box>
 
                 <Typography variant="caption" color="text.secondary">

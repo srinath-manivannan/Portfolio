@@ -1,8 +1,7 @@
 import { API_ENDPOINTS } from '@/shared/api/endpoints';
-import { probeBackendHealth, queuedGet, setBackendAvailable } from '@/shared/api/httpClient';
+import { queuedGet, setBackendAvailable } from '@/shared/api/httpClient';
 import {
   FALLBACK_EXPERIENCES,
-  FALLBACK_POSTURE,
   FALLBACK_PROFILE,
   FALLBACK_PROJECTS,
   FALLBACK_REPOS,
@@ -17,77 +16,84 @@ import type {
   SkillGroup,
 } from '@/shared/types/portfolio.types';
 
-export interface PortfolioSnapshot {
+/** Shape of `GET /portfolio/snapshot`: every section the first screen needs, in one reply. */
+export interface SnapshotPayload {
   profile: ProfileBundle;
   experiences: ExperienceItem[];
   projects: ProjectItem[];
   repos: GithubRepoItem[];
   skills: SkillGroup[];
   posture: SecurityPosture;
+}
+
+export interface PortfolioSnapshot extends Omit<SnapshotPayload, 'posture'> {
+  /** Facts from the running API; null when the site runs without one. */
+  posture: SecurityPosture | null;
   backendLive: boolean;
 }
 
-export async function fetchPortfolioSnapshot(): Promise<PortfolioSnapshot> {
-  const isLive = await probeBackendHealth();
-  if (!isLive) {
-    return {
-      profile: FALLBACK_PROFILE,
-      experiences: FALLBACK_EXPERIENCES,
-      projects: FALLBACK_PROJECTS,
-      repos: FALLBACK_REPOS,
-      skills: FALLBACK_SKILLS,
-      posture: FALLBACK_POSTURE,
-      backendLive: false,
-    };
-  }
+/** The data bundled with the site. Shown at once, and kept when no backend answers. */
+export function bundledSnapshot(): PortfolioSnapshot {
+  return {
+    profile: FALLBACK_PROFILE,
+    experiences: FALLBACK_EXPERIENCES,
+    projects: FALLBACK_PROJECTS,
+    repos: FALLBACK_REPOS,
+    skills: FALLBACK_SKILLS,
+    posture: null,
+    backendLive: false,
+  };
+}
 
+/** True only when the API's own settings report has every field the Security page shows. */
+export function isSecurityPosture(value: unknown): value is SecurityPosture {
+  if (typeof value !== 'object' || value === null) return false;
+  const p = value as Record<string, unknown>;
+  const llm = (typeof p.llm === 'object' && p.llm !== null ? p.llm : {}) as Record<string, unknown>;
+  const numbers = ['rateLimitRpm', 'maxRequestBytes', 'corsOriginCount', 'sessionTtlMinutes'];
+  const flags = ['trustsProxyHeaders', 'contactDelivery', 'apiDocsEnabled'];
+  return (
+    typeof p.apiVersion === 'string' &&
+    typeof p.environment === 'string' &&
+    numbers.every((key) => typeof p[key] === 'number' && Number.isFinite(p[key])) &&
+    flags.every((key) => typeof p[key] === 'boolean') &&
+    Array.isArray(p.activeHeaders) &&
+    p.activeHeaders.every((header) => typeof header === 'string') &&
+    typeof llm.primary === 'string' &&
+    typeof llm.failover === 'string'
+  );
+}
+
+/** True only when every section is present and has the expected basic shape. */
+export function isCompleteSnapshot(data: unknown): data is SnapshotPayload {
+  if (typeof data !== 'object' || data === null) return false;
+  const s = data as Partial<SnapshotPayload>;
+  return (
+    Array.isArray(s.profile?.roleLenses) &&
+    s.profile.roleLenses.length > 0 &&
+    Array.isArray(s.experiences) &&
+    Array.isArray(s.projects) &&
+    Array.isArray(s.repos) &&
+    Array.isArray(s.skills) &&
+    isSecurityPosture(s.posture)
+  );
+}
+
+/**
+ * Loads the portfolio data with a single request. That request doubles as the backend
+ * check: a complete reply means the API is live, anything else means the site runs on its
+ * bundled data and in-browser engines.
+ */
+export async function fetchPortfolioSnapshot(): Promise<PortfolioSnapshot> {
   try {
-    const [profileRes, expRes, projRes, reposRes, skillsRes, postureRes] = await Promise.all([
-      queuedGet<ProfileBundle>(API_ENDPOINTS.portfolio.profile),
-      queuedGet<ExperienceItem[]>(API_ENDPOINTS.portfolio.experience),
-      queuedGet<ProjectItem[]>(API_ENDPOINTS.portfolio.projects),
-      queuedGet<GithubRepoItem[]>(API_ENDPOINTS.portfolio.repos),
-      queuedGet<SkillGroup[]>(API_ENDPOINTS.portfolio.skills),
-      queuedGet<SecurityPosture>(API_ENDPOINTS.portfolio.securityPosture),
-    ]);
-    if (
-      !profileRes.data?.roleLenses?.length ||
-      !Array.isArray(expRes.data) ||
-      !Array.isArray(projRes.data) ||
-      !Array.isArray(reposRes.data) ||
-      !Array.isArray(skillsRes.data) ||
-      !postureRes.data?.pillars
-    ) {
-      setBackendAvailable(false);
-      return {
-        profile: FALLBACK_PROFILE,
-        experiences: FALLBACK_EXPERIENCES,
-        projects: FALLBACK_PROJECTS,
-        repos: FALLBACK_REPOS,
-        skills: FALLBACK_SKILLS,
-        posture: FALLBACK_POSTURE,
-        backendLive: false,
-      };
+    const reply = await queuedGet<unknown>(API_ENDPOINTS.portfolio.snapshot, { retries: 0 });
+    if (isCompleteSnapshot(reply.data)) {
+      setBackendAvailable(true);
+      return { ...reply.data, backendLive: true };
     }
-    return {
-      profile: profileRes.data,
-      experiences: expRes.data,
-      projects: projRes.data,
-      repos: reposRes.data,
-      skills: skillsRes.data,
-      posture: postureRes.data,
-      backendLive: true,
-    };
   } catch {
-    setBackendAvailable(false);
-    return {
-      profile: FALLBACK_PROFILE,
-      experiences: FALLBACK_EXPERIENCES,
-      projects: FALLBACK_PROJECTS,
-      repos: FALLBACK_REPOS,
-      skills: FALLBACK_SKILLS,
-      posture: FALLBACK_POSTURE,
-      backendLive: false,
-    };
+    // Fall through: no backend, an old backend, or a reply that is not the API's JSON.
   }
+  setBackendAvailable(false);
+  return bundledSnapshot();
 }

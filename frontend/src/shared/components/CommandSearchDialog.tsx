@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import {
   Box,
   Chip,
@@ -7,6 +7,7 @@ import {
   DialogContent,
   InputAdornment,
   List,
+  ListItem,
   ListItemButton,
   ListItemText,
   Stack,
@@ -17,6 +18,7 @@ import { ArrowRight, Search } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { setCommandOpen } from '@/shared/state/uiSlice';
 import { runMultilingualSearch } from '@/features/search/searchService';
+import { formatMs } from '@/shared/honesty/formatMs';
 import type { SearchResponse } from '@/features/search/search.types';
 
 const QUICK_ROUTES = [
@@ -26,7 +28,8 @@ const QUICK_ROUTES = [
   { title: '3D Warehouse Layout Planner', subtitle: 'Three.js Orbit + Fit Check + QR Labels', route: '/labs/warehouse' },
   { title: 'Document Auto-Fill & Ticket Classifier', subtitle: 'Uddlo TMS + Poorvika 2-tier triage', route: '/labs/extract' },
   { title: 'Systems & GitHub Archive', subtitle: 'Architecture blueprints + 12 public repos', route: '/systems' },
-  { title: 'Security & 217-Rule Posture', subtitle: 'OWASP headers, Distroless & live queue metrics', route: '/security' },
+  { title: 'Security checks', subtitle: 'Live header check, API refusal tests, every rule with its test', route: '/security' },
+  { title: 'Metrics and methods', subtitle: 'Every number, its baseline and its test size', route: '/metrics' },
 ];
 
 export function CommandSearchDialog() {
@@ -74,8 +77,9 @@ export function CommandSearchDialog() {
       onClose={handleClose}
       fullWidth
       maxWidth="sm"
-      aria-label="Global multilingual command search"
-      PaperProps={{ sx: { borderRadius: 3, overflow: 'hidden' } }}
+      // The name must sit on the element that has role="dialog" (the paper), or screen
+      // readers announce an unnamed dialog.
+      PaperProps={{ sx: { borderRadius: 3, overflow: 'hidden' }, 'aria-label': 'Search this site' }}
     >
       <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
         <TextField
@@ -85,6 +89,7 @@ export function CommandSearchDialog() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search in English, தமிழ், or Tanglish (e.g. '20k kulla phone', 'uddlo')..."
+          inputProps={{ 'aria-label': 'Search in English, Tamil or Tanglish' }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
@@ -104,46 +109,55 @@ export function CommandSearchDialog() {
                 className="mono"
               />
             )}
-            <Chip size="small" variant="outlined" label={`${result.totalMs} ms`} className="mono" />
+            <Chip size="small" variant="outlined" label={formatMs(result.totalMs)} className="mono" />
           </Stack>
         )}
       </Box>
 
+      {/* Tells a screen reader how the search went, without moving the focus out of the box. */}
+      <Box role="status" aria-live="polite" className="sr-only">
+        {!query.trim()
+          ? ''
+          : result
+            ? `${result.results.length} result${result.results.length === 1 ? '' : 's'}`
+            : 'Searching'}
+      </Box>
+
       <DialogContent sx={{ p: 1, maxHeight: 380 }}>
         {!query.trim() ? (
-          <List dense>
+          <List dense aria-label="Quick links">
             {QUICK_ROUTES.map((item) => (
-              <ListItemButton key={item.route} onClick={() => handleSelect(item.route)} sx={{ borderRadius: 2 }}>
-                <ListItemText primary={item.title} secondary={item.subtitle} />
-                <ArrowRight size={15} />
-              </ListItemButton>
+              <ListItem key={item.route} disablePadding>
+                <ListItemButton onClick={() => handleSelect(item.route)} sx={{ borderRadius: 2 }}>
+                  <ListItemText primary={item.title} secondary={item.subtitle} />
+                  <ArrowRight size={15} aria-hidden="true" />
+                </ListItemButton>
+              </ListItem>
             ))}
           </List>
         ) : result && result.results.length > 0 ? (
-          <List dense>
+          <List dense aria-label="Search results">
             {result.results.map((hit) => (
-              <ListItemButton
-                key={`${hit.kind}-${hit.id}`}
-                onClick={() => handleSelect(hit.route)}
-                sx={{ borderRadius: 2 }}
-              >
-                <ListItemText
-                  primary={
-                    <Stack direction="row" spacing={1} alignItems="center">
-                      <span>{hit.title}</span>
-                      {hit.priceInr && (
-                        <Chip
-                          size="small"
-                          color="primary"
-                          label={`₹${hit.priceInr.toLocaleString('en-IN')}`}
-                        />
-                      )}
-                    </Stack>
-                  }
-                  secondary={`${hit.kind.toUpperCase()} · ${hit.subtitle} · score ${hit.score}`}
-                />
-                <ArrowRight size={15} />
-              </ListItemButton>
+              <ListItem key={`${hit.kind}-${hit.id}`} disablePadding>
+                <ListItemButton onClick={() => handleSelect(hit.route)} sx={{ borderRadius: 2 }}>
+                  <ListItemText
+                    primary={
+                      <Stack direction="row" spacing={1} alignItems="center">
+                        <span>{hit.title}</span>
+                        {hit.priceInr && (
+                          <Chip
+                            size="small"
+                            color="primary"
+                            label={`₹${hit.priceInr.toLocaleString('en-IN')}`}
+                          />
+                        )}
+                      </Stack>
+                    }
+                    secondary={`${hit.kind.toUpperCase()} · ${hit.subtitle} · score ${hit.score}`}
+                  />
+                  <ArrowRight size={15} aria-hidden="true" />
+                </ListItemButton>
+              </ListItem>
             ))}
           </List>
         ) : (

@@ -78,7 +78,6 @@ export interface ProfileBundle {
   providers: {
     gemini: string;
     openai: string;
-    pinecone: string;
   };
 }
 
@@ -142,33 +141,29 @@ export interface SkillGroup {
   skills: Array<{ name: string; level: string }>;
 }
 
-export interface SecurityPillar {
-  id: string;
-  ruleRange: string;
-  title: string;
-  status: string;
-  detail: string;
-}
-
+/**
+ * Facts the running API reports about itself (`GET /portfolio/security-posture`).
+ * There is no posture when no backend answers: a static host has no API to describe.
+ */
 export interface SecurityPosture {
-  status: string;
   apiVersion: string;
   environment: string;
   rateLimitRpm: number;
   maxRequestBytes: number;
   corsOriginCount: number;
-  browserStorageAllowed: boolean;
-  containerBase: string;
+  trustsProxyHeaders: boolean;
+  sessionTtlMinutes: number;
+  contactDelivery: boolean;
+  apiDocsEnabled: boolean;
   activeHeaders: string[];
-  pillars: SecurityPillar[];
-  providerMode: {
-    vectorIndex: string;
-    primaryLlm: string;
-    failoverLlm: string;
-  };
+  llm: { primary: string; failover: string };
 }
 
 export type RequestStatus = 'idle' | 'loading' | 'succeeded' | 'failed';
-export type BackendMode = 'checking' | 'live' | 'edge-demo';
+/**
+ * Whether the FastAPI server answers on this address.
+ * `in-browser`: it does not, so the demos run on the copy of the engine inside the page.
+ */
+export type BackendMode = 'checking' | 'live' | 'in-browser';
 
 export type UnusedMiddleware = Middleware;

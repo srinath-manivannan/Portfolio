@@ -103,7 +103,7 @@ export async function queuedPost<TBody, TResult>(
 ): Promise<ApiEnvelope<TResult>> {
   return requestQueue.enqueue<ApiEnvelope<TResult>>(
     async (signal) => {
-      // Never auto-retry non-idempotent POST writes (Rule 69)
+      // Never auto-retry non-idempotent POST writes
       const resp = await httpClient.post<unknown>(url, body, { signal });
       const ct = String(resp.headers?.['content-type'] ?? '');
       return assertApiEnvelope<TResult>(resp.data, ct);
@@ -118,7 +118,10 @@ export async function probeBackendHealth(): Promise<boolean> {
   }
   healthProbePromise = (async () => {
     try {
-      const resp = await axios.get<unknown>(getHealthCheckUrl(), { timeout: 2200 });
+      // Through the queue like every other call, so the page never has two API requests open.
+      const resp = await requestQueue.enqueue((signal) =>
+        axios.get<unknown>(getHealthCheckUrl(), { timeout: 2200, signal }),
+      );
       const ct = String(resp.headers?.['content-type'] ?? '');
       const env = assertApiEnvelope<{ status?: string }>(resp.data, ct);
       const live = resp.status === 200 && env.data?.status === 'ok';

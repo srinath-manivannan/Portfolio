@@ -1,31 +1,49 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Link as RouterLink, useLocation } from 'react-router-dom';
-import {
-  Box,
-  Button,
-  Chip,
-  Container,
-  Drawer,
-  IconButton,
-  Stack,
-  Tooltip,
-  Typography,
-  useTheme,
-} from '@mui/material';
-import { Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Link as RouterLink, useLocation } from 'react-router';
+import { Box, Button, Chip, Container, IconButton, Stack, Typography, useTheme } from '@mui/material';
+import { Menu, Moon, Search, Sun } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { setCommandOpen, toggleColorMode } from '@/shared/state/uiSlice';
-import { CommandSearchDialog } from '@/shared/components/CommandSearchDialog';
+import { isNavItemActive, NAV_ITEMS } from '@/shared/components/navItems';
+import { SiteFooter } from '@/shared/components/SiteFooter';
+import { applyRouteMeta } from '@/shared/seo/routeTitles';
+import { useRoleLensUrlSync } from '@/shared/state/useRoleLensUrlSync';
+import type { BackendMode } from '@/shared/types/portfolio.types';
 import styles from '@/shared/components/AppShell.module.css';
 
-const NAV_ITEMS = [
-  { label: 'Overview', to: '/' },
-  { label: 'AI Labs', to: '/labs/search' },
-  { label: 'Systems', to: '/systems' },
-  { label: 'Experience', to: '/experience' },
-  { label: 'Security', to: '/security' },
-  { label: 'Contact', to: '/contact' },
-];
+/** What the header chip says about where the demo answers come from. */
+const STATUS_TEXT: Record<BackendMode, { label: string; detail: string }> = {
+  live: { label: 'FASTAPI LIVE', detail: 'The demos are answered by the FastAPI server.' },
+  checking: { label: 'CHECKING API', detail: 'Checking whether the FastAPI server answers.' },
+  'in-browser': {
+    label: 'RUNS IN BROWSER',
+    detail: 'The FastAPI server was not reached. The demos run on a copy of the same engine in your browser.',
+  },
+};
+
+// The search dialog and the phone menu are not needed to show a page, and they bring the text
+// field, list, dialog and drawer code with them. They are fetched the first time they are
+// asked for. Pointing at, touching or tabbing to their button starts the download, so the
+// dialog is usually ready by the time the click arrives.
+const loadSearchDialog = () => import('@/shared/components/CommandSearchDialog');
+const loadMobileNav = () => import('@/shared/components/MobileNavDrawer');
+const CommandSearchDialog = lazy(() => loadSearchDialog().then((module) => ({ default: module.CommandSearchDialog })));
+const MobileNavDrawer = lazy(loadMobileNav);
+
+/** Props that start a download as soon as the visitor shows they are about to press a button. */
+const warmUpOn = (load: () => Promise<unknown>) => {
+  const start = (): void => void load().catch(() => undefined);
+  return { onPointerEnter: start, onTouchStart: start, onFocus: start };
+};
+
+/** True from the first time `value` is true. A dialog stays mounted after its first use. */
+function useLatch(value: boolean): boolean {
+  const [latched, setLatched] = useState(value);
+  useEffect(() => {
+    if (value) setLatched(true);
+  }, [value]);
+  return latched || value;
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const theme = useTheme();
@@ -34,8 +52,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const colorMode = useAppSelector((s) => s.ui.colorMode);
+  const commandOpen = useAppSelector((s) => s.ui.commandOpen);
   const backendMode = useAppSelector((s) => s.portfolio.backendMode);
   const profile = useAppSelector((s) => s.portfolio.profile);
+  const searchWanted = useLatch(commandOpen);
+  const menuWanted = useLatch(mobileOpen);
+
+  useRoleLensUrlSync();
+
+  useEffect(() => {
+    applyRouteMeta(location.pathname);
+  }, [location.pathname]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -48,19 +75,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [dispatch]);
 
-  const isActive = (to: string) => {
-    if (to === '/') return location.pathname === '/';
-    if (to.startsWith('/labs')) return location.pathname.startsWith('/labs');
-    return location.pathname.startsWith(to);
-  };
+  const isActive = (to: string): boolean => isNavItemActive(to, location.pathname);
 
   const isDark = theme.palette.mode === 'dark';
-  const statusLabel =
-    backendMode === 'live'
-      ? 'FASTAPI LIVE'
-      : backendMode === 'checking'
-        ? 'SYNCING'
-        : 'EDGE DEMO';
+  const status = STATUS_TEXT[backendMode];
+  const statusLabel = status.label;
   const statusColor = backendMode === 'live' ? '#10B981' : '#818CF8';
 
   return (
@@ -114,7 +133,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 SM
               </Box>
               <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-                <Typography variant="subtitle2" fontWeight={700} lineHeight={1.1}>
+                <Typography variant="subtitle2" component="span" display="block" fontWeight={700} lineHeight={1.1}>
                   {profile.name}
                 </Typography>
                 <Typography
@@ -122,7 +141,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   color="text.secondary"
                   sx={{ fontFamily: 'var(--font-mono)', fontSize: '0.68rem' }}
                 >
-                  AI SYSTEMS ENGINEER
+                  FULL-STACK AI ENGINEER
                 </Typography>
               </Box>
             </Stack>
@@ -141,9 +160,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     key={item.to}
                     component={RouterLink}
                     to={item.to}
+                    aria-current={active ? 'page' : undefined}
                     className={styles.navLink}
                     sx={{
-                      color: active ? 'primary.main' : 'text.secondary',
+                      color: active ? (isDark ? 'primary.main' : 'primary.dark') : 'text.secondary',
                       bgcolor: active ? 'rgba(16, 185, 129, 0.1)' : 'transparent',
                       '&:hover': {
                         color: 'text.primary',
@@ -164,8 +184,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 variant="outlined"
                 size="small"
                 onClick={() => dispatch(setCommandOpen(true))}
+                {...warmUpOn(loadSearchDialog)}
                 startIcon={<Search size={14} />}
-                aria-label="Open multilingual command search"
+                aria-keyshortcuts="Control+K Meta+K"
                 sx={{
                   borderColor: 'divider',
                   color: 'text.secondary',
@@ -178,8 +199,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                   },
                 }}
               >
+                <span className="sr-only">Open the site search.</span>
                 <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' }, fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
-                  Search AI...
+                  Search site
                 </Box>
                 <Box
                   component="kbd"
@@ -198,24 +220,25 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Box>
               </Button>
 
-              <Tooltip title="Active API runtime mode">
-                <Chip
-                  size="small"
-                  variant="outlined"
-                  label={
-                    <Stack direction="row" spacing={0.75} alignItems="center">
-                      <span
-                        className={styles.pulseDot}
-                        style={{ backgroundColor: statusColor }}
-                      />
-                      <span className="mono" style={{ fontSize: '0.68rem' }}>
-                        {statusLabel}
-                      </span>
-                    </Stack>
-                  }
-                  sx={{ display: { xs: 'none', md: 'inline-flex' }, borderColor: 'divider' }}
-                />
-              </Tooltip>
+              <Chip
+                size="small"
+                variant="outlined"
+                label={
+                  <Stack direction="row" spacing={0.75} alignItems="center">
+                    <span className={styles.pulseDot} style={{ backgroundColor: statusColor }} />
+                    {/* As wide as the longest of the three labels (15 letters), so the chip
+                        keeps its width, and the search box beside it its place, when the label
+                        changes. */}
+                    <span className="mono" style={{ fontSize: '0.68rem', display: 'inline-block', minWidth: '15ch' }}>
+                      {statusLabel}
+                    </span>
+                  </Stack>
+                }
+                role="status"
+                title={status.detail}
+                aria-label={`${statusLabel}. ${status.detail}`}
+                sx={{ display: { xs: 'none', md: 'inline-flex' }, borderColor: 'divider' }}
+              />
 
               <IconButton
                 size="small"
@@ -229,7 +252,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               <IconButton
                 size="small"
                 onClick={() => setMobileOpen(true)}
+                {...warmUpOn(loadMobileNav)}
                 aria-label="Open navigation menu"
+                aria-haspopup="dialog"
+                aria-expanded={mobileOpen}
                 sx={{
                   display: { xs: 'inline-flex', lg: 'none' },
                   border: '1px solid',
@@ -245,116 +271,29 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Container>
       </Box>
 
-      <Drawer anchor="right" open={mobileOpen} onClose={() => setMobileOpen(false)}>
-        <Box sx={{ width: 280, p: 2.5 }}>
-          <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
-            <Typography variant="subtitle1" fontWeight={700}>
-              Navigation
-            </Typography>
-            <IconButton onClick={() => setMobileOpen(false)} aria-label="Close navigation menu">
-              <X size={18} />
-            </IconButton>
-          </Stack>
-          <Stack spacing={0.75}>
-            {NAV_ITEMS.map((item) => (
-              <Button
-                key={item.to}
-                component={RouterLink}
-                to={item.to}
-                onClick={() => setMobileOpen(false)}
-                variant={isActive(item.to) ? 'contained' : 'text'}
-                sx={{ justifyContent: 'flex-start' }}
-              >
-                {item.label}
-              </Button>
-            ))}
-          </Stack>
-          <Chip
-            size="small"
-            variant="outlined"
-            label={`Mode: ${statusLabel}`}
-            sx={{ mt: 3, fontFamily: 'var(--font-mono)' }}
+      {menuWanted && (
+        <Suspense fallback={null}>
+          <MobileNavDrawer
+            open={mobileOpen}
+            onClose={() => setMobileOpen(false)}
+            pathname={location.pathname}
+            statusLabel={statusLabel}
+            statusDetail={status.detail}
           />
-        </Box>
-      </Drawer>
+        </Suspense>
+      )}
 
       <Box component="main" id="main-content" className={styles.main}>
         {children}
       </Box>
 
-      <Box
-        component="footer"
-        sx={{
-          borderTop: '1px solid',
-          borderColor: 'divider',
-          py: 4,
-          mt: 8,
-        }}
-      >
-        <Container maxWidth="xl">
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            justifyContent="space-between"
-            alignItems={{ xs: 'flex-start', sm: 'center' }}
-            spacing={2}
-          >
-            <Box>
-              <Typography variant="subtitle2" fontWeight={700}>
-                {profile.name} · {profile.location}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Built with React, Strict TypeScript, MUI v6, Redux Toolkit, Three.js &amp; Python FastAPI · 217-Rule Compliant
-              </Typography>
-            </Box>
-            <Stack direction="row" spacing={2}>
-              <Typography
-                component="a"
-                href={profile.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="caption"
-                color="text.secondary"
-                sx={{ textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
-              >
-                GitHub
-              </Typography>
-              <Typography
-                component="a"
-                href={profile.linkedinUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="caption"
-                color="text.secondary"
-                sx={{ textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
-              >
-                LinkedIn
-              </Typography>
-              <Typography
-                component="a"
-                href={profile.uddloUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="caption"
-                color="text.secondary"
-                sx={{ textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
-              >
-                Uddlo TMS
-              </Typography>
-              <Typography
-                component={RouterLink}
-                to="/admin/login"
-                variant="caption"
-                color="text.secondary"
-                sx={{ textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
-              >
-                Owner Login
-              </Typography>
-            </Stack>
-          </Stack>
-        </Container>
-      </Box>
+      <SiteFooter profile={profile} />
 
-      <CommandSearchDialog />
+      {searchWanted && (
+        <Suspense fallback={null}>
+          <CommandSearchDialog />
+        </Suspense>
+      )}
     </Box>
   );
 }

@@ -1,4 +1,4 @@
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router';
 import {
   Box,
   Button,
@@ -10,31 +10,17 @@ import {
   Typography,
   useTheme,
 } from '@mui/material';
-import {
-  ArrowRight,
-  Award,
-  Box as BoxIcon,
-  Database,
-  ExternalLink,
-  FileText,
-  Github,
-  Mic,
-  Search,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowRight, Award, Check, Download, ExternalLink, Github, Link2, MapPin, Sparkles } from 'lucide-react';
+import { useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { setRoleLens } from '@/shared/state/uiSlice';
+import { ROLE_PARAM, roleParamFor } from '@/shared/state/roleParam';
+import { HERO_STAGE_HEIGHT_WIDE } from '@/features/portfolio/avatarConfig';
+import { FIRST_SCREEN_END_ID } from '@/prerender/firstScreen';
 import { Hero3DShowcase } from '@/features/portfolio/Hero3DShowcase';
-
-const LAB_CARDS = [
-  { id: 'search', title: 'Multilingual AI Search', badge: '~420 ms · 97.5% Acc', desc: 'Query in English, Tamil (தமிழ்), or Tanglish with live GLiNER-style entity extraction, budget gate, and hybrid BM25+Vector ranking.', route: '/labs/search', icon: Search, accent: '#059669' },
-  { id: 'rag', title: 'RAG Engine & Failover', badge: 'OpenAI → Gemini', desc: 'Grounded Q&A with chunk similarity X-Ray, inline citations, and a live circuit-breaker toggle simulating primary LLM outage.', route: '/labs/rag', icon: Database, accent: '#4F46E5' },
-  { id: 'voice', title: 'Voice-to-Voice & Dictate', badge: '<300 ms Barge-In', desc: 'Speak in en-IN/ta-IN or trigger scenarios with reactive waveform, live tool-calling trace, interrupt timing, and -55% cost telemetry.', route: '/labs/voice', icon: Mic, accent: '#0D9488' },
-  { id: 'warehouse', title: '3D Warehouse Planner', badge: 'Three.js + QR Labels', desc: 'Split 2D blueprint and interactive 3D orbit racks with volumetric SKU fit checking, heatmap utilization, and printable QR bin labels.', route: '/labs/warehouse', icon: BoxIcon, accent: '#D97706' },
-  { id: 'extract', title: 'Doc Auto-Fill & Classifier', badge: '95% Acc · -42% Calls', desc: 'Extract US freight Rate Confirmations into a 15-status TMS workflow and run 2-tier EN/TA/Tanglish ticket triage.', route: '/labs/extract', icon: FileText, accent: '#0284C7' },
-  { id: 'security', title: '217-Rule Security Room', badge: 'Distroless · OWASP', desc: 'Inspect live FastAPI health probes, active OWASP headers, single-active-request Axios queue telemetry, and CI security gates.', route: '/security', icon: ShieldCheck, accent: '#7C3AED' },
-];
+import { HomeLabsSection } from '@/features/portfolio/HomeLabsSection';
+import { CountUp } from '@/shared/motion/CountUp';
+import { Reveal } from '@/shared/motion/Reveal';
 
 export default function HomePage() {
   const theme = useTheme();
@@ -44,6 +30,20 @@ export default function HomePage() {
   const profile = useAppSelector((s) => s.portfolio.profile);
   const projects = useAppSelector((s) => s.portfolio.projects);
   const activeLensId = useAppSelector((s) => s.ui.activeRoleLens);
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const copyRoleLink = () => {
+    const url = new URL(window.location.origin + '/');
+    const param = roleParamFor(activeLensId);
+    if (param) url.searchParams.set(ROLE_PARAM, param);
+    const done = () => {
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2200);
+    };
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(url.toString()).then(done, () => undefined);
+    }
+  };
 
   const roleLenses = profile?.roleLenses ?? [];
   const metrics = profile?.metrics ?? [];
@@ -82,7 +82,9 @@ export default function HomePage() {
           aria-hidden="true"
           sx={{
             position: 'absolute',
-            top: '-18%',
+            // A fixed offset, not a share of the section's height: the browser may paint
+            // while the section is still arriving and growing, and this glow must not move then.
+            top: { xs: -260, lg: -160 },
             right: '6%',
             width: 600,
             height: 600,
@@ -94,9 +96,19 @@ export default function HomePage() {
           }}
         />
         <Container maxWidth="xl" sx={{ position: 'relative' }}>
-          <Grid2 container spacing={{ xs: 5, lg: 4 }} alignItems="center">
+          {/* Both columns start at the top of the row, and the row has its final height from
+              the start. A browser paints a page while it is still arriving: a column that is
+              centred would be placed by the part that has arrived and then move as the rest
+              comes in. Placed from the top, nothing that is on screen moves again. */}
+          <Grid2
+            container
+            spacing={{ xs: 5, lg: 4 }}
+            alignItems="flex-start"
+            sx={{ minHeight: { lg: HERO_STAGE_HEIGHT_WIDE } }}
+          >
             <Grid2 size={{ xs: 12, lg: 6 }}>
-              <Stack spacing={3}>
+              {/* The top padding stands in for the centring: it puts the headline level with the character's head. */}
+              <Stack spacing={3} sx={{ pt: { lg: 9 } }}>
                 <Chip
                   icon={<Sparkles size={13} />}
                   label={activeLens.eyebrow}
@@ -106,18 +118,41 @@ export default function HomePage() {
                   sx={{
                     alignSelf: 'flex-start',
                     borderColor: 'rgba(16,185,129,0.35)',
-                    color: 'primary.main',
+                    color: isDark ? 'primary.main' : 'primary.dark',
                     fontSize: { xs: '0.6rem', sm: '0.68rem' },
                     height: 'auto',
                     py: 0.6,
                     maxWidth: '100%',
-                    '& .MuiChip-label': { whiteSpace: 'normal' },
+                    // On a phone the label is always two lines of about the same length: its
+                    // width is capped in letters (em), not by the screen, so no phone width
+                    // sits at the point where it would just fit on one line. From 600 px up
+                    // it is always one line, with room to spare.
+                    '& .MuiChip-label': {
+                      whiteSpace: 'normal',
+                      textWrap: 'balance',
+                      maxWidth: { xs: '30em', sm: 'none' },
+                    },
                   }}
                 />
+                {/* The headline's width is set in letters (em), not left to the screen. On a
+                    phone the size also follows the screen width below 389 px, so every phone
+                    gives the headline the same room in letters and breaks it into the same
+                    lines. The room is chosen away from the points where a line would only just
+                    fit: there, the stand-in font (a few letters narrower or wider, see
+                    fonts.css) broke the headline into 3 lines and the real font into 4, and
+                    the page jumped when the real font arrived. 9.48 em sits between the widths
+                    of "systems that survive" (9.26 em) and "I architect production" (9.71 em). */}
                 <Typography
                   variant="h1"
                   sx={{
-                    fontSize: { xs: '2.35rem', sm: '3.2rem', md: '3.75rem' },
+                    fontSize: {
+                      xs: 'min(2.35rem, calc((100vw - 32px) / 9.48))',
+                      sm: '3.2rem',
+                      md: '3.75rem',
+                      // Two columns from here on: this column is (screen - 80 px) / 2 wide.
+                      lg: 'min(3.75rem, calc((100vw - 80px) / 20.6))',
+                    },
+                    maxWidth: { xs: '9.48em', sm: '12em' },
                     color: 'text.primary',
                   }}
                 >
@@ -129,10 +164,33 @@ export default function HomePage() {
                 <Typography
                   variant="body1"
                   color="text.secondary"
-                  sx={{ fontSize: { xs: '1rem', md: '1.1rem' }, lineHeight: 1.65, maxWidth: 600 }}
+                  // On a phone the size follows the screen width (14.6 px at 360, 16 px at 390,
+                  // 17.6 px from 426 up), so the paragraph has the same room in letters on every
+                  // phone and breaks into the same four lines.
+                  sx={{
+                    fontSize: { xs: 'clamp(0.9rem, calc((100vw - 32px) / 22.4), 1.1rem)', md: '1.1rem' },
+                    lineHeight: 1.65,
+                    maxWidth: 600,
+                    textWrap: 'pretty',
+                  }}
                 >
                   {activeLens.heroSub}
                 </Typography>
+
+                {/* One under the other, on every screen. Side by side, the two fitted a 1440 px
+                    screen with 4 px to spare and took a second line with any other font. */}
+                <Stack spacing={1} alignItems="flex-start">
+                  <Chip
+                    size="small"
+                    icon={<MapPin size={13} />}
+                    label={`${profile.location} · 3.5+ years`}
+                    variant="outlined"
+                    sx={{ borderColor: 'divider' }}
+                  />
+                  <Typography variant="body2" color="text.secondary">
+                    {profile.availability}
+                  </Typography>
+                </Stack>
 
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
                   <Button
@@ -142,16 +200,18 @@ export default function HomePage() {
                     size="large"
                     endIcon={<ArrowRight size={18} />}
                   >
-                    Launch Live AI Labs
+                    Try the live demos
                   </Button>
                   <Button
-                    component={RouterLink}
-                    to="/systems"
+                    component="a"
+                    href="/Srinath-Manivannan-Resume.pdf"
+                    download="Srinath-Manivannan-Resume.pdf"
                     variant="outlined"
                     size="large"
+                    startIcon={<Download size={17} />}
                     sx={{ borderColor: 'divider' }}
                   >
-                    Systems &amp; GitHub
+                    Download resume
                   </Button>
                   <Button
                     component={RouterLink}
@@ -166,26 +226,53 @@ export default function HomePage() {
 
                 <Box pt={1}>
                   <Typography
+                    id="role-picker-label"
                     variant="caption"
                     color="text.secondary"
                     className="mono"
-                    sx={{ display: 'block', mb: 1, fontSize: '0.7rem' }}
+                    // Two lines of about the same length on a phone, one line from 600 px up
+                    // (same reasoning as the label above the headline).
+                    sx={{ display: 'block', mb: 1, fontSize: '0.7rem', textWrap: 'balance', maxWidth: { xs: '26em', sm: 'none' } }}
                   >
-                    RECRUITER ROLE LENS — ADAPTS COPY, SKILLS &amp; PROJECTS:
+                    HIRING FOR A ROLE? PICK IT AND THE PAGE RE-ORDERS FOR YOU:
                   </Typography>
-                  <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+                  {/* The buttons wrap inside a box of a fixed width (328 px is the room a 360 px
+                      phone has), not inside the column. Every phone then gets the same three
+                      rows and every larger screen the same two, each with room to spare. Wrapped
+                      inside the column, the six role buttons were 2 px too wide for one row on a
+                      1440 px screen: with a slightly narrower font the last one jumped up a row. */}
+                  <Stack
+                    role="group"
+                    aria-labelledby="role-picker-label"
+                    direction="row"
+                    spacing={0.75}
+                    flexWrap="wrap"
+                    useFlexGap
+                    sx={{ maxWidth: { xs: 328, sm: 560 } }}
+                  >
                     {roleLenses.map((lens) => (
                       <Chip
                         key={lens.id}
                         label={lens.label}
                         clickable
                         size="small"
+                        // The filled colour shows the choice to the eye; this tells a screen reader.
+                        aria-pressed={lens.id === activeLens.id}
                         color={lens.id === activeLens.id ? 'primary' : 'default'}
                         variant={lens.id === activeLens.id ? 'filled' : 'outlined'}
                         onClick={() => dispatch(setRoleLens(lens.id))}
                         sx={{ borderColor: 'divider' }}
                       />
                     ))}
+                    <Chip
+                      label={linkCopied ? 'Link copied' : 'Copy link to this view'}
+                      icon={linkCopied ? <Check size={13} /> : <Link2 size={13} />}
+                      clickable
+                      size="small"
+                      variant="outlined"
+                      onClick={copyRoleLink}
+                      sx={{ borderStyle: 'dashed', borderColor: 'divider' }}
+                    />
                   </Stack>
                 </Box>
               </Stack>
@@ -197,6 +284,11 @@ export default function HomePage() {
           </Grid2>
         </Container>
       </Box>
+
+      {/* An empty mark right after the first section. The ready-made page names it in its
+          head: the browser draws nothing until this mark is in the page, so the first picture
+          already has the whole first screen in it (see src/prerender/firstScreen.ts). */}
+      <span id={FIRST_SCREEN_END_ID} hidden />
 
       {/* Verified Production Metrics Strip */}
       <Container maxWidth="xl" sx={{ mt: 5 }}>
@@ -226,12 +318,13 @@ export default function HomePage() {
               >
                 <Typography
                   variant="h5"
+                  component="p"
                   className="mono"
                   sx={{ color: 'primary.main', fontWeight: 700, mb: 0.4 }}
                 >
-                  {metric.value}
+                  <CountUp value={metric.value} />
                 </Typography>
-                <Typography variant="subtitle2" fontWeight={600} lineHeight={1.2}>
+                <Typography variant="subtitle2" component="p" fontWeight={600} lineHeight={1.2}>
                   {metric.label}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
@@ -264,79 +357,7 @@ export default function HomePage() {
         </Paper>
       </Container>
 
-      {/* 6 Live Interactive AI Labs Bento Grid */}
-      <Container maxWidth="xl" sx={{ mt: 8 }}>
-        <Stack spacing={1} mb={4}>
-          <Typography variant="caption" className="mono" color="primary.main">
-            INTERACTIVE PROOF OF WORK
-          </Typography>
-          <Typography variant="h2" sx={{ fontSize: { xs: '1.8rem', md: '2.35rem' } }}>
-            Don&apos;t just read my resume. Run it live.
-          </Typography>
-          <Typography variant="body1" color="text.secondary" maxWidth={680}>
-            Every major engineering capability from my resume runs interactively inside this workspace — powered by a strict FastAPI backend with an automatic client-side demo fallback.
-          </Typography>
-        </Stack>
-
-        <Grid2 container spacing={2.5}>
-          {LAB_CARDS.map((card) => {
-            const Icon = card.icon;
-            return (
-              <Grid2 key={card.id} size={{ xs: 12, sm: 6, lg: 4 }}>
-                <Paper
-                  component={RouterLink}
-                  to={card.route}
-                  sx={{
-                    p: 3,
-                    height: '100%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    textDecoration: 'none',
-                    color: 'inherit',
-                    transition: 'border-color 180ms ease, transform 180ms ease',
-                    '&:hover': {
-                      borderColor: card.accent,
-                      transform: 'translateY(-4px)',
-                      boxShadow: isDark
-                        ? `0 18px 40px -16px ${card.accent}44`
-                        : `0 20px 40px -18px ${card.accent}55`,
-                    },
-                  }}
-                >
-                  <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2.2}>
-                    <Box
-                      sx={{
-                        width: 42,
-                        height: 42,
-                        borderRadius: 2.5,
-                        display: 'grid',
-                        placeItems: 'center',
-                        bgcolor: `${card.accent}1A`,
-                        color: card.accent,
-                      }}
-                    >
-                      <Icon size={20} />
-                    </Box>
-                    <Chip size="small" label={card.badge} className="mono" sx={{ fontSize: '0.68rem' }} />
-                  </Stack>
-                  <Typography variant="h6" mb={1}>
-                    {card.title}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ flexGrow: 1, lineHeight: 1.6 }}>
-                    {card.desc}
-                  </Typography>
-                  <Stack direction="row" spacing={0.75} alignItems="center" mt={2.5} color="primary.main">
-                    <Typography variant="caption" fontWeight={700}>
-                      Launch module
-                    </Typography>
-                    <ArrowRight size={14} />
-                  </Stack>
-                </Paper>
-              </Grid2>
-            );
-          })}
-        </Grid2>
-      </Container>
+      <HomeLabsSection isDark={isDark} />
 
       {/* Flagship Systems Preview (Re-ranked by Role Lens) */}
       <Container maxWidth="xl" sx={{ mt: 8 }}>
@@ -352,7 +373,7 @@ export default function HomePage() {
               PRODUCTION SYSTEMS · ORDERED FOR {activeLens.label.toUpperCase()}
             </Typography>
             <Typography variant="h2" sx={{ fontSize: { xs: '1.8rem', md: '2.35rem' }, mt: 0.5 }}>
-              Flagship Engineering Shipped
+              Systems I designed and built
             </Typography>
           </Box>
           <Button component={RouterLink} to="/systems" endIcon={<ArrowRight size={16} />}>
@@ -361,8 +382,9 @@ export default function HomePage() {
         </Stack>
 
         <Grid2 container spacing={2.5}>
-          {orderedProjects.map((project) => (
+          {orderedProjects.map((project, index) => (
             <Grid2 key={project.id} size={{ xs: 12, md: 6, lg: 4 }}>
+              <Reveal delay={(index % 3) * 70}>
               <Paper sx={{ p: 3, height: '100%', display: 'flex', flexDirection: 'column' }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
                   <Chip size="small" label={project.category} color="secondary" variant="outlined" />
@@ -370,7 +392,7 @@ export default function HomePage() {
                     {project.period}
                   </Typography>
                 </Stack>
-                <Typography variant="h6" mt={0.5}>
+                <Typography variant="h6" component="h3" mt={0.5}>
                   {project.title}
                 </Typography>
                 <Typography variant="caption" color="primary.main" mb={1.5}>
@@ -422,6 +444,7 @@ export default function HomePage() {
                   )}
                 </Stack>
               </Paper>
+              </Reveal>
             </Grid2>
           ))}
         </Grid2>
@@ -430,12 +453,13 @@ export default function HomePage() {
       {/* Awards & Recognition Strip */}
       <Container maxWidth="xl" sx={{ mt: 8 }}>
         <Grid2 container spacing={2.5}>
-          {awards.map((award) => (
+          {awards.map((award, index) => (
             <Grid2 key={award.title} size={{ xs: 12, md: 4 }}>
+              <Reveal delay={index * 70}>
               <Paper sx={{ p: 2.8, height: '100%' }}>
                 <Stack direction="row" spacing={1.2} alignItems="center" mb={1}>
                   <Award size={18} color="#10B981" />
-                  <Typography variant="subtitle2" fontWeight={700}>
+                  <Typography variant="subtitle2" component="h3" fontWeight={700}>
                     {award.title}
                   </Typography>
                 </Stack>
@@ -446,6 +470,7 @@ export default function HomePage() {
                   {award.detail}
                 </Typography>
               </Paper>
+              </Reveal>
             </Grid2>
           ))}
         </Grid2>

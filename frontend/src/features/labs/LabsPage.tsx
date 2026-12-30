@@ -1,9 +1,11 @@
 import { lazy, Suspense } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Box, Container, Paper, Stack, Tab, Tabs, Typography } from '@mui/material';
+import { Navigate, useNavigate, useParams } from 'react-router';
+import { Box, Container, Paper, Stack, Tab, Tabs } from '@mui/material';
 import { Box as BoxIcon, Database, FileText, Mic, Search } from 'lucide-react';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { LoadingPanel } from '@/shared/components/StateFeedback';
+import { HonestyLegend } from '@/shared/honesty/HonestyLegend';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 const SearchLab = lazy(() => import('@/features/search/SearchLab'));
 const RagLab = lazy(() => import('@/features/rag/RagLab'));
@@ -23,22 +25,22 @@ export default function LabsPage() {
   const { labId } = useParams<{ labId: string }>();
   const navigate = useNavigate();
 
-  const active = TABS.some((t) => t.id === labId) ? (labId as string) : 'search';
+  const active = TABS.find((t) => t.id === labId)?.id;
+  // A demo name that does not exist goes to the first demo, and the address is corrected,
+  // so each demo has exactly one address.
+  if (!active) {
+    return <Navigate to="/labs/search" replace />;
+  }
 
   return (
     <Container maxWidth="xl" sx={{ py: 5 }}>
       <Stack spacing={3}>
-        <Box>
-          <Typography variant="caption" className="mono" color="primary.main">
-            LIVE AI SYSTEMS WORKBENCH
-          </Typography>
-          <Typography variant="h2" sx={{ fontSize: { xs: '1.9rem', md: '2.6rem' }, mt: 0.5 }}>
-            Interactive Engineering Labs
-          </Typography>
-          <Typography variant="body1" color="text.secondary" maxWidth={720} mt={0.8}>
-            Test multilingual search, RAG provider failover, real-time voice barge-in, 3D warehouse planning, and structured document extraction directly in your browser.
-          </Typography>
-        </Box>
+        <PageHeader eyebrow="INTERACTIVE DEMOS" title="Interactive Engineering Labs">
+          Five small rebuilds of systems I built: multilingual search, RAG retrieval with failover logic, a voice
+          turn with barge-in, a warehouse layout planner and document extraction.
+        </PageHeader>
+
+        <HonestyLegend />
 
         <Paper sx={{ px: 1.5, py: 0.5 }}>
           <Tabs
@@ -46,6 +48,7 @@ export default function LabsPage() {
             onChange={(_, val: string) => navigate(`/labs/${val}`)}
             variant="scrollable"
             scrollButtons="auto"
+            allowScrollButtonsMobile
             aria-label="Interactive AI labs"
           >
             {TABS.map((t) => (
@@ -55,21 +58,25 @@ export default function LabsPage() {
                 label={t.label}
                 icon={t.icon}
                 iconPosition="start"
+                id={`lab-tab-${t.id}`}
+                aria-controls="lab-panel"
                 sx={{ minHeight: 52 }}
               />
             ))}
           </Tabs>
         </Paper>
 
-        <ErrorBoundary fallbackTitle="Lab module failed to render">
-          <Suspense fallback={<LoadingPanel rows={4} />}>
-            {active === 'search' && <SearchLab />}
-            {active === 'rag' && <RagLab />}
-            {active === 'voice' && <VoiceLab />}
-            {active === 'warehouse' && <WarehouseLab />}
-            {active === 'extract' && <ExtractLab />}
-          </Suspense>
-        </ErrorBoundary>
+        <Box role="tabpanel" id="lab-panel" aria-labelledby={`lab-tab-${active}`}>
+          <ErrorBoundary key={active} fallbackTitle="This demo could not be shown">
+            <Suspense fallback={<LoadingPanel rows={4} />}>
+              {active === 'search' && <SearchLab />}
+              {active === 'rag' && <RagLab />}
+              {active === 'voice' && <VoiceLab />}
+              {active === 'warehouse' && <WarehouseLab />}
+              {active === 'extract' && <ExtractLab />}
+            </Suspense>
+          </ErrorBoundary>
+        </Box>
       </Stack>
     </Container>
   );

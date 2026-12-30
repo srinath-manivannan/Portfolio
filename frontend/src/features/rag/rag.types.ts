@@ -1,3 +1,5 @@
+import type { ServedBy } from '@/shared/honesty/runMode';
+
 export interface RagChunk {
   citation: number;
   id: string;
@@ -20,4 +22,6 @@ export interface RagResponse {
   vectorStore: string;
   latencyMs: number;
   chunks: RagChunk[];
+  /** Set by the client: who actually served this result. */
+  servedBy?: ServedBy;
 }

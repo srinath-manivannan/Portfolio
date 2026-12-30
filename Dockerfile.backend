@@ -1,34 +1,44 @@
-# Multi-stage Distroless Backend Build (Rules 99, 158, 159 — ZERO Alpine)
-FROM python:3.12-slim-bookworm AS builder
+# API image: FastAPI on Google's distroless Debian 12 base.
+#
+# Two stages. The first installs the packages; the second holds only what runs: no shell,
+# no package manager, a non-root user.
+#
+# Both stages use Python 3.11, the version the distroless base ships. Packages are compiled
+# for the Python that installs them, so the two versions must be the same. CI runs the
+# backend tests on 3.11 (this image) and on 3.12 (Vercel).
+FROM python:3.11-slim-bookworm AS builder
 
 ENV PIP_NO_CACHE_DIR=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONDONTWRITEBYTECODE=1
 
 WORKDIR /build
-COPY backend/pyproject.toml ./
+# The same pinned list that Vercel installs, so every way of running the API uses the same versions.
+COPY requirements.txt ./
 RUN python -m venv /opt/venv \
-    && /opt/venv/bin/pip install --upgrade pip \
-    && /opt/venv/bin/pip install \
-       "fastapi>=0.115.0,<1.0.0" \
-       "uvicorn[standard]>=0.32.0,<1.0.0" \
-       "pydantic>=2.9.0,<3.0.0" \
-       "httpx>=0.27.0,<1.0.0"
+    && /opt/venv/bin/pip install -r requirements.txt
 
 COPY backend/src ./src
+# Folder for the owner's edits. Made here because the final image has no shell to make it.
+RUN mkdir /data
 
 FROM gcr.io/distroless/python3-debian12:nonroot AS runtime
 
-ENV PATH="/opt/venv/bin:$PATH" \
-    PYTHONPATH="/app/src:/opt/venv/lib/python3.12/site-packages" \
+ENV PYTHONPATH="/app/src:/opt/venv/lib/python3.11/site-packages" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PORT=8000
+    PORT=8000 \
+    PORTFOLIO_STORE_PATH=/data/portfolio_store.json
 
 WORKDIR /app
-COPY --from=builder /opt/venv /opt/venv
+COPY --from=builder /opt/venv/lib/python3.11/site-packages /opt/venv/lib/python3.11/site-packages
 COPY --from=builder /build/src /app/src
+# 65532 is the "nonroot" user of the distroless base. A volume mounted here keeps this owner.
+COPY --from=builder --chown=65532:65532 /data /data
 
 USER nonroot
 EXPOSE 8000
+VOLUME ["/data"]
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=6 \
+  CMD ["/usr/bin/python3", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2).status == 200 else 1)"]
 ENTRYPOINT ["/usr/bin/python3", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

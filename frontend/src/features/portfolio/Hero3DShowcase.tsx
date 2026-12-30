@@ -1,31 +1,55 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Box, Button, Chip, IconButton, Paper, Stack, Tooltip, Typography, useTheme } from '@mui/material';
-import { Brain, Footprints, Hand, Laptop, RotateCw, Upload, Volume2, VolumeX } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useNavigate } from 'react-router';
+import { Box, Button, Chip, Paper, Stack, Typography, useTheme } from '@mui/material';
+import { Box as BoxIcon } from 'lucide-react';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
-import { ORBIT_BADGES, supportsWebGL } from '@/features/portfolio/avatarConfig';
+import { AVATAR_ASSET, ORBIT_BADGES } from '@/features/portfolio/avatarConfig';
+import { HeroPoseControls } from '@/features/portfolio/HeroPoseControls';
 import { useAvatarGreeting } from '@/features/portfolio/useAvatarGreeting';
+import { useDeviceTier } from '@/three/quality/useDeviceTier';
 import styles from '@/features/portfolio/Hero3DShowcase.module.css';
 
 const HeroAvatar3DStage = lazy(() => import('@/features/portfolio/HeroAvatar3DStage'));
 
-interface AvatarManifest {
-  glbUrl?: string | null;
-}
+type IdleWindow = Window & {
+  requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+  cancelIdleCallback?: (id: number) => void;
+};
 
+/**
+ * Hero character. A still picture paints first; the 3D scene starts only when the
+ * page is idle (or when asked, on weak devices and for visitors who prefer less
+ * motion) and pauses whenever it is off screen.
+ */
 export function Hero3DShowcase() {
   const theme = useTheme();
   const navigate = useNavigate();
   const isDark = theme.palette.mode === 'dark';
+  const { settings: quality, finePointer, canStart3d, known: deviceKnown } = useDeviceTier();
 
-  const [webglReady, setWebglReady] = useState(false);
+  const studioValue = useMemo(
+    () => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('studio') : null),
+    [],
+  );
+  const studioMode = studioValue !== null;
+
+  const [stageWanted, setStageWanted] = useState(false);
+  const [avatarReady, setAvatarReady] = useState(false);
+  const [inView, setInView] = useState(true);
+  const [tabVisible, setTabVisible] = useState(true);
   const [spinNonce, setSpinNonce] = useState(0);
-  const [manifestGlbUrl, setManifestGlbUrl] = useState<string | null>(null);
   const [customGlbUrl, setCustomGlbUrl] = useState<string | null>(null);
   const [customGlbName, setCustomGlbName] = useState<string | null>(null);
 
+  const viewportRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const customUrlRef = useRef<string | null>(null);
+
+  const activeGlbUrl = customGlbUrl ?? AVATAR_ASSET.glbUrl;
+  const rigged = Boolean(activeGlbUrl);
+  const posterSrc = rigged ? AVATAR_ASSET.poster : '/avatars/srinath-full-wave.webp';
+  // The 2D pictures are the poster themselves, so that mode is "ready" as soon as it is asked for.
+  const characterShown = rigged ? avatarReady : stageWanted;
 
   const {
     activePose,
@@ -34,51 +58,66 @@ export function Hero3DShowcase() {
     greetBoost,
     speaking,
     muted,
-    voiceArmed,
     typedText,
     isTyping,
     cancelArrival,
     handleSelectPose,
     handleVoiceGreet,
     handleToggleMute,
-  } = useAvatarGreeting(() => navigate('/labs/voice'));
+  } = useAvatarGreeting({
+    rigged,
+    ready: characterShown,
+    onFallbackNavigate: () => navigate('/labs/voice'),
+  });
 
+  // Start 3D after first paint, when the browser is idle.
   useEffect(() => {
-    setWebglReady(supportsWebGL());
-    let active = true;
+    if (!quality.autoStart) return undefined;
+    const win = window as IdleWindow;
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(() => setStageWanted(true), { timeout: 1800 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(() => setStageWanted(true), 700);
+    return () => window.clearTimeout(timer);
+  }, [quality.autoStart]);
 
-    fetch('/avatars/avatar-manifest.json')
-      .then((res) => (res.ok ? (res.json() as Promise<AvatarManifest>) : null))
-      .then((data) => {
-        if (!active || !data?.glbUrl) return;
-        setManifestGlbUrl(data.glbUrl);
-      })
-      .catch(() => {
-        // Manifest optional — stay in realistic studio CG mode
-      });
-
+  // Render frames only while the stage is on screen and the tab is in front.
+  useEffect(() => {
+    const node = viewportRef.current;
+    const onVisibility = () => setTabVisible(!document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    let observer: IntersectionObserver | null = null;
+    if (node && typeof IntersectionObserver === 'function') {
+      observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.05 });
+      observer.observe(node);
+    }
     return () => {
-      active = false;
-      if (customUrlRef.current) {
-        URL.revokeObjectURL(customUrlRef.current);
-        customUrlRef.current = null;
-      }
+      document.removeEventListener('visibilitychange', onVisibility);
+      observer?.disconnect();
     };
   }, []);
 
-  const activeGlbUrl = customGlbUrl ?? manifestGlbUrl;
+  useEffect(
+    () => () => {
+      if (customUrlRef.current) URL.revokeObjectURL(customUrlRef.current);
+    },
+    [],
+  );
+
+  const handleAvatarReady = useCallback(() => setAvatarReady(true), []);
 
   const handleGlbUpload = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
     cancelArrival();
-    if (customUrlRef.current) {
-      URL.revokeObjectURL(customUrlRef.current);
-    }
+    if (customUrlRef.current) URL.revokeObjectURL(customUrlRef.current);
     const nextUrl = URL.createObjectURL(file);
     customUrlRef.current = nextUrl;
+    setAvatarReady(false);
     setCustomGlbUrl(nextUrl);
     setCustomGlbName(file.name);
+    setStageWanted(true);
     event.target.value = '';
   };
 
@@ -87,9 +126,25 @@ export function Hero3DShowcase() {
       URL.revokeObjectURL(customUrlRef.current);
       customUrlRef.current = null;
     }
+    setAvatarReady(false);
     setCustomGlbUrl(null);
     setCustomGlbName(null);
   };
+
+  const poseLabel = rigged && activePose === 'walk' ? 'At ease' : current.badge;
+  const statusText = speaking
+    ? 'Speaking…'
+    : !characterShown
+      ? stageWanted
+        ? 'Loading 3D…'
+        : deviceKnown && !canStart3d
+          ? 'Still picture · no 3D in this browser'
+          : 'Srinath Manivannan'
+      : arriving
+        ? 'Arriving…'
+        : finePointer
+          ? `${poseLabel} · Drag to turn`
+          : poseLabel;
 
   return (
     <Box className={styles.stage}>
@@ -116,7 +171,6 @@ export function Hero3DShowcase() {
         />
       ))}
 
-      {/* Live pose pill positioned cleanly ABOVE canvas so it never overlaps the avatar */}
       <Stack direction="row" spacing={0.8} alignItems="center" sx={{ position: 'relative', zIndex: 4, mb: 0.5 }}>
         <Box
           className={styles.posePill}
@@ -128,18 +182,14 @@ export function Hero3DShowcase() {
           }}
         >
           <img
-            src={current.thumb}
-            alt={`3D avatar of Srinath Manivannan — ${current.label} pose`}
+            src={rigged ? AVATAR_ASSET.thumb : current.thumb}
+            alt=""
+            width={26}
+            height={26}
             className={styles.poseThumb}
           />
-          <Typography variant="caption" className="mono" fontWeight={600} color="text.primary">
-            {speaking
-              ? 'Speaking…'
-              : arriving
-                ? 'Walking in…'
-                : activeGlbUrl
-                  ? `Rigged 3D GLB · ${current.badge}`
-                  : `${current.badge} · Drag 3D`}
+          <Typography variant="caption" className="mono" fontWeight={600} color="text.primary" aria-live="polite">
+            {statusText}
           </Typography>
         </Box>
         {greetBoost && !arriving && (
@@ -158,7 +208,7 @@ export function Hero3DShowcase() {
         {customGlbUrl && (
           <Chip
             size="small"
-            label={customGlbName ? `Reset (${customGlbName.slice(0, 14)})` : 'Reset Studio CG'}
+            label={customGlbName ? `Reset (${customGlbName.slice(0, 14)})` : 'Reset'}
             onDelete={handleResetGlb}
             onClick={handleResetGlb}
             color="primary"
@@ -168,31 +218,51 @@ export function Hero3DShowcase() {
         )}
       </Stack>
 
-      <Box className={styles.viewport}>
-        {webglReady ? (
-          <ErrorBoundary fallbackTitle="3D avatar stage paused">
-            <Suspense
-              fallback={
-                <Box className={styles.fallbackWrap}>
-                  <img src={current.fullBody} alt={current.label} className={styles.fallbackImg} />
-                </Box>
-              }
-            >
-              <HeroAvatar3DStage
-                pose={activePose}
-                speaking={speaking}
-                arriving={arriving}
-                greetBoost={greetBoost}
-                isDark={isDark}
-                spinNonce={spinNonce}
-                glbUrl={activeGlbUrl}
-              />
+      <Box ref={viewportRef} className={styles.viewport}>
+        <img
+          src={posterSrc}
+          alt="Srinath Manivannan, shown as a 3D character"
+          className={styles.poster}
+          data-hidden={characterShown ? 'true' : 'false'}
+          data-plain={rigged ? 'false' : 'true'}
+          width={520}
+          height={580}
+          decoding="async"
+        />
+        {stageWanted && (
+          <ErrorBoundary fallbackTitle="3D stage paused">
+            <Suspense fallback={null}>
+              <Box className={styles.canvasWrap} data-ready={characterShown ? 'true' : 'false'}>
+                <HeroAvatar3DStage
+                  pose={activePose}
+                  speaking={speaking}
+                  arriving={arriving}
+                  greetBoost={greetBoost}
+                  isDark={isDark}
+                  spinNonce={spinNonce}
+                  glbUrl={activeGlbUrl}
+                  hairTint={customGlbUrl ? null : AVATAR_ASSET.hairTint}
+                  expression={AVATAR_ASSET.expression}
+                  quality={quality}
+                  active={inView && tabVisible}
+                  allowOrbit={finePointer}
+                  framing={studioValue === 'face' ? 'face' : 'full'}
+                  onAvatarReady={handleAvatarReady}
+                />
+              </Box>
             </Suspense>
           </ErrorBoundary>
-        ) : (
-          <Box className={styles.fallbackWrap}>
-            <img src={current.fullBody} alt={current.label} className={styles.fallbackImg} />
-          </Box>
+        )}
+        {!stageWanted && !quality.autoStart && canStart3d && (
+          <Button
+            variant="contained"
+            size="small"
+            startIcon={<BoxIcon size={15} />}
+            onClick={() => setStageWanted(true)}
+            className={styles.startButton}
+          >
+            View in 3D
+          </Button>
         )}
       </Box>
 
@@ -204,164 +274,51 @@ export function Hero3DShowcase() {
           borderRadius: 3,
           bgcolor: isDark ? 'rgba(14, 19, 27, 0.88)' : 'rgba(255, 255, 255, 0.95)',
           backdropFilter: 'blur(12px)',
-          minHeight: 82,
+          minHeight: 72,
           display: 'flex',
-          flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: 0.35,
         }}
       >
-        <Box sx={{ minHeight: 42, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Stack direction="row" spacing={1} alignItems="center" justifyContent="center">
-            {speaking && (
-              <span className={styles.voiceBars} aria-hidden="true">
-                <span />
-                <span />
-                <span />
-                <span />
-              </span>
-            )}
-            <Typography variant="body2" color="text.primary" fontWeight={500} lineHeight={1.45}>
-              “{typedText}
-              {isTyping && <span className={styles.typeCursor} aria-hidden="true">|</span>}”
-            </Typography>
-          </Stack>
-        </Box>
-        <Box sx={{ height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          {voiceArmed && !muted && !speaking ? (
-            <Typography
-              variant="caption"
-              className={styles.audioPrompt}
-              sx={{ color: isDark ? '#6EE7B7' : '#059669', fontWeight: 600 }}
-            >
-              Tap anywhere to hear Srinath say Hi
-            </Typography>
-          ) : speaking ? (
-            <Typography
-              variant="caption"
-              sx={{ color: isDark ? '#6EE7B7' : '#059669', fontWeight: 600 }}
-            >
-              Live voice greeting active…
-            </Typography>
-          ) : (
-            <Typography variant="caption" color="text.secondary" sx={{ opacity: 0.72 }}>
-              Drag 3D · Tap any pose
-            </Typography>
+        <Stack direction="row" spacing={1} alignItems="center" justifyContent="center">
+          {speaking && (
+            <span className={styles.voiceBars} aria-hidden="true">
+              <span />
+              <span />
+              <span />
+              <span />
+            </span>
           )}
-        </Box>
-      </Paper>
-
-      <Paper
-        sx={{
-          position: 'relative',
-          zIndex: 4,
-          mt: 1.25,
-          px: 1.1,
-          py: 0.75,
-          borderRadius: 4,
-          bgcolor: isDark ? 'rgba(14, 19, 27, 0.85)' : 'rgba(255, 255, 255, 0.86)',
-          backdropFilter: 'blur(16px)',
-          maxWidth: '100%',
-        }}
-      >
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".glb,.gltf"
-          hidden
-          onChange={handleGlbUpload}
-          aria-label="Upload custom rigged 3D GLB avatar"
-        />
-        <Stack spacing={0.65} alignItems="center">
-          <Stack direction="row" spacing={0.5} flexWrap="wrap" justifyContent="center" useFlexGap>
-            <Button
-              size="small"
-              variant={activePose === 'wave' ? 'contained' : 'text'}
-              startIcon={<Hand size={14} />}
-              onClick={() => handleSelectPose('wave')}
-              sx={{ borderRadius: 99, px: 1.3 }}
-            >
-              Wave Hi
-            </Button>
-            <Button
-              size="small"
-              variant={activePose === 'laptop' ? 'contained' : 'text'}
-              startIcon={<Laptop size={14} />}
-              onClick={() => handleSelectPose('laptop')}
-              sx={{ borderRadius: 99, px: 1.3 }}
-            >
-              Coding
-            </Button>
-            <Button
-              size="small"
-              variant={activePose === 'architect' ? 'contained' : 'text'}
-              startIcon={<Brain size={14} />}
-              onClick={() => handleSelectPose('architect')}
-              sx={{ borderRadius: 99, px: 1.3 }}
-            >
-              Architect
-            </Button>
-            <Button
-              size="small"
-              variant={activePose === 'walk' ? 'contained' : 'text'}
-              startIcon={<Footprints size={14} />}
-              onClick={() => handleSelectPose('walk')}
-              sx={{ borderRadius: 99, px: 1.3 }}
-            >
-              Walk
-            </Button>
-          </Stack>
-          <Stack direction="row" spacing={0.6} flexWrap="wrap" justifyContent="center" alignItems="center" useFlexGap>
-            <Button
-              size="small"
-              variant="outlined"
-              startIcon={<RotateCw size={13} />}
-              onClick={() => setSpinNonce((n) => n + 1)}
-              aria-label="Spin 3D avatar 360 degrees"
-              sx={{ borderRadius: 99, px: 1.25, py: 0.35, fontSize: '0.76rem', borderColor: 'divider' }}
-            >
-              360° Spin
-            </Button>
-            <Button
-              size="small"
-              variant="outlined"
-              color="secondary"
-              startIcon={<Volume2 size={13} />}
-              onClick={handleVoiceGreet}
-              aria-label={speaking ? 'Stop voice greeting' : 'Play voice greeting'}
-              sx={{ borderRadius: 99, px: 1.25, py: 0.35, fontSize: '0.76rem' }}
-            >
-              {speaking ? 'Stop' : 'Hear Me'}
-            </Button>
-            <Tooltip title={muted ? 'Unmute greeting voice' : 'Mute greeting voice'}>
-              <IconButton
-                size="small"
-                onClick={handleToggleMute}
-                aria-label={muted ? 'Unmute voice' : 'Mute voice'}
-                sx={{
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  width: 30,
-                  height: 30,
-                }}
-              >
-                {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-              </IconButton>
-            </Tooltip>
-            <Button
-              size="small"
-              variant="outlined"
-              startIcon={<Upload size={13} />}
-              onClick={() => fileInputRef.current?.click()}
-              aria-label="Load custom rigged GLB 3D avatar"
-              sx={{ borderRadius: 99, px: 1.25, py: 0.35, fontSize: '0.76rem', borderColor: 'divider' }}
-            >
-              Load .GLB
-            </Button>
-          </Stack>
+          <Typography variant="body2" color="text.primary" fontWeight={500} lineHeight={1.45}>
+            “{characterShown ? typedText : 'Hi! Vanakkam, I’m Srinath — welcome.'}
+            {isTyping && <span className={styles.typeCursor} aria-hidden="true">|</span>}”
+          </Typography>
         </Stack>
       </Paper>
+
+      {/* Always shown, so the hero has one height from the first paint on (see HeroPoseControls). */}
+      <HeroPoseControls
+        activePose={characterShown ? activePose : null}
+        posesUnavailable={deviceKnown && !canStart3d}
+        rigged={rigged}
+        speaking={speaking}
+        muted={muted}
+        isDark={isDark}
+        studioMode={studioMode}
+        fileInputRef={fileInputRef}
+        onSelectPose={(pose) => {
+          // Before 3D runs, picking a pose is how a visitor asks for it.
+          setStageWanted(true);
+          handleSelectPose(pose);
+        }}
+        onSpin={() => {
+          setStageWanted(true);
+          setSpinNonce((n) => n + 1);
+        }}
+        onVoice={handleVoiceGreet}
+        onToggleMute={handleToggleMute}
+        onGlbUpload={handleGlbUpload}
+      />
     </Box>
   );
 }

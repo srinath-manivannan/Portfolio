@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { z } from 'zod';
 import {
   Alert,
+  AlertTitle,
   Box,
   Button,
   Chip,
@@ -15,25 +15,10 @@ import {
 } from '@mui/material';
 import { Check, Copy, Github, Linkedin, Mail, Phone, Printer, Send } from 'lucide-react';
 import { useAppSelector } from '@/app/hooks';
-import { API_ENDPOINTS } from '@/shared/api/endpoints';
-import { ensureBackendChecked, isStaticDemoMode, queuedPost } from '@/shared/api/httpClient';
-
-const ROLE_TRACKS = [
-  'AI Engineer / LLM Dev',
-  'AI Full-Stack Engineer',
-  'Forward Deployed Engineer (FDE)',
-  'MERN / Backend Engineer',
-  'Frontend Engineer',
-  'Freelance / Advisory',
-] as const;
-
-const inquirySchema = z.object({
-  name: z.string().trim().min(2, 'Please enter your name.'),
-  email: z.string().trim().email('Please enter a valid email address.'),
-  company: z.string().trim().max(120).optional(),
-  roleTrack: z.enum(ROLE_TRACKS),
-  message: z.string().trim().min(10, 'Please include at least 10 characters.'),
-});
+import { DRAFT_REASON_TEXT, sendInquiry, type DraftReason } from './contactService';
+import { buildInquiryEmailDraft, type InquiryEmailDraft } from './inquiryMailto';
+import { INQUIRY_LIMITS, ROLE_TRACKS, inquirySchema, type RoleTrack } from './inquirySchema';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 export default function ContactPage() {
   const profile = useAppSelector((s) => s.portfolio.profile);
@@ -41,11 +26,14 @@ export default function ContactPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
-  const [roleTrack, setRoleTrack] = useState<(typeof ROLE_TRACKS)[number]>('AI Full-Stack Engineer');
+  const [roleTrack, setRoleTrack] = useState<RoleTrack>('AI Full-Stack Engineer');
   const [message, setMessage] = useState('');
+  // Hidden field that people never see. Bots fill it in and the server drops their message.
+  const [website, setWebsite] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [receipt, setReceipt] = useState<string | null>(null);
+  const [delivered, setDelivered] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ email: InquiryEmailDraft; reason: DraftReason } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
   const handleCopy = (label: string, val: string) => {
@@ -57,37 +45,38 @@ export default function ContactPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    setReceipt(null);
+    setDelivered(null);
+    setDraft(null);
 
-    const parsed = inquirySchema.safeParse({ name, email, company, roleTrack, message });
+    const parsed = inquirySchema.safeParse({
+      name,
+      email,
+      company: company.trim() === '' ? undefined : company,
+      roleTrack,
+      message,
+    });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Invalid inquiry fields.');
+      setError(parsed.error.issues[0]?.message ?? 'Please check the form.');
       return;
     }
 
     setSubmitting(true);
     try {
-      if (isStaticDemoMode() || !(await ensureBackendChecked())) {
-        // Skip network POST in static Edge Demo mode to avoid 404/405 console noise (Rule 56)
-        setReceipt(
-          `Draft saved locally on screen. Backend API is currently in static Edge Demo mode — reach me directly at ${profile.email} or ${profile.phone}.`,
-        );
+      const outcome = await sendInquiry(parsed.data, website);
+      if (outcome.kind === 'delivered') {
+        setDelivered(outcome.message);
+        setName('');
+        setEmail('');
+        setCompany('');
+        setMessage('');
         return;
       }
-      const resp = await queuedPost<
-        typeof parsed.data,
-        { receiptId: string; message: string }
-      >(API_ENDPOINTS.contact.inquiry, parsed.data);
-      setReceipt(resp.data.message);
-      setName('');
-      setEmail('');
-      setCompany('');
-      setMessage('');
-    } catch {
-      // Preserve form draft on network failure (Rule 56) + give clean direct contact fallback
-      setReceipt(
-        `Draft saved locally on screen. Backend API is currently in static demo mode — reach me directly at ${profile.email} or ${profile.phone}.`,
-      );
+      // The site could not deliver it. Hand over the message as an email the visitor sends
+      // from their own mail app, and keep the form filled in.
+      setDraft({
+        email: buildInquiryEmailDraft(profile.email, parsed.data),
+        reason: outcome.reason,
+      });
     } finally {
       setSubmitting(false);
     }
@@ -96,23 +85,15 @@ export default function ContactPage() {
   return (
     <Container maxWidth="xl" sx={{ py: 5 }}>
       <Stack spacing={4}>
-        <Box>
-          <Typography variant="caption" className="mono" color="primary.main">
-            RECRUITER &amp; FOUNDER FAST-TRACK
-          </Typography>
-          <Typography variant="h2" sx={{ fontSize: { xs: '1.9rem', md: '2.6rem' }, mt: 0.5 }}>
-            Let&apos;s build production AI together.
-          </Typography>
-          <Typography variant="body1" color="text.secondary" maxWidth={680} mt={0.8}>
-            {profile.availability}. Fast responses within 24 hours (IST).
-          </Typography>
-        </Box>
+        <PageHeader eyebrow="RECRUITER &amp; FOUNDER FAST-TRACK" title="Let&apos;s build production AI together.">
+          {profile.availability}. Fast responses within 24 hours (IST).
+        </PageHeader>
 
         <Grid2 container spacing={3}>
           <Grid2 size={{ xs: 12, md: 5 }}>
             <Paper sx={{ p: 3, height: '100%' }}>
               <Stack spacing={2.2}>
-                <Typography variant="h6">Direct Contact</Typography>
+                <Typography variant="h6" component="h2">Direct Contact</Typography>
 
                 <Stack spacing={1.2}>
                   <Button
@@ -189,10 +170,61 @@ export default function ContactPage() {
             <Paper sx={{ p: 3 }}>
               <Box component="form" onSubmit={(e) => void handleSubmit(e)} noValidate>
                 <Stack spacing={2}>
-                  <Typography variant="h6">Send an Opportunity or Architecture Inquiry</Typography>
+                  <Typography variant="h6" component="h2">
+                    Send a message
+                  </Typography>
 
                   {error && <Alert severity="error">{error}</Alert>}
-                  {receipt && <Alert severity="success">{receipt}</Alert>}
+                  {delivered && <Alert severity="success">{delivered}</Alert>}
+                  {draft && (
+                    <Alert severity="info">
+                      <AlertTitle>One more step: send it from your email</AlertTitle>
+                      {DRAFT_REASON_TEXT[draft.reason]} Your message is written and ready. Open the
+                      draft and press send, so it reaches {profile.email} and you keep a copy.
+                      <Stack direction="row" spacing={1} mt={1.2} flexWrap="wrap" useFlexGap>
+                        <Button
+                          component="a"
+                          href={draft.email.href}
+                          variant="contained"
+                          size="small"
+                          startIcon={<Mail size={15} />}
+                        >
+                          Open email draft
+                        </Button>
+                        <Button
+                          variant="outlined"
+                          size="small"
+                          startIcon={copied === 'message' ? <Check size={15} /> : <Copy size={15} />}
+                          onClick={() => handleCopy('message', draft.email.text)}
+                        >
+                          {copied === 'message' ? 'Copied' : 'Copy message'}
+                        </Button>
+                      </Stack>
+                      {!draft.email.bodyIncluded && (
+                        <Typography variant="body2" mt={1}>
+                          The message is too long to put into the draft. Press Copy message, then
+                          paste it into the email.
+                        </Typography>
+                      )}
+                    </Alert>
+                  )}
+
+                  <Box
+                    aria-hidden="true"
+                    sx={{ position: 'absolute', left: -9999, width: '1px', height: '1px', overflow: 'hidden' }}
+                  >
+                    <label>
+                      Leave this field empty
+                      <input
+                        type="text"
+                        name="website"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={website}
+                        onChange={(e) => setWebsite(e.target.value)}
+                      />
+                    </label>
+                  </Box>
 
                   <Grid2 container spacing={2}>
                     <Grid2 size={{ xs: 12, sm: 6 }}>
@@ -201,8 +233,11 @@ export default function ContactPage() {
                         fullWidth
                         size="small"
                         label="Your Name"
+                        name="name"
+                        autoComplete="name"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
+                        slotProps={{ htmlInput: { maxLength: INQUIRY_LIMITS.name } }}
                       />
                     </Grid2>
                     <Grid2 size={{ xs: 12, sm: 6 }}>
@@ -212,8 +247,11 @@ export default function ContactPage() {
                         size="small"
                         type="email"
                         label="Work Email"
+                        name="email"
+                        autoComplete="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
+                        slotProps={{ htmlInput: { maxLength: INQUIRY_LIMITS.email } }}
                       />
                     </Grid2>
                   </Grid2>
@@ -224,8 +262,11 @@ export default function ContactPage() {
                         fullWidth
                         size="small"
                         label="Company / Team"
+                        name="company"
+                        autoComplete="organization"
                         value={company}
                         onChange={(e) => setCompany(e.target.value)}
+                        slotProps={{ htmlInput: { maxLength: INQUIRY_LIMITS.company } }}
                       />
                     </Grid2>
                     <Grid2 size={{ xs: 12, sm: 6 }}>
@@ -252,10 +293,17 @@ export default function ContactPage() {
                     multiline
                     minRows={4}
                     label="Message"
+                    name="message"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Share role scope, team focus, or interview timeline..."
+                    slotProps={{ htmlInput: { maxLength: INQUIRY_LIMITS.message } }}
+                    helperText={`${message.length} / ${INQUIRY_LIMITS.message}`}
                   />
+
+                  <Typography variant="body2" color="text.secondary">
+                    Your message goes to Srinath by email. This site keeps no copy of it.
+                  </Typography>
 
                   <Button
                     type="submit"
@@ -265,7 +313,7 @@ export default function ContactPage() {
                     startIcon={<Send size={16} />}
                     sx={{ alignSelf: 'flex-start' }}
                   >
-                    {submitting ? 'Sending…' : 'Send Inquiry'}
+                    {submitting ? 'Sending…' : 'Send message'}
                   </Button>
                 </Stack>
               </Box>

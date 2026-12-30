@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router';
 import {
   Box,
   Button,
@@ -18,6 +18,8 @@ import { ArrowRight, Search, Sparkles } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { executeSearch, setSearchQuery, setSearchScope } from '@/features/search/searchSlice';
 import { EmptyPanel, ErrorPanel, LoadingPanel } from '@/shared/components/StateFeedback';
+import { RunModeChip } from '@/shared/honesty/RunModeChip';
+import { formatMs } from '@/shared/honesty/formatMs';
 
 const PRESETS: Array<{ label: string; query: string; scope: 'catalog' | 'portfolio' | 'all' }> = [
   { label: 'Tanglish · 20k 5G', query: '20k kulla best 5g phone', scope: 'catalog' },
@@ -53,9 +55,9 @@ export default function SearchLab() {
             spacing={1.5}
           >
             <Box>
-              <Typography variant="h5">Multilingual Hybrid AI Search Engine</Typography>
+              <Typography variant="h5" component="h2">Multilingual Product Search</Typography>
               <Typography variant="body2" color="text.secondary">
-                English, Tamil (தமிழ்) &amp; Tanglish normalization → GLiNER-style entity/budget extraction → BM25 + Vector cosine ranking.
+                English, Tamil (தமிழ்) &amp; Tanglish normalization → rule-based entity and budget extraction → BM25 + vector cosine ranking over a small sample catalogue. The production system uses GLiNER, an LLM and Typesense.
               </Typography>
             </Box>
             <ToggleButtonGroup
@@ -84,6 +86,7 @@ export default function SearchLab() {
                 if (e.key === 'Enter') handleRun();
               }}
               placeholder="Try: '20k kulla best 5g phone' or '₹35,000 கீழ் லேப்டாப்'..."
+              inputProps={{ 'aria-label': 'Search query in English, Tamil or Tanglish' }}
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
@@ -131,11 +134,14 @@ export default function SearchLab() {
             <Paper sx={{ p: 2.5, height: '100%' }}>
               <Stack spacing={2}>
                 <Stack direction="row" justifyContent="space-between" alignItems="center">
-                  <Typography variant="subtitle2" fontWeight={700}>
+                  <Typography variant="subtitle2" component="h3" fontWeight={700}>
                     Query Pipeline Inspector
                   </Typography>
-                  <Chip size="small" color="primary" label={`${response.totalMs} ms`} className="mono" />
+                  <Chip size="small" color="primary" label={`${formatMs(response.totalMs)} · measured`} className="mono" />
                 </Stack>
+                <Box>
+                  <RunModeChip servedBy={response.servedBy} />
+                </Box>
 
                 <Box>
                   <Typography variant="caption" color="text.secondary" className="mono">
@@ -157,7 +163,7 @@ export default function SearchLab() {
 
                 <Box>
                   <Typography variant="caption" color="text.secondary" className="mono">
-                    EXTRACTED ENTITIES (GLINER-STYLE)
+                    ENTITIES FOUND BY RULES · GLiNER AT WORK
                   </Typography>
                   <Stack direction="row" spacing={0.75} mt={0.8} flexWrap="wrap" useFlexGap>
                     {response.analysis.entities.length > 0 ? (
@@ -172,7 +178,8 @@ export default function SearchLab() {
                       ))
                     ) : (
                       <Typography variant="caption" color="text.secondary">
-                        No structured constraints detected — using pure semantic+BM25 ranking.
+                        No budget, brand or category found in the query. Ranked by BM25 and
+                        hashed-vector similarity only.
                       </Typography>
                     )}
                   </Stack>
@@ -189,7 +196,7 @@ export default function SearchLab() {
                           {t.stage}
                         </Typography>
                         <Typography variant="caption" className="mono" color="primary.main">
-                          {t.ms} ms
+                          {formatMs(t.ms)}
                         </Typography>
                       </Stack>
                     ))}
@@ -201,10 +208,19 @@ export default function SearchLab() {
 
           <Grid2 size={{ xs: 12, lg: 8 }}>
             {response.results.length === 0 ? (
-              <EmptyPanel
-                title="No matching items under that constraint"
-                subtitle="Try raising the budget or switching to the Portfolio scope."
-              />
+              response.analysis.filteredOutByBudget > 0 ? (
+                <EmptyPanel
+                  title="Nothing fits that budget"
+                  subtitle={`${response.analysis.filteredOutByBudget} matching item${
+                    response.analysis.filteredOutByBudget === 1 ? ' costs' : 's cost'
+                  } more. Try a higher budget.`}
+                />
+              ) : (
+                <EmptyPanel
+                  title="No matching items"
+                  subtitle="Nothing scored high enough to show. Try other words, or switch the scope."
+                />
+              )
             ) : (
               <Grid2 container spacing={2}>
                 {response.results.map((item) => (
@@ -213,7 +229,7 @@ export default function SearchLab() {
                       <Stack spacing={1.2}>
                         <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
                           <Box>
-                            <Typography variant="subtitle1" fontWeight={700} lineHeight={1.25}>
+                            <Typography variant="subtitle1" component="h3" fontWeight={700} lineHeight={1.25}>
                               {item.title}
                             </Typography>
                             <Typography variant="caption" color="text.secondary">
@@ -242,6 +258,7 @@ export default function SearchLab() {
                           </Stack>
                           <LinearProgress
                             variant="determinate"
+                            aria-label={`Match score of ${item.title}`}
                             value={Math.min(100, Math.round(item.score * 100))}
                             sx={{ height: 5, borderRadius: 4 }}
                           />

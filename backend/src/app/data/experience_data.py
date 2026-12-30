@@ -12,11 +12,11 @@ EXPERIENCES: List[Dict[str, Any]] = [
         "location": "Chennai, India",
         "period": "Jan 2026 – Present",
         "current": True,
-        "summary": "Owns end-to-end architecture and production delivery of retail AI search, voice, chat, ticket triage, and 3D warehouse tooling.",
+        "summary": "Builds AI products end to end: product search, voice agent, chat widget, ticket classifier and 3D warehouse planner.",
         "bullets": [
             "Engineered AI product search for English, Tamil, and Tanglish (Cloudflare Workers, Clef LLM, GLiNER, Typesense): ~420 ms median latency, budget-query accuracy 39/40 (97.5%, up from 21/40), gated by a 992-case regression suite.",
             "Developed a real-time voice-to-voice shopping agent with tool calling (FastAPI, Gemini Live API, WebSockets): barge-in under 300 ms, ~500 ms first audio, ~55% lower AI cost per call minute, ~900 automated tests.",
-            "Built a two-tier AI ticket classifier achieving 95% top-1 accuracy on held-out issues (38/40, up from 25/40) while cutting LLM calls by 25–42%.",
+            "Built an AI ticket classifier: accuracy up from 62.5% to 95% (38/40 test issues), 25–42% fewer LLM calls.",
             "Created an embeddable AI chat widget (tool calling, guided mode, guardrails) and a 2D-to-3D warehouse layout planner with QR bin labeling (React, Three.js).",
         ],
         "stack": ["Python", "FastAPI", "Gemini Live API", "Cloudflare Workers", "GLiNER", "Typesense", "WebSockets", "React", "Three.js"],
@@ -52,7 +52,7 @@ EXPERIENCES: List[Dict[str, Any]] = [
     {
         "id": "capgemini",
         "role": "Full Stack Developer Intern",
-        "company": "Capgemini CSR Programme (via EduBridge)",
+        "company": "Capgemini CSR Programme",
         "location": "India",
         "period": "Jul 2023 – Jan 2024",
         "current": False,

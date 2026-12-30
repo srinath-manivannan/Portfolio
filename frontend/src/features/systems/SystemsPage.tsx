@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router';
 import {
   Box,
   Button,
@@ -10,9 +10,10 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { ArrowRight, CheckCircle2, ExternalLink, Github, Star } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ExternalLink, Github } from 'lucide-react';
 import { useAppSelector } from '@/app/hooks';
 import { ArchitectureDiagram } from '@/features/systems/ArchitectureDiagram';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 export default function SystemsPage() {
   const projects = useAppSelector((s) => s.portfolio.projects);
@@ -28,17 +29,10 @@ export default function SystemsPage() {
   return (
     <Container maxWidth="xl" sx={{ py: 5 }}>
       <Stack spacing={6}>
-        <Box>
-          <Typography variant="caption" className="mono" color="primary.main">
-            ARCHITECTURE BLUEPRINTS &amp; VERIFIED REPOSITORIES
-          </Typography>
-          <Typography variant="h2" sx={{ fontSize: { xs: '1.9rem', md: '2.6rem' }, mt: 0.5 }}>
-            Flagship Systems &amp; GitHub Archive
-          </Typography>
-          <Typography variant="body1" color="text.secondary" maxWidth={720} mt={0.8}>
-            Production architectures shipped across Poorvika Mobiles, Haulxp Inc. (Uddlo TMS), and HEPL — paired with curated public engineering repositories from github.com/srinath-manivannan.
-          </Typography>
-        </Box>
+        <PageHeader eyebrow="ARCHITECTURE BLUEPRINTS &amp; PUBLIC REPOSITORIES" title="Flagship Systems &amp; GitHub Archive">
+          Architectures of the systems I built at Poorvika Mobiles, Haulxp Inc. (Uddlo TMS) and HEPL, with the
+          public repositories from github.com/srinath-manivannan.
+        </PageHeader>
 
         {/* Flagship Case Studies with Blueprints */}
         <Stack spacing={3}>
@@ -53,7 +47,7 @@ export default function SystemsPage() {
                         {proj.period}
                       </Typography>
                     </Stack>
-                    <Typography variant="h5">{proj.title}</Typography>
+                    <Typography variant="h5" component="h2">{proj.title}</Typography>
                     <Typography variant="caption" color="primary.main" className="mono">
                       {proj.org}
                     </Typography>
@@ -123,7 +117,7 @@ export default function SystemsPage() {
               <Typography variant="caption" className="mono" color="primary.main">
                 PUBLIC CODE ARCHIVE · GITHUB.COM/SRINATH-MANIVANNAN
               </Typography>
-              <Typography variant="h3" sx={{ fontSize: { xs: '1.6rem', md: '2.1rem' }, mt: 0.5 }}>
+              <Typography variant="h3" component="h2" sx={{ fontSize: { xs: '1.6rem', md: '2.1rem' }, mt: 0.5 }}>
                 Curated Engineering Repositories ({repos.length})
               </Typography>
             </Box>
@@ -148,32 +142,20 @@ export default function SystemsPage() {
                 <Paper sx={{ p: 2.5, height: '100%', display: 'flex', flexDirection: 'column' }}>
                   <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
                     <Chip size="small" label={repo.category} variant="outlined" sx={{ fontSize: '0.68rem' }} />
-                    <Stack direction="row" spacing={0.6} alignItems="center">
-                      {repo.stars > 0 && (
-                        <Chip
-                          size="small"
-                          icon={<Star size={12} />}
-                          label={repo.stars}
-                          color="warning"
-                          variant="outlined"
-                          sx={{ height: 22 }}
-                        />
-                      )}
-                      <Typography variant="caption" className="mono" color="text.secondary">
-                        {repo.language}
-                      </Typography>
-                    </Stack>
+                    <Typography variant="caption" className="mono" color="text.secondary">
+                      {repo.language}
+                    </Typography>
                   </Stack>
-                  <Typography variant="subtitle1" fontWeight={700} sx={{ wordBreak: 'break-word' }}>
+                  <Typography variant="subtitle1" component="h3" fontWeight={700} sx={{ wordBreak: 'break-word' }}>
                     {repo.name}
                   </Typography>
                   <Typography variant="body2" color="text.secondary" mt={0.7} mb={2} sx={{ flexGrow: 1 }}>
                     {repo.summary}
                   </Typography>
                   <Stack direction="row" justifyContent="space-between" alignItems="center">
-                    <Typography variant="caption" className="mono" color="text.secondary">
-                      Updated {repo.updated}
-                    </Typography>
+                    {/* No star count or "updated" date here: a number typed into this site goes
+                        stale. GitHub shows the live ones behind the Repo link. */}
+                    <Box />
                     <Stack direction="row" spacing={0.5}>
                       {repo.liveUrl && (
                         <Button

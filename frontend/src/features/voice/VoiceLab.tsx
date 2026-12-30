@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router';
 import {
   Alert,
   Box,
@@ -18,6 +18,8 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { recordBargeIn, submitVoiceTurn } from '@/features/voice/voiceSlice';
 import { AudioWaveform } from '@/features/voice/AudioWaveform';
 import { LoadingPanel } from '@/shared/components/StateFeedback';
+import { RunModeChip } from '@/shared/honesty/RunModeChip';
+import { formatMs } from '@/shared/honesty/formatMs';
 
 interface BrowserSpeechResultEvent {
   results: ArrayLike<{ 0: { transcript: string } }>;
@@ -42,9 +44,25 @@ const VOICE_SCENARIOS = [
   { label: 'EN · 3D Warehouse', text: 'Show me the 3D warehouse planner and QR bins', lang: 'en' as const },
 ];
 
+/** Shown before the first turn, so the page explains itself instead of sitting empty. */
+const TURN_STEPS = [
+  {
+    title: 'Say or type a line',
+    body: 'Press Dictate to use your browser\u2019s speech recognition, type a line and press Send, or pick one of the ready-made lines above.',
+  },
+  {
+    title: 'A router picks the tool',
+    body: 'A keyword router, with no AI model, chooses one of four tools. The search tool runs this demo\u2019s real search engine; the other three return fixed answers.',
+  },
+  {
+    title: 'The reply is spoken',
+    body: 'Your browser\u2019s own voice reads the reply. Press Barge-In Interrupt while it speaks to cut it off: the stop time is measured in your browser.',
+  },
+] as const;
+
 export default function VoiceLab() {
   const dispatch = useAppDispatch();
-  const { turns, lastBargeInMs, status } = useAppSelector((s) => s.voice);
+  const { turns, lastBargeInMs, lastBargeInTarget, status } = useAppSelector((s) => s.voice);
 
   const [transcript, setTranscript] = useState('20k kulla 5g phone kaattu');
   const [speechLocale, setSpeechLocale] = useState<'en-IN' | 'ta-IN'>('en-IN');
@@ -73,7 +91,13 @@ export default function VoiceLab() {
     window.speechSynthesis.speak(utter);
   };
 
-  const handleBargeIn = () => {
+  /**
+   * Stops the agent's voice and the microphone. When one of them was really running, the time
+   * the browser took to accept the stop commands is recorded, exactly as measured.
+   * Returns false when there was nothing to stop, so no time is recorded for stopping nothing.
+   */
+  const interrupt = (): boolean => {
+    const stopped = speaking ? 'speech' : listening ? 'microphone' : null;
     const t0 = performance.now();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -81,8 +105,17 @@ export default function VoiceLab() {
     recogRef.current?.stop();
     setListening(false);
     setSpeaking(false);
-    const cutoff = Math.max(4, Math.round(performance.now() - t0));
-    dispatch(recordBargeIn(cutoff));
+    if (!stopped) return false;
+    dispatch(recordBargeIn({ ms: Number((performance.now() - t0).toFixed(2)), stopped }));
+    return true;
+  };
+
+  const handleBargeIn = () => {
+    if (interrupt()) {
+      setNotice(null);
+    } else {
+      setNotice('Nothing is being spoken right now. Send a turn, then press this while the reply is read out.');
+    }
   };
 
   const handleRunTurn = async (text = transcript, lang: 'auto' | 'en' | 'ta' | 'tanglish' = 'auto') => {
@@ -106,10 +139,11 @@ export default function VoiceLab() {
     };
     const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!Ctor) {
-      setNotice('Browser SpeechRecognition is unavailable here — click any sample scenario below to test full voice turns.');
+      setNotice('This browser has no speech recognition. Type a line, or pick one of the ready-made lines below.');
       return;
     }
-    handleBargeIn();
+    // Starting the microphone cuts the agent off, like a caller who starts to talk.
+    interrupt();
     const recog = new Ctor();
     recog.lang = speechLocale;
     recog.interimResults = false;
@@ -122,7 +156,7 @@ export default function VoiceLab() {
     };
     recog.onerror = () => {
       setListening(false);
-      setNotice('Microphone permission was unavailable — use the one-click scenarios below.');
+      setNotice('The microphone could not be used. Type a line, or pick one of the ready-made lines below.');
     };
     recog.onend = () => setListening(false);
     recogRef.current = recog;
@@ -131,7 +165,7 @@ export default function VoiceLab() {
       recog.start();
     } catch {
       setListening(false);
-      setNotice('Could not start microphone capture — use the one-click scenarios below.');
+      setNotice('The microphone could not be started. Type a line, or pick one of the ready-made lines below.');
     }
   };
 
@@ -149,14 +183,15 @@ export default function VoiceLab() {
             spacing={2}
           >
             <Box>
-              <Typography variant="h5">Real-Time Voice-to-Voice &amp; Dictate Studio</Typography>
+              <Typography variant="h5" component="h2">Voice Agent Turn &amp; Barge-In</Typography>
               <Typography variant="body2" color="text.secondary">
-                Multilingual Dictate STT (en-IN / ta-IN) + TTS + instant Barge-In interrupt + live tool-calling trace (WebSocket-ready for Gemini Live API).
+                Uses your browser&apos;s own speech recognition and speech voice (en-IN / ta-IN). A keyword router (no model) picks the tool. The search tool runs this demo&apos;s real search engine; the other three tools return fixed answers. Times in the trace are measured. The production agent streams audio through the Gemini Live API over WebSockets; this demo does not.
               </Typography>
             </Box>
             <ToggleButtonGroup
               size="small"
               exclusive
+              aria-label="Speech language"
               value={speechLocale}
               onChange={(_, v: 'en-IN' | 'ta-IN' | null) => v && setSpeechLocale(v)}
             >
@@ -186,7 +221,7 @@ export default function VoiceLab() {
                 <Chip
                   size="small"
                   color="success"
-                  label={`Last barge-in cutoff: ${lastBargeInMs} ms (<300 ms SLA)`}
+                  label={`${lastBargeInTarget === 'microphone' ? 'Microphone' : 'Speech'} stopped in ${formatMs(lastBargeInMs)} · measured in this browser`}
                   className="mono"
                 />
               )}
@@ -222,7 +257,8 @@ export default function VoiceLab() {
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void handleRunTurn();
               }}
-              placeholder="Or type a spoken utterance in EN / Tamil / Tanglish..."
+              placeholder="Type a line in English, Tamil or Tanglish"
+              inputProps={{ 'aria-label': 'What to say to the agent' }}
             />
             <Button
               variant="contained"
@@ -254,6 +290,45 @@ export default function VoiceLab() {
       </Paper>
 
       {status === 'loading' && <LoadingPanel rows={2} />}
+
+      {!latest && status !== 'loading' && (
+        <Paper component="section" aria-labelledby="voice-how" sx={{ p: 2.8 }}>
+          <Typography id="voice-how" variant="subtitle2" component="h3" fontWeight={700} mb={1.5}>
+            How one turn works
+          </Typography>
+          <Grid2 container spacing={2} component="ol" sx={{ listStyle: 'none', p: 0, m: 0 }}>
+            {TURN_STEPS.map((step, index) => (
+              <Grid2 key={step.title} size={{ xs: 12, md: 4 }} component="li">
+                <Stack direction="row" spacing={1.4}>
+                  <Box
+                    aria-hidden="true"
+                    className="mono"
+                    sx={{
+                      width: 28,
+                      height: 28,
+                      flexShrink: 0,
+                      borderRadius: '50%',
+                      display: 'grid',
+                      placeItems: 'center',
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      color: 'primary.main',
+                      border: '1px solid',
+                      borderColor: 'primary.main',
+                    }}
+                  >
+                    {index + 1}
+                  </Box>
+                  <Box>
+                    <Typography variant="body2" fontWeight={700}>{step.title}</Typography>
+                    <Typography variant="body2" color="text.secondary" lineHeight={1.55}>{step.body}</Typography>
+                  </Box>
+                </Stack>
+              </Grid2>
+            ))}
+          </Grid2>
+        </Paper>
+      )}
 
       {latest && (
         <Grid2 container spacing={2.5}>
@@ -307,8 +382,8 @@ export default function VoiceLab() {
               <Stack spacing={2}>
                 <Stack direction="row" spacing={1} alignItems="center">
                   <Wrench size={16} color="#10B981" />
-                  <Typography variant="subtitle2" fontWeight={700}>
-                    Live Tool-Calling Trace
+                  <Typography variant="subtitle2" component="h3" fontWeight={700}>
+                    Tool-call trace · turn took {formatMs(latest.turnMs)}
                   </Typography>
                 </Stack>
                 {latest.toolCalls.map((tc, idx) => (
@@ -321,7 +396,8 @@ export default function VoiceLab() {
                         {tc.tool}()
                       </Typography>
                       <Typography variant="caption" className="mono" color="text.secondary">
-                        {tc.latencyMs} ms
+                        {formatMs(tc.latencyMs)}
+                        {tc.resultCount !== null && ` · ${tc.resultCount} result${tc.resultCount === 1 ? '' : 's'}`}
                       </Typography>
                     </Stack>
                     <Typography variant="caption" className="mono" color="text.secondary" display="block" mt={0.5}>
@@ -332,15 +408,16 @@ export default function VoiceLab() {
 
                 <Box sx={{ pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
                   <Typography variant="caption" className="mono" color="text.secondary">
-                    VOICE TELEMETRY (PRODUCTION TARGETS)
+                    FIGURES FROM THE PRODUCTION AGENT · NOT MEASURED HERE
                   </Typography>
                   <Stack direction="row" spacing={1} mt={1} flexWrap="wrap" useFlexGap>
-                    <Chip size="small" label={`TTFA ~${latest.telemetry.targetTtfaMs} ms`} className="mono" />
-                    <Chip size="small" label={`Barge-in <${latest.telemetry.bargeInTargetMs} ms`} className="mono" />
+                    <RunModeChip servedBy={latest.servedBy} />
+                    <Chip size="small" label={`TTFA ~${latest.productionFigures.targetTtfaMs} ms`} className="mono" />
+                    <Chip size="small" label={`Barge-in <${latest.productionFigures.bargeInTargetMs} ms`} className="mono" />
                     <Chip
                       size="small"
                       color="primary"
-                      label={`-${latest.telemetry.costSavingsPercent}% AI cost/min`}
+                      label={`-${latest.productionFigures.costSavingsPercent}% AI cost/min`}
                       className="mono"
                     />
                   </Stack>

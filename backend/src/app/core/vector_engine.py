@@ -1,18 +1,23 @@
-"""Embedded Hybrid Vector + BM25 Search Engine with Tamil & Tanglish normalization.
+"""Embedded hybrid search engine: BM25 + hashed n-gram vectors, with Tamil and Tanglish
+normalisation and rule-based entity and budget extraction.
 
-Runs completely offline with zero external DB required, while providing real
-character/word n-gram cosine similarity, BM25 lexical scoring, and GLiNER-style
-entity & budget extraction.
+Runs offline with no external service. The scores are real: BM25 over the tokens and cosine
+similarity over hashed word and character-trigram vectors. The entity step is a set of rules
+and word lists (the production system at work uses the GLiNER model instead).
+
+The browser has a line-for-line TypeScript port of this module
+(frontend/src/shared/demo/). Both must give the same answers; tests on both sides compare
+them against frontend/src/shared/demo/demoGolden.generated.json. Anything changed here must
+be changed there, then regenerated with tools/demo_data/export_demo_data.py.
 """
 
 from __future__ import annotations
 
-import hashlib
 import math
 import re
 from collections import Counter
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 VECTOR_DIM = 192
 
@@ -104,7 +109,34 @@ MULTILINGUAL_ALIASES: Dict[str, str] = {
 }
 
 TAMIL_RANGE_RE = re.compile(r"[\u0B80-\u0BFF]")
+# Letters, digits and underscore of any script, plus the whole Tamil block (so vowel signs
+# stay inside their word). The TypeScript port uses /[\p{L}\p{N}_\u0B80-\u0BFF]+/gu.
 TOKEN_RE = re.compile(r"[\w\u0B80-\u0BFF]+", re.UNICODE)
+
+# Words that carry no meaning for ranking. Without them a question such as "does he know X"
+# would match every passage that happens to contain "he".
+STOPWORDS = frozenset({
+    "the", "a", "an", "in", "for", "of", "and", "is", "to", "me", "need", "show",
+    "he", "she", "it", "his", "her", "its", "does", "do", "did", "what", "who", "how", "why",
+    "when", "where", "which", "with", "about", "tell", "are", "was", "were", "be", "on", "at",
+    "by", "from", "that", "this", "you", "your", "i", "my", "we", "can", "will", "has", "have",
+    "had", "or", "as", "any", "there", "please",
+})
+
+# Number patterns are ASCII-only (re.ASCII) so that \\d and \\b mean exactly what they mean
+# in JavaScript, where the browser copy of this engine runs.
+_DIGIT_COMMA_RE = re.compile(r"(\d),(?=\d)", re.ASCII)
+_RANGE_RE = re.compile(
+    r"\b(\d+(?:\.\d+)?)\s*(k)?\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)\s*(k)?\b", re.ASCII
+)
+_LAKH_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s*100000\b", re.ASCII)
+_K_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s*k\b", re.ASCII)
+_THOUSAND_WORD_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s+1000\b", re.ASCII)
+_PLAIN_NUMBER_RE = re.compile(r"\b(\d{4,7})\b", re.ASCII)
+_WORD_RE = re.compile(r"[a-z]+", re.ASCII)
+# Whole words that turn the amount into a lower bound. Matching whole words matters:
+# "min" is inside "gaming", "over" is inside "cover".
+LOWER_BOUND_WORDS = frozenset({"above", "over", "min", "minimum"})
 
 KNOWN_BRANDS = {
     "samsung", "apple", "iphone", "oneplus", "xiaomi", "redmi", "realme",
@@ -128,7 +160,7 @@ TANGLISH_MARKERS = {
 
 @dataclass(frozen=True)
 class EntitySpan:
-    """Extracted entity (GLiNER-style)."""
+    """Extracted entity (label, surface value, normalised value)."""
 
     label: str
     value: str
@@ -160,44 +192,61 @@ def detect_language(text: str) -> str:
     return "en"
 
 
-def parse_budget(text: str, normalized_text: str) -> tuple[Optional[int], Optional[int]]:
-    """Extract upper/lower INR budget bounds from multilingual text."""
-    clean = normalized_text.replace(",", "").replace("₹", " ")
+def budget_text(cleaned_query: str) -> str:
+    """The query as the budget rules read it: lower case, aliases applied word by word,
+    punctuation kept (so "15k-30k" and "1.5k" survive), digit-group commas removed."""
+    mapped = TOKEN_RE.sub(
+        lambda m: MULTILINGUAL_ALIASES.get(m.group(0).lower(), m.group(0).lower()), cleaned_query
+    )
+    return _DIGIT_COMMA_RE.sub(r"\1", mapped)
 
-    # Pattern: 15k-25k or 15000 to 25000
-    range_match = re.search(r"\b(\d+(?:\.\d+)?)\s*(k)?\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*(k)?\b", clean)
+
+def parse_budget(cleaned_query: str) -> tuple[Optional[int], Optional[int]]:
+    """Read an INR budget from the query. Returns (upper bound, lower bound).
+
+    Understands "20k", "20 aayiram", "1.2 lakh", "25000", "1,20,000", ranges such as
+    "15k-30k" or "15000 to 25000", and lower-bound words ("above 50000", "mela").
+    Amounts under 500 are ignored: they are almost never a price ("iPhone 15", "5g").
+    """
+    text = budget_text(cleaned_query)
+
+    range_match = _RANGE_RE.search(text)
     if range_match:
-        low = float(range_match.group(1)) * (1000 if range_match.group(2) else 1)
-        high = float(range_match.group(3)) * (1000 if range_match.group(4) else 1)
-        if low >= 500 or high >= 500:
+        first_k, second_k = bool(range_match.group(2)), bool(range_match.group(4))
+        # "15-25k" means 15k to 25k.
+        low = float(range_match.group(1)) * (1000 if first_k or second_k else 1)
+        high = float(range_match.group(3)) * (1000 if second_k else 1)
+        if low >= 500 and high >= 500:
             return int(max(low, high)), int(min(low, high))
 
-    # Pattern: "20k", "20 aayiram", "20 1000", "25000"
     value: Optional[int] = None
-    k_match = re.search(r"\b(\d+(?:\.\d+)?)\s*k\b", clean)
-    aayiram_match = re.search(r"\b(\d+(?:\.\d+)?)\s*1000\b", clean)
-    num_match = re.search(r"\b(\d{4,6})\b", clean)
-    if k_match:
+    lakh_match = _LAKH_RE.search(text)
+    k_match = _K_RE.search(text)
+    thousand_match = _THOUSAND_WORD_RE.search(text)
+    num_match = _PLAIN_NUMBER_RE.search(text)
+    if lakh_match:
+        value = int(float(lakh_match.group(1)) * 100000)
+    elif k_match:
         value = int(float(k_match.group(1)) * 1000)
-    elif aayiram_match:
-        value = int(float(aayiram_match.group(1)) * 1000)
+    elif thousand_match:
+        value = int(float(thousand_match.group(1)) * 1000)
     elif num_match:
         value = int(num_match.group(1))
 
     if value is None or value < 500:
         return None, None
 
-    lower_markers = ("above", "over", "more than", "min", "minimum", "mela")
-    if any(marker in clean for marker in lower_markers):
+    words = set(_WORD_RE.findall(text))
+    if words & LOWER_BOUND_WORDS or "more than" in text:
         return None, value
     return value, None
 
 
 def analyze_query(query: str) -> QueryAnalysis:
-    """Normalize multilingual query and extract GLiNER-style entity spans."""
+    """Normalise a multilingual query and extract entity spans with rules and word lists."""
     language = detect_language(query)
-    # Collapse thousands separators inside numeric tokens (e.g. "₹35,000" -> "35000")
-    cleaned_query = re.sub(r"(\d),(\d{3})\b", r"\1\2", query.replace("₹", " "))
+    # Drop the rupee sign and the commas inside numbers ("₹35,000", "1,20,000").
+    cleaned_query = _DIGIT_COMMA_RE.sub(r"\1", query.replace("₹", " "))
     raw_tokens = [tok.lower() for tok in TOKEN_RE.findall(cleaned_query)]
     mapped_tokens: List[str] = []
     for tok in raw_tokens:
@@ -205,7 +254,7 @@ def analyze_query(query: str) -> QueryAnalysis:
         mapped_tokens.append(mapped)
 
     normalized = " ".join(mapped_tokens)
-    max_budget, min_budget = parse_budget(cleaned_query, normalized)
+    max_budget, min_budget = parse_budget(cleaned_query)
 
     entities: List[EntitySpan] = []
     if max_budget is not None:
@@ -237,7 +286,7 @@ def analyze_query(query: str) -> QueryAnalysis:
         original=query,
         normalized=normalized,
         language=language,
-        tokens=[t for t in mapped_tokens if t not in {"the", "a", "an", "in", "for", "of", "and", "is", "to", "me", "need", "show"}],
+        tokens=[t for t in mapped_tokens if t not in STOPWORDS],
         max_budget=max_budget,
         min_budget=min_budget,
         category=category,
@@ -246,8 +295,45 @@ def analyze_query(query: str) -> QueryAnalysis:
     )
 
 
+def fnv1a_32(data: bytes) -> int:
+    """32-bit FNV-1a hash. Chosen because the browser port can compute the very same value."""
+    value = 0x811C9DC5
+    for byte in data:
+        value ^= byte
+        value = (value * 0x01000193) & 0xFFFFFFFF
+    return value
+
+
+def compensated_sum(values: Iterable[float]) -> float:
+    """Add floats the way Python 3.12 and later do in ``sum()`` (Neumaier's method).
+
+    Written out here instead of calling ``sum()``, because ``sum()`` adds floats differently
+    before Python 3.12: the last digit of a text vector then depended on the Python version.
+    The API must give the same numbers on every version it runs on (3.11 in the Docker image,
+    3.12 on Vercel) and the same numbers as the copy of this engine that runs in the browser
+    (``pySum`` in frontend/src/shared/demo/pyNumbers.ts).
+    """
+    total = 0.0
+    compensation = 0.0
+    for value in values:
+        partial = total + value
+        if abs(total) >= abs(value):
+            compensation += (total - partial) + value
+        else:
+            compensation += (value - partial) + total
+        total = partial
+    if compensation and math.isfinite(compensation):
+        total += compensation
+    return total
+
+
 def embed_text(text: str, dim: int = VECTOR_DIM) -> List[float]:
-    """Generate deterministic L2-normalized hashed word + char trigram embedding."""
+    """Deterministic L2-normalised vector from hashed words and character trigrams.
+
+    Each feature is hashed to one slot of the vector (the "hashing trick"); the top bit of
+    the hash decides its sign. This is not a neural embedding: it captures shared words and
+    spelling overlap, which is why it sits beside BM25 rather than replacing it.
+    """
     vec = [0.0] * dim
     tokens = TOKEN_RE.findall(text.lower())
     features: List[Tuple[str, float]] = []
@@ -259,19 +345,23 @@ def embed_text(text: str, dim: int = VECTOR_DIM) -> List[float]:
                 features.append((f"c:{mapped[idx:idx + 3]}", 0.7))
 
     for feat, weight in features:
-        digest = hashlib.blake2b(feat.encode("utf-8"), digest_size=8).digest()
-        slot = int.from_bytes(digest[:4], "little") % dim
-        sign = 1.0 if (digest[4] & 1) == 0 else -1.0
+        hashed = fnv1a_32(feat.encode("utf-8"))
+        slot = hashed % dim
+        sign = 1.0 if (hashed >> 31) == 0 else -1.0
         vec[slot] += sign * weight
 
-    norm = math.sqrt(sum(v * v for v in vec)) or 1.0
+    norm = math.sqrt(compensated_sum(v * v for v in vec)) or 1.0
     return [v / norm for v in vec]
 
 
 def cosine_similarity(vec_a: Sequence[float], vec_b: Sequence[float]) -> float:
-    """Compute cosine similarity clamped to [0, 1] for display."""
-    dot = sum(a * b for a, b in zip(vec_a, vec_b, strict=True))
-    return max(0.0, min(1.0, (dot + 1.0) / 2.0 if dot < 0 else dot))
+    """Cosine similarity of two unit vectors, clamped to [0, 1].
+
+    Unrelated texts land near zero, sometimes a little below; below zero means "nothing in
+    common", so it is shown as 0.
+    """
+    dot = compensated_sum(a * b for a, b in zip(vec_a, vec_b, strict=True))
+    return max(0.0, min(1.0, dot))
 
 
 class HybridIndex:

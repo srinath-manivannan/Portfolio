@@ -45,7 +45,7 @@ export function EmptyPanel({ title, subtitle }: { title: string; subtitle: strin
         borderRadius: 3,
       }}
     >
-      <Typography variant="subtitle1" fontWeight={600}>
+      <Typography variant="subtitle1" component="p" fontWeight={600}>
         {title}
       </Typography>
       <Typography variant="body2" color="text.secondary" mt={0.5}>

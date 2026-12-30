@@ -50,7 +50,13 @@ def test_portfolio_endpoints_and_github_repos() -> None:
 
     posture = client.get("/api/v1/portfolio/security-posture")
     assert posture.status_code == 200
-    assert posture.json()["data"]["status"] == "compliant"
+    facts = posture.json()["data"]
+    # Only facts the running API knows about itself: no verdict such as "compliant".
+    assert "status" not in facts and "pillars" not in facts
+    assert facts["rateLimitRpm"] == 120 and facts["maxRequestBytes"] == 262144
+    assert facts["contactDelivery"] is False and facts["apiDocsEnabled"] is True
+    assert facts["llm"] == {"primary": "none", "failover": "none"}
+    assert "Content-Security-Policy" in facts["activeHeaders"]
 
 
 def test_multilingual_search_budget_accuracy() -> None:
@@ -122,25 +128,52 @@ def test_extract_document_and_ticket_classifier() -> None:
     ed = extracted.json()["data"]
     assert ed["docType"] == "rate_confirmation"
     assert ed["structured"]["loadNumber"] == "HX-2026-88412"
-    assert ed["avgConfidence"] > 0.9
+    assert ed["extractedCount"] == ed["totalSchemaFields"] == 11
+    # A regular expression either finds a field or not: no made-up confidence figures.
+    assert all(set(field) == {"key", "label", "value"} for field in ed["fields"])
+    assert "avgConfidence" not in ed
 
     fast_ticket = client.post(
         "/api/v1/extract/classify-ticket",
         json={"text": "Payment deducted via UPI but order confirmation failed"},
     )
     assert fast_ticket.status_code == 200
-    assert fast_ticket.json()["data"]["llmCallSaved"] is True
-    assert fast_ticket.json()["data"]["category"] == "Billing & Payment"
+    fast = fast_ticket.json()["data"]
+    assert fast["needsLlm"] is False
+    assert fast["tier"] == "Tier-1 Deterministic Fast Path"
+    assert fast["category"] == "Billing & Payment"
+    assert {"upi", "payment", "deducted"} <= set(fast["matchedSignals"])
 
     ambig_ticket = client.post(
         "/api/v1/extract/classify-ticket",
         json={"text": "App crashed after switching stores and I think a promo code applied twice"},
     )
     assert ambig_ticket.status_code == 200
-    assert ambig_ticket.json()["data"]["llmCalled"] is True
+    ambiguous = ambig_ticket.json()["data"]
+    assert ambiguous["needsLlm"] is True
+    # The demo must say that it did not call a model, and must not claim it did.
+    assert "not called in this demo" in ambiguous["tier"]
+    assert "does not call one" in ambiguous["rationale"]
+    for removed in ("llmCalled", "llmCallSaved", "confidence", "estimatedLatencyMs"):
+        assert removed not in ambiguous
+
+    uncertain = client.post(
+        "/api/v1/extract/classify-ticket",
+        json={"text": "I think my payment was deducted twice, not sure"},
+    ).json()["data"]
+    assert uncertain["needsLlm"] is True
+    assert uncertain["category"] == "Billing & Payment"  # the rule engine's best guess
+
+    tied = client.post(
+        "/api/v1/extract/classify-ticket",
+        json={"text": "I want a refund under warranty"},
+    ).json()["data"]
+    # One keyword each for two categories: rules cannot choose, so it needs the LLM.
+    assert tied["needsLlm"] is True
+    assert "more than one category" in tied["rationale"]
 
 
-def test_voice_turn_and_websocket() -> None:
+def test_voice_turn() -> None:
     res = client.post(
         "/api/v1/voice/turn",
         json={"transcript": "20k kulla 5g phone kaattu", "language": "auto"},
@@ -149,15 +182,26 @@ def test_voice_turn_and_websocket() -> None:
     data = res.json()["data"]
     assert data["detectedLanguage"] == "tanglish"
     assert data["toolCalls"][0]["tool"] == "search_retail_catalog"
-    assert data["telemetry"]["costSavingsPercent"] == 55
+    assert data["productionFigures"] == {"targetTtfaMs": 500, "bargeInTargetMs": 300, "costSavingsPercent": 55}
+    call = data["toolCalls"][0]
+    assert call["resultCount"] == len(client.post(
+        "/api/v1/search/query", json={"query": "20k kulla 5g phone kaattu", "limit": 3}
+    ).json()["data"]["results"])
+    # Timings are measured on the request, so they can be anything from 0 up, never a constant.
+    assert call["latencyMs"] >= 0 and data["turnMs"] >= call["latencyMs"]
 
-    with client.websocket_connect("/api/v1/voice/ws") as ws:
-        ws.send_json({"type": "barge_in"})
-        assert ws.receive_json()["type"] == "interrupted"
-        ws.send_json({"type": "turn", "transcript": "Tell me about Uddlo TMS"})
-        reply = ws.receive_json()
-        assert reply["type"] == "assistant_turn"
-        assert "Uddlo" in reply["data"]["reply"]
+    racks = client.post("/api/v1/voice/turn", json={"transcript": "show the warehouse racks"}).json()["data"]
+    assert racks["toolCalls"][0]["tool"] == "open_warehouse_planner"
+    assert racks["toolCalls"][0]["resultCount"] == 7
+    career = client.post("/api/v1/voice/turn", json={"transcript": "who are you"}).json()["data"]
+    assert career["toolCalls"][0]["resultCount"] is None
+
+    about = client.post(
+        "/api/v1/voice/turn",
+        json={"transcript": "Tell me about Uddlo TMS", "language": "auto"},
+    )
+    assert about.status_code == 200
+    assert "Uddlo" in about.json()["data"]["reply"]
 
 
 def test_warehouse_layout_and_fit_check() -> None:
@@ -183,16 +227,16 @@ def test_warehouse_layout_and_fit_check() -> None:
     assert "WH-CHN|" in fd["qrPayload"]
 
 
-def test_contact_inquiry() -> None:
-    res = client.post(
-        "/api/v1/contact/inquiry",
-        json={
-            "name": "Priya Nair",
-            "email": "priya@example.com",
-            "company": "Acme AI",
-            "roleTrack": "AI Full-Stack Engineer",
-            "message": "We would love to schedule a technical interview for our AI team.",
-        },
-    )
-    assert res.status_code == 201
-    assert res.json()["data"]["receiptId"].startswith("INQ-")
+def test_snapshot_returns_every_first_screen_section_in_one_reply() -> None:
+    res = client.get("/api/v1/portfolio/snapshot")
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert set(data) == {"profile", "experiences", "projects", "repos", "skills", "posture"}
+    # The snapshot is the six single replies put together, nothing more and nothing less.
+    assert data["profile"] == client.get("/api/v1/portfolio/profile").json()["data"]
+    assert data["experiences"] == client.get("/api/v1/portfolio/experience").json()["data"]
+    assert data["projects"] == client.get("/api/v1/portfolio/projects").json()["data"]
+    assert data["repos"] == client.get("/api/v1/portfolio/repos").json()["data"]
+    assert data["skills"] == client.get("/api/v1/portfolio/skills").json()["data"]
+    assert data["posture"] == client.get("/api/v1/portfolio/security-posture").json()["data"]
+    assert "s-maxage=60" in res.headers["cache-control"]

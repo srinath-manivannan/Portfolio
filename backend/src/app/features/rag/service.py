@@ -10,6 +10,13 @@ from app.core.vector_engine import analyze_query
 from app.features.rag.repository import RagRepository
 from app.features.rag.schemas import RagAskRequest
 
+# Below this score the best passage has next to nothing in common with the question.
+MIN_RELEVANCE = 0.12
+NOT_FOUND_ANSWER = (
+    "I could not find that in Srinath's project notes. Try asking about Uddlo, the voice agent, "
+    "the search engine, the ticket classifier, ChurnGuard or the warehouse planner."
+)
+
 SYSTEM_PROMPT = (
     "You are Srinath Manivannan's technical architecture assistant. Answer concisely and strictly "
     "from the provided verified context chunks. Include inline citations like [1], [2]. Never invent metrics."
@@ -28,7 +35,9 @@ class RagService:
         analysis = analyze_query(req.question)
         scored = self.repo.index.score_all(analysis.normalized, analysis.tokens)
         scored.sort(key=lambda item: item[1], reverse=True)
-        top = scored[: req.topK]
+        # Passages with next to nothing in common with the question are not passed on: the
+        # answer must come from the notes or say that the notes do not cover it.
+        top = [item for item in scored[: req.topK] if item[1] >= MIN_RELEVANCE]
 
         chunks: List[Dict[str, Any]] = []
         context_lines: List[str] = []
@@ -58,6 +67,11 @@ class RagService:
             failover_triggered = True
             failover_reason = "Simulated HTTP 503 from OpenAI primary -> circuit breaker tripped"
             provider_used = "gemini-failover"
+
+        if not chunks:
+            # Nothing relevant was retrieved, so no model is asked to answer from nothing.
+            answer = NOT_FOUND_ANSWER
+        elif req.simulateOpenAiOutage:
             live = await self.llm.generate_with_gemini(context_prompt, SYSTEM_PROMPT)
             if live:
                 answer = live
@@ -77,15 +91,13 @@ class RagService:
                     generation_mode = "live-gemini-api"
 
         if answer is None:
-            if not chunks:
-                answer = "I could not find grounded facts matching that question in the verified corpus."
-            else:
-                parts = [f"Based on Srinath's verified engineering record: {chunks[0]['snippet']} [1]"]
-                if len(chunks) > 1:
-                    parts.append(f"Additionally, {chunks[1]['source'].lower()} confirms: {chunks[1]['snippet']} [2]")
-                if len(chunks) > 2 and chunks[2]["score"] > 0.22:
-                    parts.append(f"Related detail ({chunks[2]['section']}): {chunks[2]['snippet']} [3]")
-                answer = "\n\n".join(parts)
+            # No model answered: quote the retrieved passages, each with its citation number.
+            parts = [f"From Srinath's project notes: {chunks[0]['snippet']} [1]"]
+            if len(chunks) > 1:
+                parts.append(f"Also, from {chunks[1]['source']}: {chunks[1]['snippet']} [2]")
+            if len(chunks) > 2:
+                parts.append(f"Related ({chunks[2]['section']}): {chunks[2]['snippet']} [3]")
+            answer = "\n\n".join(parts)
 
         latency_ms = round((time.perf_counter() - started) * 1000.0, 2)
         return {
@@ -95,8 +107,8 @@ class RagService:
             "generationMode": generation_mode,
             "failoverTriggered": failover_triggered,
             "failoverReason": failover_reason,
-            "circuitBreakerState": "OPEN (routed to Gemini)" if failover_triggered else "CLOSED (OpenAI healthy)",
-            "vectorStore": "pinecone-live" if self.llm.settings.has_pinecone else "embedded-hybrid-bm25-cosine",
+            "circuitBreakerState": "OPEN · failover route" if failover_triggered else "CLOSED · primary route",
+            "vectorStore": "embedded-hybrid-bm25-cosine",
             "latencyMs": latency_ms,
             "chunks": chunks,
         }

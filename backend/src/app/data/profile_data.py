@@ -1,4 +1,4 @@
-"""Profile, role-lens definitions, metrics, education, awards, and security posture."""
+"""Profile, role-lens definitions, metrics, education and awards."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ PROFILE_DATA: Dict[str, Any] = {
     "headline": "Full-Stack AI Engineer",
     "tagline": "LLM Search · Real-Time Voice Agents · RAG Systems · MERN & Python",
     "location": "Chennai, India",
-    "availability": "Open to AI Engineer, AI Full-Stack, FDE & Staff-track SWE roles",
+    "availability": "Open to AI Engineer, AI Full-Stack and Forward Deployed Engineer roles",
     "email": "srinathmpro2001@gmail.com",
     "phone": "+91 81444 29317",
     "githubUrl": "https://github.com/srinath-manivannan",
@@ -26,7 +26,7 @@ PROFILE_DATA: Dict[str, Any] = {
         {"id": "budget-acc", "label": "Budget Accuracy", "value": "97.5%", "detail": "39/40 (up from 21/40)"},
         {"id": "barge-in", "label": "Voice Barge-In", "value": "<300 ms", "detail": "~500 ms first audio"},
         {"id": "voice-cost", "label": "AI Cost Cut", "value": "-55%", "detail": "Per call minute"},
-        {"id": "auto-tests", "label": "Regression Suite", "value": "1,892+", "detail": "992 search + ~900 voice"},
+        {"id": "auto-tests", "label": "Search Regression Cases", "value": "992", "detail": "Plus ~900 voice-agent tests"},
         {"id": "tms-lifecycle", "label": "TMS Workflow", "value": "15+ states", "detail": "Web + offline Android"},
     ],
     "education": {
@@ -66,7 +66,7 @@ PROFILE_DATA: Dict[str, Any] = {
 ROLE_LENSES: List[Dict[str, Any]] = [
     {
         "id": "all",
-        "label": "Principal / All",
+        "label": "All roles",
         "eyebrow": "AI SYSTEMS · FULL-STACK ARCHITECTURE · PRODUCTION DELIVERY",
         "heroTitle": "I architect production AI systems that survive real traffic.",
         "heroSub": (
@@ -107,7 +107,7 @@ ROLE_LENSES: List[Dict[str, Any]] = [
         "heroTitle": "Turning ambiguous enterprise workflows into live production systems.",
         "heroSub": (
             "Partnered directly with Haulxp Inc. (US trucking TMS), Poorvika retail ops (4 AI products), "
-            "and Vanan Services NY (CEO Recognition) — from discovery to SLA-backed deployment."
+            "and Vanan Services NY (CEO Recognition) — from discovery to delivery."
         ),
         "prioritySkills": ["AI Agents", "REST APIs", "WebSockets", "AWS", "Cloudflare Workers", "CI/CD", "Automated Testing", "Prompt Engineering"],
         "featuredProjectIds": ["uddlo-tms", "poorvika-search", "ticket-classifier", "voice-agent", "warehouse-3d", "convex-agile"],
@@ -135,50 +135,5 @@ ROLE_LENSES: List[Dict[str, Any]] = [
         ),
         "prioritySkills": ["React", "Redux", "Next.js", "TypeScript", "JavaScript", "HTML", "CSS", "Three.js"],
         "featuredProjectIds": ["warehouse-3d", "chat-widget", "uddlo-tms", "convex-agile", "churnguard", "voice-agent"],
-    },
-]
-
-SECURITY_PILLARS: List[Dict[str, Any]] = [
-    {
-        "id": "architecture",
-        "ruleRange": "Rules 1–29",
-        "title": "Layered Modular Monolith",
-        "status": "enforced",
-        "detail": "Strict routes -> controller -> service -> repository separation, Pydantic extra='forbid', /api/v1 versioning, zero any types.",
-    },
-    {
-        "id": "frontend-discipline",
-        "ruleRange": "Rules 39–69",
-        "title": "Redux + Single-Queue HTTP Client",
-        "status": "enforced",
-        "detail": "MUI v6 layout, CSS Modules, RTK feature slices, typed hooks, single active Axios request queue with abort/dedup.",
-    },
-    {
-        "id": "privacy-storage",
-        "ruleRange": "Rules 57–58, 84, 87",
-        "title": "Zero Browser Storage & Secret Hygiene",
-        "status": "enforced",
-        "detail": "Zero localStorage/sessionStorage for app data, zero bundled .env secrets, runtime env validation via single config module.",
-    },
-    {
-        "id": "edge-owasp",
-        "ruleRange": "Rules 29, 89, 165–170",
-        "title": "OWASP Headers, CORS & Rate Limiting",
-        "status": "enforced",
-        "detail": "CSP, HSTS, X-Frame-Options: DENY, nosniff, Referrer-Policy, strict CORS allowlist, 256 KB body cap, sliding-window rate limiter.",
-    },
-    {
-        "id": "supply-chain",
-        "ruleRange": "Rules 98–99, 156–164",
-        "title": "Distroless Containers & CI Gates",
-        "status": "enforced",
-        "detail": "Google Distroless Python 3.12 & Node 22 images (zero Alpine), .aiignore, GitHub Actions CI with pytest, tsc, lint, vitest & Playwright.",
-    },
-    {
-        "id": "observability",
-        "ruleRange": "Rules 90–93, 168",
-        "title": "Request-ID Scrubbed Logs & Health Probes",
-        "status": "enforced",
-        "detail": "Every response carries X-Request-ID and latency telemetry; logs redact bearer tokens and API keys; /healthz & /readyz active.",
     },
 ]

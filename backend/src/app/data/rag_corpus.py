@@ -1,4 +1,4 @@
-"""Chunked RAG knowledge corpus over Srinath's resume, systems & 217-rule standards."""
+"""Chunked RAG knowledge corpus over Srinath's resume, systems and this site's engineering checks."""
 
 from __future__ import annotations
 
@@ -33,8 +33,8 @@ RAG_CHUNKS: List[Dict[str, Any]] = [
         "source": "Poorvika Ticket Classifier",
         "section": "Two-Tier Cost Optimization",
         "text": (
-            "The AI ticket classifier reaches 95% top-1 accuracy on held-out issues (38/40, up "
-            "from 25/40 / 62.5%) while reducing LLM calls by 25–42% through a deterministic "
+            "The AI ticket classifier raised accuracy from 62.5% (25/40) to 95% (38/40 test issues) "
+            "while reducing LLM calls by 25–42% through a deterministic "
             "high-confidence Tier-1 router that escalates only ambiguous tickets to the LLM."
         ),
     },
@@ -108,15 +108,16 @@ RAG_CHUNKS: List[Dict[str, Any]] = [
     },
     {
         "id": "rag-10",
-        "source": "Portfolio 217-Rule Architecture",
-        "section": "Engineering & Security Posture",
+        "source": "Portfolio Engineering Checks",
+        "section": "Engineering & Security",
         "text": (
-            "This rebuilt portfolio follows Srinath's 217 Full Stack and Security Rules: strict "
-            "TypeScript (zero any), <=500 lines per source file, zero localStorage/sessionStorage, "
-            "layered FastAPI backend (routes -> controller -> service -> repository), Pydantic "
-            "extra='forbid', single-active-request Axios queue, OWASP security headers, rate "
-            "limiting, scrubbed request-ID logs, GitHub Actions CI, and Google Distroless "
-            "container images with zero Alpine."
+            "This portfolio is built to Srinath's written engineering rule set. The rules a "
+            "machine can check run on every push: strict TypeScript with any banned, at most "
+            "500 lines per source file, no localStorage or sessionStorage, request bodies "
+            "validated with unknown fields rejected, a Content-Security-Policy on every page, "
+            "security headers, a rate limit and a body size cap on the API, logs with keys "
+            "scrubbed, a dependency audit that fails the build, and browser tests of every page. "
+            "The Security page lists each check with the test that proves it."
         ),
     },
 ]

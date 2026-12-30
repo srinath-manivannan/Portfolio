@@ -20,4 +20,4 @@ _repo = RagRepository()
 async def ask_rag(request: Request, body: RagAskRequest) -> JSONResponse:
     service = RagService(_repo, LLMProviderGateway(get_settings()))
     result = await service.ask(body)
-    return success_response(request, result, engine=result["providerUsed"])
+    return success_response(request, result, engine=result["generationMode"])

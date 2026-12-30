@@ -34,13 +34,26 @@ export function WarehouseBlueprint2D({
         className="mono"
         sx={{ color: isDark ? '#94A3B8' : '#475569', mb: 1, display: 'block' }}
       >
-        2D CAD FLOOR SCHEMATIC · ZONES, LOADING DOCKS &amp; AMR PICK PATH
+        2D FLOOR PLAN · ZONES, LOADING DOCKS AND ROBOT PICK PATH
       </Typography>
+      {/* On a narrow screen the plan keeps a readable size and scrolls sideways. */}
+      <Box sx={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="Warehouse floor plan, scrolls sideways on small screens">
+      {/* The longer wording for each rack button. It sits outside the drawing, hidden, and each
+          button points to its own line, so a screen reader reads it after the button's name. */}
+      <div hidden>
+        {racks.map((r) => (
+          <span key={r.id} id={`rack-desc-${r.id}`}>
+            {`Rack in ${r.zone}. ${Math.round(r.volumeUtilizationPct)}% of its volume and ${Math.round(
+              r.weightUtilizationPct,
+            )}% of its weight limit are used.${recommendedRackId === r.id ? ' Recommended for this item.' : ''}`}
+          </span>
+        ))}
+      </div>
       <svg
         viewBox="-10.5 -5.8 21.8 11.6"
-        role="img"
-        aria-label="2D Warehouse CAD floor blueprint"
-        style={{ width: '100%', height: 225, display: 'block' }}
+        role="group"
+        aria-label="2D warehouse floor plan. Each rack is a button."
+        style={{ width: '100%', minWidth: 620, aspectRatio: '21.8 / 11.6', display: 'block' }}
       >
         <defs>
           <pattern id={isDark ? 'wh-grid-d' : 'wh-grid-l'} width="1" height="1" patternUnits="userSpaceOnUse">
@@ -81,9 +94,11 @@ export function WarehouseBlueprint2D({
           </g>
         ))}
 
-        {/* AMR Pick Path Line (Dock -> Aisle -> Target Rack) */}
+        {/* The robot's pick path: loading dock, along the aisle, to the target rack. */}
         {showAmr && targetRack && (
           <polyline
+            data-pick-path
+            aria-hidden
             points={`9.3,-0.9 ${targetRack.x},-0.9 ${targetRack.x},${targetRack.z}`}
             fill="none"
             stroke="#10B981"
@@ -109,8 +124,29 @@ export function WarehouseBlueprint2D({
               ? isDark ? '#818CF8' : '#4F46E5'
               : '#64748B';
 
+          // The name a screen reader says is the text printed on the rack, so a visitor using
+          // voice control can say what they see. The longer wording is the description.
+          const printed = `V:${Math.round(r.volumeUtilizationPct)}% · W:${Math.round(r.weightUtilizationPct)}%`;
+          const descId = `rack-desc-${r.id}`;
+
           return (
-            <g key={r.id} onClick={() => onSelectRack(r.id)} style={{ cursor: 'pointer' }}>
+            <g
+              key={r.id}
+              className="rack-hit"
+              role="button"
+              tabIndex={0}
+              aria-pressed={isSel}
+              aria-label={`${r.id} ${printed}`}
+              aria-describedby={descId}
+              onClick={() => onSelectRack(r.id)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  onSelectRack(r.id);
+                }
+              }}
+              style={{ cursor: 'pointer' }}
+            >
               <rect
                 x={r.x - r.width / 2}
                 y={r.z - r.depth / 2}
@@ -129,7 +165,8 @@ export function WarehouseBlueprint2D({
                 fontSize="0.48"
                 fontWeight="700"
               >
-                {r.id}
+                {/* The space keeps the two printed lines apart when they are read as one name. */}
+                {`${r.id} `}
               </text>
               <text
                 x={r.x}
@@ -138,12 +175,13 @@ export function WarehouseBlueprint2D({
                 fill={isDark ? '#CBD5E1' : '#334155'}
                 fontSize="0.27"
               >
-                V:{Math.round(r.volumeUtilizationPct)}% · W:{Math.round(r.weightUtilizationPct)}%
+                {printed}
               </text>
             </g>
           );
         })}
       </svg>
+      </Box>
     </Box>
   );
 }

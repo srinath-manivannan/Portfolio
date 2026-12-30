@@ -7,6 +7,7 @@ frontend/node_modules/
 # Build artifacts
 dist/
 frontend/dist/
+frontend/.prerender/
 build/
 *.tsbuildinfo
 
@@ -21,7 +22,7 @@ backend/.venv/
 .mypy_cache/
 .ruff_cache/
 
-# Environment & Secrets (Rules 87, 96, 137)
+# Environment and secrets
 .env
 .env.*
 !.env.example
@@ -38,6 +39,9 @@ backend/data_store/
 # Testing & Reports
 coverage/
 frontend/coverage/
+.coverage
+.coverage.*
+htmlcov/
 playwright-report/
 test-results/
 blob-report/

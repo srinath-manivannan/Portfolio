@@ -1,4 +1,4 @@
-"""Owner-only stateless HMAC-signed session manager & security guards (Rules 27, 28, 89, 112, 209).
+"""Owner-only stateless HMAC-signed session manager & security guards.
 
 Uses self-contained HMAC-SHA256 signed HttpOnly cookies so sessions stay valid across
 Vercel Serverless cold starts and multiple instances while still honoring explicit logout.
@@ -13,10 +13,10 @@ import json
 import secrets
 import threading
 import time
-from collections import defaultdict, deque
+from collections import OrderedDict, deque
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Deque, Dict, Optional, Set, Tuple
+from typing import Deque, Optional, Set, Tuple
 
 from fastapi import HTTPException, Request
 
@@ -24,6 +24,15 @@ from app.core.config import Settings, get_settings
 
 SESSION_COOKIE_NAME = "sm_owner_session"
 CSRF_HEADER_NAME = "X-CSRF-Protection"
+
+
+def constant_time_equal(left: str, right: str) -> bool:
+    """Compare two strings without leaking where they differ.
+
+    ``hmac.compare_digest`` refuses str values that hold non-ASCII characters, so a password
+    or cookie with one would crash the request. Comparing the UTF-8 bytes accepts any text.
+    """
+    return hmac.compare_digest(left.encode("utf-8"), right.encode("utf-8"))
 
 
 @dataclass(frozen=True)
@@ -41,10 +50,12 @@ class AdminSessionManager:
 
     def __init__(self) -> None:
         self._revoked_sids: Set[str] = set()
-        self._failed_logins: Dict[str, Deque[float]] = defaultdict(deque)
+        # Failed logins per address. Bounded, so a flood of addresses cannot grow it forever.
+        self._failed_logins: OrderedDict[str, Deque[float]] = OrderedDict()
         self._lock = threading.Lock()
         self._max_failures = 5
         self._lockout_window_sec = 300.0
+        self._max_tracked_addresses = 5_000
 
     def _sign_payload(self, payload_b64: str, secret: str) -> str:
         return hmac.new(
@@ -58,7 +69,7 @@ class AdminSessionManager:
             return None
         payload_b64, provided_sig = cookie_value.split(".", 1)
         expected_sig = self._sign_payload(payload_b64, secret)
-        if not hmac.compare_digest(provided_sig, expected_sig):
+        if not constant_time_equal(provided_sig, expected_sig):
             return None
         try:
             padded = payload_b64 + "=" * (-len(payload_b64) % 4)
@@ -75,7 +86,7 @@ class AdminSessionManager:
         return OwnerSession(session_id=sid, email=email, expires_at=exp, expires_iso=exp_iso)
 
     def verify_password(self, provided_password: str, settings: Settings) -> bool:
-        """Verify against scrypt hash or constant-time env password (Rule 143)."""
+        """Verify against scrypt hash or constant-time env password."""
         if settings.admin_password_hash.strip():
             raw = settings.admin_password_hash.strip()
             if ":" not in raw:
@@ -93,18 +104,23 @@ class AdminSessionManager:
                 p=1,
                 dklen=32,
             ).hex()
-            return hmac.compare_digest(derived, expected_hex)
+            return constant_time_equal(derived, expected_hex.strip().lower())
         if settings.admin_password.strip():
-            return hmac.compare_digest(provided_password, settings.admin_password.strip())
+            return constant_time_equal(provided_password, settings.admin_password.strip())
         return False
 
     def is_locked_out(self, client_ip: str) -> Tuple[bool, int]:
         now = time.monotonic()
         cutoff = now - self._lockout_window_sec
         with self._lock:
-            attempts = self._failed_logins[client_ip]
+            attempts = self._failed_logins.get(client_ip)
+            if attempts is None:
+                return False, 0
             while attempts and attempts[0] < cutoff:
                 attempts.popleft()
+            if not attempts:
+                del self._failed_logins[client_ip]
+                return False, 0
             if len(attempts) >= self._max_failures:
                 retry_after = max(1, int(self._lockout_window_sec - (now - attempts[0])))
                 return True, retry_after
@@ -112,7 +128,15 @@ class AdminSessionManager:
 
     def record_login_failure(self, client_ip: str) -> None:
         with self._lock:
-            self._failed_logins[client_ip].append(time.monotonic())
+            attempts = self._failed_logins.get(client_ip)
+            if attempts is None:
+                while len(self._failed_logins) >= self._max_tracked_addresses:
+                    self._failed_logins.popitem(last=False)
+                attempts = deque()
+                self._failed_logins[client_ip] = attempts
+            else:
+                self._failed_logins.move_to_end(client_ip)
+            attempts.append(time.monotonic())
 
     def clear_login_failures(self, client_ip: str) -> None:
         with self._lock:
@@ -167,7 +191,7 @@ session_manager = AdminSessionManager()
 
 
 def require_owner_session(request: Request) -> OwnerSession:
-    """FastAPI dependency enforcing authenticated owner session (Rule 27–28)."""
+    """FastAPI dependency enforcing authenticated owner session."""
     settings = get_settings()
     cookie_value = request.cookies.get(SESSION_COOKIE_NAME)
     sess = session_manager.get_session(cookie_value, settings)
@@ -177,6 +201,6 @@ def require_owner_session(request: Request) -> OwnerSession:
 
 
 def require_csrf_header(request: Request) -> None:
-    """FastAPI dependency enforcing custom CSRF header on state-changing routes (Rule 89)."""
+    """FastAPI dependency enforcing custom CSRF header on state-changing routes."""
     if request.headers.get(CSRF_HEADER_NAME) != "1":
         raise HTTPException(status_code=403, detail="Missing CSRF protection header.")

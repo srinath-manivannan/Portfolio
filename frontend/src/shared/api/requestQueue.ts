@@ -1,5 +1,5 @@
 /**
- * Single-active-request queue enforcing Rules 65–68:
+ * Single-active-request queue:
  * - Strictly 1 active backend request per frontend instance
  * - Deduplicates identical concurrent read keys
  * - Cancels obsolete read requests via AbortController
@@ -76,14 +76,31 @@ export class SingleRequestQueue {
       this.pump();
     });
 
+    if (options?.cancelGroup) {
+      const group = options.cancelGroup;
+      // Once this request is over there is nothing left to cancel. Without this, the next
+      // request in the group would "cancel" a finished one and the counter would be wrong.
+      const leaveGroup = (): void => {
+        if (this.cancelByGroup.get(group) === controller) {
+          this.cancelByGroup.delete(group);
+        }
+      };
+      promise.then(leaveGroup, leaveGroup);
+    }
+
     if (options?.dedupKey) {
       const key = options.dedupKey;
       this.inflightReads.set(key, promise);
-      promise.finally(() => {
+      const forget = (): void => {
         if (this.inflightReads.get(key) === promise) {
           this.inflightReads.delete(key);
         }
-      });
+      };
+      // `then(forget, forget)` and not `finally(forget)`: `finally` returns a second promise that
+      // rejects again when the request fails, and nobody would be listening to that one. The
+      // browser reported every failed read as an "unhandled rejection" even though the caller
+      // had handled the error.
+      promise.then(forget, forget);
     }
 
     return promise;

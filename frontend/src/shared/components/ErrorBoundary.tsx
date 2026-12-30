@@ -12,7 +12,7 @@ interface State {
   message: string;
 }
 
-/** React Error Boundary preventing blank-screen crashes (Rule 47). */
+/** React Error Boundary preventing blank-screen crashes. */
 export class ErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false, message: '' };
 
@@ -51,7 +51,7 @@ export class ErrorBoundary extends Component<Props, State> {
           >
             <AlertTriangle size={22} />
           </Box>
-          <Typography variant="h6">
+          <Typography variant="h6" component="h2">
             {this.props.fallbackTitle || 'Something went wrong in this module'}
           </Typography>
           <Typography variant="body2" color="text.secondary">

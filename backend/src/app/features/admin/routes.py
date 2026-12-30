@@ -2,19 +2,19 @@
 
 from __future__ import annotations
 
-import hmac
-import os
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
+from app.core.client_ip import get_client_ip
 from app.core.config import get_settings
 from app.core.responses import error_response, success_response
 from app.core.store import get_portfolio_store
 from app.features.admin.auth import (
     SESSION_COOKIE_NAME,
     OwnerSession,
+    constant_time_equal,
     require_csrf_header,
     require_owner_session,
     session_manager,
@@ -42,6 +42,8 @@ async def get_session_status(request: Request) -> JSONResponse:
             "configured": settings.admin_configured,
             "email": sess.email if sess else None,
             "expiresAt": sess.expires_iso if sess else None,
+            # Where edits are kept: "file" survives restarts, "temporary" and "memory" do not.
+            "storage": get_portfolio_store().storage_mode if sess else None,
         },
     )
 
@@ -60,7 +62,9 @@ async def login_owner(request: Request, body: AdminLoginRequest) -> JSONResponse
             status_code=503,
         )
 
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = getattr(request.state, "client_ip", None) or get_client_ip(
+        request, settings.trust_proxy_headers
+    )
     locked, retry_after = session_manager.is_locked_out(client_ip)
     if locked:
         resp = error_response(
@@ -72,7 +76,7 @@ async def login_owner(request: Request, body: AdminLoginRequest) -> JSONResponse
         resp.headers["Retry-After"] = str(retry_after)
         return resp
 
-    email_ok = hmac.compare_digest(body.email.strip().lower(), settings.admin_email)
+    email_ok = constant_time_equal(body.email.strip().lower(), settings.admin_email)
     password_ok = session_manager.verify_password(body.password, settings)
     if not (email_ok and password_ok):
         session_manager.record_login_failure(client_ip)
@@ -85,7 +89,8 @@ async def login_owner(request: Request, body: AdminLoginRequest) -> JSONResponse
 
     session_manager.clear_login_failures(client_ip)
     signed_cookie, sess = session_manager.create_session(settings.admin_email, settings)
-    get_portfolio_store().append_audit(sess.email, "admin.login", "session", f"ip={client_ip}")
+    store = get_portfolio_store()
+    store.append_audit(sess.email, "admin.login", "session", f"ip={client_ip}")
 
     response = success_response(
         request,
@@ -94,6 +99,7 @@ async def login_owner(request: Request, body: AdminLoginRequest) -> JSONResponse
             "configured": True,
             "email": sess.email,
             "expiresAt": sess.expires_iso,
+            "storage": store.storage_mode,
         },
     )
     response.set_cookie(
@@ -102,7 +108,7 @@ async def login_owner(request: Request, body: AdminLoginRequest) -> JSONResponse
         max_age=settings.session_ttl_minutes * 60,
         httponly=True,
         samesite="strict",
-        secure=(settings.env == "production" or os.getenv("VERCEL") == "1"),
+        secure=settings.is_production,
         path="/",
     )
     return response
@@ -117,7 +123,13 @@ async def logout_owner(request: Request) -> JSONResponse:
     if sess:
         get_portfolio_store().append_audit(sess.email, "admin.logout", "session", "Signed out")
     response = success_response(request, {"authenticated": False})
-    response.delete_cookie(key=SESSION_COOKIE_NAME, path="/")
+    response.delete_cookie(
+        key=SESSION_COOKIE_NAME,
+        path="/",
+        httponly=True,
+        samesite="strict",
+        secure=settings.is_production,
+    )
     return response
 
 

@@ -1,4 +1,4 @@
-"""Portfolio repository backed by atomic JSON PortfolioStore (Rule 23)."""
+"""Portfolio repository backed by atomic JSON PortfolioStore."""
 
 from __future__ import annotations
 
@@ -27,6 +27,3 @@ class PortfolioRepository:
 
     def get_skill_groups(self) -> List[Dict[str, Any]]:
         return get_portfolio_store().get_skills()
-
-    def get_security_pillars(self) -> List[Dict[str, Any]]:
-        return get_portfolio_store().get_security_pillars()

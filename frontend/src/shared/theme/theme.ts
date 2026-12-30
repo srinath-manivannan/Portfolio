@@ -1,18 +1,39 @@
+import { FONT_DISPLAY, FONT_SANS } from '@/shared/theme/fontStacks';
 import { createTheme, type Theme } from '@mui/material/styles';
 
 export type ColorMode = 'dark' | 'light';
 
+/**
+ * The two ends of the gradient on the main (green) buttons, at rest and on hover, with the
+ * colour of the label. Kept as named values so a test can check every stop against the label:
+ * white on the old lighter green was 3.8:1, below the 4.5:1 that WCAG AA asks for.
+ */
+export const PRIMARY_BUTTON = {
+  light: { rest: ['#047857', '#0F766E'], hover: ['#065F46', '#115E59'], label: '#FFFFFF' },
+  dark: { rest: ['#10B981', '#059669'], hover: ['#34D399', '#10B981'], label: '#04120C' },
+} as const;
+
+/** Page and card backgrounds per mode, as solid colours a contrast check can use. */
+export const SURFACES = {
+  light: { page: '#F7F9FC', card: '#FFFFFF' },
+  dark: { page: '#07090D', card: '#0E131B' },
+} as const;
+
 export function buildAppTheme(mode: ColorMode): Theme {
   const isDark = mode === 'dark';
+  const button = PRIMARY_BUTTON[mode];
+  const gradient = (stops: readonly [string, string]): string =>
+    `linear-gradient(135deg, ${stops[0]} 0%, ${stops[1]} 100%)`;
 
   return createTheme({
     palette: {
       mode,
       primary: {
-        main: isDark ? '#10B981' : '#059669',
+        // Light mode uses the deeper green so small green text passes WCAG AA on white.
+        main: isDark ? '#10B981' : '#047857',
         light: '#34D399',
-        dark: '#047857',
-        contrastText: isDark ? '#04120C' : '#FFFFFF',
+        dark: isDark ? '#047857' : '#065F46',
+        contrastText: button.label,
       },
       secondary: {
         main: isDark ? '#818CF8' : '#4F46E5',
@@ -28,45 +49,57 @@ export function buildAppTheme(mode: ColorMode): Theme {
         secondary: isDark ? '#98A4B8' : '#475569',
       },
       divider: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)',
-      success: { main: isDark ? '#10B981' : '#059669' },
-      warning: { main: '#D97706' },
-      error: { main: '#DC2626' },
+      success: { main: isDark ? '#10B981' : '#047857' },
+      // Light mode uses the deeper amber so warning text and outlined buttons pass WCAG AA on white.
+      warning: { main: isDark ? '#F59E0B' : '#B45309' },
+      // Dark mode uses the lighter red: the deeper one is 3.9:1 on a dark card, below WCAG AA.
+      error: { main: isDark ? '#F87171' : '#DC2626' },
     },
     shape: {
       borderRadius: 14,
     },
     typography: {
-      fontFamily: '"Inter", system-ui, -apple-system, sans-serif',
+      fontFamily: FONT_SANS,
+      // textWrap 'balance': a heading that takes two or three lines gets lines of about the
+      // same length, instead of a full line and one leftover word. No line then sits at the
+      // edge of its box, so a small change in letter widths (the stand-in font, see
+      // fonts.css) does not move a word to another line.
       h1: {
-        fontFamily: '"Space Grotesk", "Inter", sans-serif',
+        fontFamily: FONT_DISPLAY,
         fontWeight: 700,
         letterSpacing: '-0.04em',
         lineHeight: 1.05,
+        textWrap: 'balance',
       },
       h2: {
-        fontFamily: '"Space Grotesk", "Inter", sans-serif',
+        fontFamily: FONT_DISPLAY,
         fontWeight: 700,
         letterSpacing: '-0.03em',
         lineHeight: 1.12,
+        textWrap: 'balance',
       },
       h3: {
-        fontFamily: '"Space Grotesk", "Inter", sans-serif',
+        fontFamily: FONT_DISPLAY,
         fontWeight: 600,
         letterSpacing: '-0.022em',
+        textWrap: 'balance',
       },
       h4: {
-        fontFamily: '"Space Grotesk", "Inter", sans-serif',
+        fontFamily: FONT_DISPLAY,
         fontWeight: 600,
         letterSpacing: '-0.018em',
+        textWrap: 'balance',
       },
       h5: {
-        fontFamily: '"Space Grotesk", "Inter", sans-serif',
+        fontFamily: FONT_DISPLAY,
         fontWeight: 600,
         letterSpacing: '-0.012em',
+        textWrap: 'balance',
       },
       h6: {
-        fontFamily: '"Space Grotesk", "Inter", sans-serif',
+        fontFamily: FONT_DISPLAY,
         fontWeight: 600,
+        textWrap: 'balance',
       },
       button: {
         textTransform: 'none',
@@ -113,16 +146,12 @@ export function buildAppTheme(mode: ColorMode): Theme {
             },
           },
           containedPrimary: {
-            background: isDark
-              ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)'
-              : 'linear-gradient(135deg, #059669 0%, #0D9488 100%)',
+            background: gradient(button.rest),
             boxShadow: isDark
               ? '0 8px 24px -8px rgba(16, 185, 129, 0.45)'
               : '0 8px 22px -6px rgba(5, 150, 105, 0.45)',
             '&:hover': {
-              background: isDark
-                ? 'linear-gradient(135deg, #34D399 0%, #10B981 100%)'
-                : 'linear-gradient(135deg, #047857 0%, #0F766E 100%)',
+              background: gradient(button.hover),
               transform: 'translateY(-1px)',
               boxShadow: isDark
                 ? '0 12px 28px -8px rgba(16, 185, 129, 0.5)'
@@ -143,6 +172,13 @@ export function buildAppTheme(mode: ColorMode): Theme {
             fontWeight: 500,
           },
         },
+      },
+      // A switch between two or three choices keeps each label on one line and is never squeezed.
+      MuiToggleButtonGroup: {
+        styleOverrides: { root: { flexShrink: 0 } },
+      },
+      MuiToggleButton: {
+        styleOverrides: { root: { whiteSpace: 'nowrap', textTransform: 'none' } },
       },
       MuiTabs: {
         styleOverrides: {

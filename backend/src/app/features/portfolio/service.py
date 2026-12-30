@@ -1,4 +1,4 @@
-"""Portfolio business rules and service layer (Rule 22)."""
+"""Portfolio business rules and service layer."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from app.features.portfolio.repository import PortfolioRepository
 
 
 class PortfolioService:
-    """Orchestrates portfolio reads and live security posture metadata."""
+    """Portfolio reads and facts about the running API."""
 
     def __init__(self, repo: PortfolioRepository, settings: Settings) -> None:
         self.repo = repo
@@ -23,7 +23,6 @@ class PortfolioService:
             "providers": {
                 "gemini": "live" if self.settings.has_gemini else "local-engine",
                 "openai": "live" if self.settings.has_openai else "local-engine",
-                "pinecone": "live" if self.settings.has_pinecone else "embedded-hybrid-vector",
             },
         }
 
@@ -48,21 +47,36 @@ class PortfolioService:
             return groups
         return [g for g in groups if role in g["roleTags"]]
 
-    def get_security_posture(self) -> Dict[str, Any]:
+    def get_snapshot(self) -> Dict[str, Any]:
+        """Everything the first screen needs, in one reply instead of six."""
         return {
-            "status": "compliant",
+            "profile": self.get_profile_bundle(),
+            "experiences": self.get_experience(),
+            "projects": self.get_projects(),
+            "repos": self.get_repos(),
+            "skills": self.get_skills(),
+            "posture": self.get_security_posture(),
+        }
+
+    def get_security_posture(self) -> Dict[str, Any]:
+        """Facts about this running API, read from its own settings.
+
+        Only what the process can know about itself. No verdicts ("compliant") and nothing
+        about how the site is built or hosted; the Security page gets those from tests.
+        """
+        return {
             "apiVersion": "v1",
             "environment": self.settings.env,
             "rateLimitRpm": self.settings.rate_limit_rpm,
             "maxRequestBytes": self.settings.max_request_bytes,
             "corsOriginCount": len(self.settings.cors_origins),
-            "browserStorageAllowed": False,
-            "containerBase": "gcr.io/distroless/*-debian12:nonroot (zero Alpine)",
+            "trustsProxyHeaders": self.settings.trust_proxy_headers,
+            "sessionTtlMinutes": self.settings.session_ttl_minutes,
+            "contactDelivery": self.settings.has_contact_delivery,
+            "apiDocsEnabled": not self.settings.is_production,
             "activeHeaders": list(SECURITY_HEADERS.keys()),
-            "pillars": self.repo.get_security_pillars(),
-            "providerMode": {
-                "vectorIndex": "pinecone" if self.settings.has_pinecone else "embedded-bm25-cosine",
-                "primaryLlm": "openai" if self.settings.has_openai else "deterministic-engine",
-                "failoverLlm": "gemini" if self.settings.has_gemini else "deterministic-engine",
+            "llm": {
+                "primary": "openai" if self.settings.has_openai else "none",
+                "failover": "gemini" if self.settings.has_gemini else "none",
             },
         }

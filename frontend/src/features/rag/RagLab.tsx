@@ -20,7 +20,10 @@ import {
   setSimulateOutage,
   submitRagQuestion,
 } from '@/features/rag/ragSlice';
-import { ErrorPanel, LoadingPanel } from '@/shared/components/StateFeedback';
+import { EmptyPanel, ErrorPanel, LoadingPanel } from '@/shared/components/StateFeedback';
+import { RunModeChip } from '@/shared/honesty/RunModeChip';
+import { formatMs } from '@/shared/honesty/formatMs';
+import { isLiveModelGeneration } from '@/shared/honesty/runMode';
 
 const SAMPLE_QUESTIONS = [
   'How fast is Srinath’s voice agent and how much cost did it save?',
@@ -56,9 +59,9 @@ export default function RagLab() {
             spacing={2}
           >
             <Box>
-              <Typography variant="h5">RAG Knowledge Engine &amp; Multi-LLM Failover</Typography>
+              <Typography variant="h5" component="h2">RAG Retrieval &amp; Failover Logic</Typography>
               <Typography variant="body2" color="text.secondary">
-                Grounded Q&amp;A across Srinath’s verified engineering corpus with Retrieval X-Ray citations and circuit-breaker failover.
+                Answers come from a small set of facts about my work. Retrieval, scores and citations are real. The outage switch shows the routing logic only: no AI model is called unless the result says Live AI.
               </Typography>
             </Box>
             <FormControlLabel
@@ -73,10 +76,11 @@ export default function RagLab() {
                 />
               }
               label={
-                <Typography variant="caption" className="mono">
+                <Typography variant="caption" className="mono" sx={{ whiteSpace: 'nowrap' }}>
                   Simulate OpenAI Outage
                 </Typography>
               }
+              sx={{ flexShrink: 0, mr: 0 }}
             />
           </Stack>
 
@@ -89,7 +93,8 @@ export default function RagLab() {
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleAsk();
               }}
-              placeholder="Ask about Uddlo, Poorvika metrics, ChurnGuard RAG, or 217-rule security..."
+              placeholder="Ask about Uddlo, the voice agent, ChurnGuard RAG or this site's security checks..."
+              inputProps={{ 'aria-label': 'Your question' }}
             />
             <Button
               variant="contained"
@@ -125,6 +130,8 @@ export default function RagLab() {
                   setQuestion(q);
                   handleAsk(q);
                 }}
+                // A long sample question wraps onto a second line instead of being cut off.
+                sx={{ height: 'auto', maxWidth: '100%', '& .MuiChip-label': { whiteSpace: 'normal', py: 0.4 } }}
               />
             ))}
           </Stack>
@@ -140,6 +147,7 @@ export default function RagLab() {
             <Paper sx={{ p: 3, height: '100%' }}>
               <Stack spacing={2}>
                 <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
+                  <RunModeChip servedBy={active.servedBy} generationMode={active.generationMode} />
                   <Chip
                     size="small"
                     color={active.failoverTriggered ? 'warning' : 'primary'}
@@ -147,15 +155,20 @@ export default function RagLab() {
                     label={active.circuitBreakerState}
                     className="mono"
                   />
-                  <Chip size="small" variant="outlined" label={`provider: ${active.providerUsed}`} className="mono" />
+                  <Chip
+                    size="small"
+                    variant="outlined"
+                    label={`${isLiveModelGeneration(active.generationMode) ? 'provider' : 'simulated route'}: ${active.providerUsed}`}
+                    className="mono"
+                  />
                   <Chip size="small" variant="outlined" label={`vector: ${active.vectorStore}`} className="mono" />
-                  <Chip size="small" variant="outlined" label={`${active.latencyMs} ms`} className="mono" />
+                  <Chip size="small" variant="outlined" label={`${formatMs(active.latencyMs)} · measured`} className="mono" />
                 </Stack>
 
                 {active.failoverTriggered && active.failoverReason && (
                   <Alert severity="info" icon={<ShieldAlert size={18} />} sx={{ py: 0.75 }}>
-                    <strong>Failover Drill Passed (Zero Downtime):</strong> {active.failoverReason}. Toggle{' '}
-                    <em>Simulate OpenAI Outage</em> off to return to OpenAI primary.
+                    <strong>Failover drill:</strong> {active.failoverReason}. Toggle{' '}
+                    <em>Simulate OpenAI Outage</em> off to return to the primary route.
                   </Alert>
                 )}
 
@@ -163,7 +176,7 @@ export default function RagLab() {
                   <Typography variant="caption" className="mono" color="text.secondary">
                     QUESTION
                   </Typography>
-                  <Typography variant="subtitle1" fontWeight={600} mt={0.3}>
+                  <Typography variant="subtitle1" component="p" fontWeight={600} mt={0.3}>
                     {active.question}
                   </Typography>
                 </Box>
@@ -178,9 +191,17 @@ export default function RagLab() {
                   }}
                 >
                   <Typography variant="caption" className="mono" color="primary.main">
-                    GROUNDED SYNTHESIS ({active.generationMode})
+                    {isLiveModelGeneration(active.generationMode)
+                      ? 'ANSWER WRITTEN BY A LIVE AI MODEL'
+                      : active.chunks.length === 0
+                        ? 'NOTHING RELEVANT FOUND · NO AI MODEL ASKED'
+                        : 'ANSWER BUILT FROM THE RETRIEVED FACTS · NO AI MODEL'}
                   </Typography>
-                  <Typography variant="body1" mt={1} sx={{ whiteSpace: 'pre-line', lineHeight: 1.7 }}>
+                  <Typography
+                    variant="body1"
+                    mt={1}
+                    sx={{ whiteSpace: 'pre-line', lineHeight: 1.65, fontSize: { xs: '0.95rem', sm: '1rem' } }}
+                  >
                     {active.answer}
                   </Typography>
                 </Box>
@@ -190,9 +211,17 @@ export default function RagLab() {
 
           <Grid2 size={{ xs: 12, lg: 5 }}>
             <Paper sx={{ p: 2.5, height: '100%' }}>
-              <Typography variant="subtitle2" fontWeight={700} mb={1.5}>
-                Retrieval X-Ray (Top-{active.chunks.length} Chunks)
+              <Typography variant="subtitle2" component="h3" fontWeight={700} mb={1.5}>
+                {active.chunks.length === 0
+                  ? 'Retrieval X-Ray'
+                  : `Retrieval X-Ray (Top-${active.chunks.length} Chunks)`}
               </Typography>
+              {active.chunks.length === 0 && (
+                <EmptyPanel
+                  title="No passage scored high enough"
+                  subtitle="The engine drops weak matches instead of answering from an unrelated passage. So it says it does not know."
+                />
+              )}
               <Stack spacing={1.5}>
                 {active.chunks.map((chunk) => (
                   <Box
@@ -215,6 +244,7 @@ export default function RagLab() {
                     </Typography>
                     <LinearProgress
                       variant="determinate"
+                      aria-label={`Relevance of passage ${chunk.citation}`}
                       value={Math.min(100, Math.round(chunk.score * 100))}
                       sx={{ my: 0.8, height: 4, borderRadius: 4 }}
                     />
