@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ARRIVAL_GREETING, ARRIVAL_SPEECH, POSES } from './avatarConfig';
 import { useAvatarGreeting } from './useAvatarGreeting';
+import { DEEPER_PITCH } from './voiceChoice';
 
 const advance = (ms: number): void => {
   act(() => {
@@ -10,7 +11,14 @@ const advance = (ms: number): void => {
 };
 
 function installSpeech(voices: Array<{ lang: string; name: string }> = []) {
-  const spoken: Array<{ text: string; lang: string; onstart?: () => void; onend?: () => void }> = [];
+  const spoken: Array<{
+    text: string;
+    lang: string;
+    pitch: number;
+    voice: { name: string; lang: string } | null;
+    onstart?: () => void;
+    onend?: () => void;
+  }> = [];
   const synth = {
     cancel: vi.fn(),
     getVoices: () => voices,
@@ -21,7 +29,8 @@ function installSpeech(voices: Array<{ lang: string; name: string }> = []) {
   class Utterance {
     lang = '';
     rate = 1;
-    voice: unknown = null;
+    pitch = 1;
+    voice: { name: string; lang: string } | null = null;
     onstart?: () => void;
     onend?: () => void;
     onerror?: () => void;
@@ -136,6 +145,31 @@ describe('avatar greeting', () => {
     expect(result.current.speaking).toBe(true);
     act(() => spoken[0]?.onend?.());
     expect(result.current.speaking).toBe(false);
+  });
+
+  it("speaks with a man's voice when the device has one, at that voice's own pitch", () => {
+    const { spoken } = installSpeech([
+      { lang: 'en-IN', name: 'Microsoft Heera - English (India)' },
+      { lang: 'en-IN', name: 'Microsoft Ravi - English (India)' },
+    ]);
+    const { result } = start();
+    act(() => result.current.handleVoiceGreet());
+    expect(spoken[0]?.voice?.name).toBe('Microsoft Ravi - English (India)');
+    expect(spoken[0]?.pitch).toBe(1);
+    expect(spoken[0]?.lang).toBe('en-IN');
+  });
+
+  it('on a phone that names no man\'s voice, reads the Indian English voice a little deeper', () => {
+    const { spoken } = installSpeech([
+      { lang: 'en_US', name: 'English United States' },
+      { lang: 'en_IN', name: 'English India' },
+    ]);
+    const { result } = start();
+    act(() => result.current.handleVoiceGreet());
+    expect(spoken[0]?.voice?.name).toBe('English India');
+    expect(spoken[0]?.pitch).toBe(DEEPER_PITCH);
+    // The phone writes the language with an underscore; the speech request wants a hyphen.
+    expect(spoken[0]?.lang).toBe('en-IN');
   });
 
   it('pressing the voice button again stops the speech', () => {

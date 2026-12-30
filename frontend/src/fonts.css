@@ -62,3 +62,100 @@
   src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
   unicode-range: U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF;
 }
+
+/*
+ * Stand-in fonts, shown for the moment before the real fonts above have arrived.
+ *
+ * Each one is a font the device already has (Roboto on Android; Arial on Windows, Mac and
+ * iPhone; Liberation Sans, which has Arial's widths, on Linux), resized so that its letters
+ * take the same room as the real font's. Lines then break at the same places before and
+ * after the real font arrives, and the page does not jump. Without this, Roboto and Arial
+ * set the same text 7 to 10 percent narrower: a headline could gain a line when the real
+ * font came in and push everything below it down.
+ *
+ * size-adjust = average letter width of the real font / average letter width of the stand-in,
+ * with letters counted as often as they occur in English text. The ascent and descent values
+ * keep the text at the same height within its line. Measured from the font files themselves,
+ * per weight: light faces against the regular stand-in, bold faces against the bold one.
+ * A family whose font is not on the device is skipped by the browser, so the order in the
+ * font lists (Roboto first, then Arial) picks the right one on each system.
+ */
+@font-face {
+  font-family: 'Inter Fallback Roboto';
+  font-weight: 100 549;
+  src: local('Roboto'), local('Roboto-Regular');
+  size-adjust: 107.03%;
+  ascent-override: 90.52%;
+  descent-override: 22.54%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback Roboto';
+  font-weight: 550 900;
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  size-adjust: 107.56%;
+  ascent-override: 90.07%;
+  descent-override: 22.42%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback';
+  font-weight: 100 549;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  size-adjust: 107.34%;
+  ascent-override: 90.25%;
+  descent-override: 22.47%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback';
+  font-weight: 550 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  size-adjust: 101.09%;
+  ascent-override: 95.84%;
+  descent-override: 23.86%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback Roboto';
+  font-weight: 100 549;
+  src: local('Roboto'), local('Roboto-Regular');
+  size-adjust: 110.58%;
+  ascent-override: 88.99%;
+  descent-override: 26.41%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback Roboto';
+  font-weight: 550 900;
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  size-adjust: 109.06%;
+  ascent-override: 90.23%;
+  descent-override: 26.78%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback';
+  font-weight: 100 549;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  size-adjust: 110.90%;
+  ascent-override: 88.73%;
+  descent-override: 26.33%;
+  line-gap-override: 0.00%;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Fallback';
+  font-weight: 550 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  size-adjust: 102.49%;
+  ascent-override: 96.00%;
+  descent-override: 28.49%;
+  line-gap-override: 0.00%;
+}

@@ -1,4 +1,4 @@
-# AI Ignore File (Rule 156: prevent AI tools from reading sensitive files)
+# Files that AI coding tools should not read (secrets and local settings).
 .env
 .env.*
 !.env.example

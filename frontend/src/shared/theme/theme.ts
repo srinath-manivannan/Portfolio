@@ -1,3 +1,4 @@
+import { FONT_DISPLAY, FONT_SANS } from '@/shared/theme/fontStacks';
 import { createTheme, type Theme } from '@mui/material/styles';
 
 export type ColorMode = 'dark' | 'light';
@@ -58,36 +59,36 @@ export function buildAppTheme(mode: ColorMode): Theme {
       borderRadius: 14,
     },
     typography: {
-      fontFamily: '"Inter Variable", "Inter", system-ui, -apple-system, sans-serif',
+      fontFamily: FONT_SANS,
       h1: {
-        fontFamily: '"Space Grotesk Variable", "Space Grotesk", "Inter Variable", sans-serif',
+        fontFamily: FONT_DISPLAY,
         fontWeight: 700,
         letterSpacing: '-0.04em',
         lineHeight: 1.05,
       },
       h2: {
-        fontFamily: '"Space Grotesk Variable", "Space Grotesk", "Inter Variable", sans-serif',
+        fontFamily: FONT_DISPLAY,
         fontWeight: 700,
         letterSpacing: '-0.03em',
         lineHeight: 1.12,
       },
       h3: {
-        fontFamily: '"Space Grotesk Variable", "Space Grotesk", "Inter Variable", sans-serif',
+        fontFamily: FONT_DISPLAY,
         fontWeight: 600,
         letterSpacing: '-0.022em',
       },
       h4: {
-        fontFamily: '"Space Grotesk Variable", "Space Grotesk", "Inter Variable", sans-serif',
+        fontFamily: FONT_DISPLAY,
         fontWeight: 600,
         letterSpacing: '-0.018em',
       },
       h5: {
-        fontFamily: '"Space Grotesk Variable", "Space Grotesk", "Inter Variable", sans-serif',
+        fontFamily: FONT_DISPLAY,
         fontWeight: 600,
         letterSpacing: '-0.012em',
       },
       h6: {
-        fontFamily: '"Space Grotesk Variable", "Space Grotesk", "Inter Variable", sans-serif',
+        fontFamily: FONT_DISPLAY,
         fontWeight: 600,
       },
       button: {

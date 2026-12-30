@@ -95,17 +95,19 @@ export default function HomePage() {
           }}
         />
         <Container maxWidth="xl" sx={{ position: 'relative' }}>
-          {/* The row has its final height from the start on a wide screen. Without it the text
-              column would be centred against its own height first and move down when the
-              character column arrives (the browser may paint between the two). */}
+          {/* Both columns start at the top of the row, and the row has its final height from
+              the start. A browser paints a page while it is still arriving: a column that is
+              centred would be placed by the part that has arrived and then move as the rest
+              comes in. Placed from the top, nothing that is on screen moves again. */}
           <Grid2
             container
             spacing={{ xs: 5, lg: 4 }}
-            alignItems="center"
+            alignItems="flex-start"
             sx={{ minHeight: { lg: HERO_STAGE_HEIGHT_WIDE } }}
           >
             <Grid2 size={{ xs: 12, lg: 6 }}>
-              <Stack spacing={3}>
+              {/* The top padding stands in for the centring: it puts the headline level with the character's head. */}
+              <Stack spacing={3} sx={{ pt: { lg: 9 } }}>
                 <Chip
                   icon={<Sparkles size={13} />}
                   label={activeLens.eyebrow}

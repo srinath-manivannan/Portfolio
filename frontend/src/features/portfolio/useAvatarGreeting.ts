@@ -90,10 +90,12 @@ export function useAvatarGreeting({ rigged, ready, onFallbackNavigate }: Greetin
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
-      const voice = pickPreferredVoice();
+      // A man's voice where the device has one; otherwise its English voice, a little deeper.
+      const { voice, pitch } = pickPreferredVoice();
       if (voice) utter.voice = voice;
-      utter.lang = voice?.lang || 'en-IN';
+      utter.lang = voice?.lang.replace('_', '-') || 'en-IN';
       utter.rate = 1.02;
+      utter.pitch = pitch;
       utter.onstart = () => setSpeaking(true);
       utter.onend = () => setSpeaking(false);
       utter.onerror = () => setSpeaking(false);

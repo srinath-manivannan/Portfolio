@@ -147,27 +147,143 @@ test.describe('The hero row on a wide screen', () => {
     });
   }
 
-  test('the headline sits at its final place even before the character column has arrived', async ({ page }) => {
-    // Keep scripts away and take the character column out, as if that part of the HTML had
-    // not been received yet. A browser may paint at exactly such a moment.
+  test('a part that is already on screen does not move when the rest of the page arrives', async ({ page }) => {
+    // A browser paints a page while it is still arriving. Scripts are kept away here, and
+    // later parts of the HTML are taken out again to stand for "not received yet". Whatever
+    // is left must be exactly where it is in the complete page.
     await page.route(/\/assets\/.*\.js$/, (route) => route.abort());
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const headline = page.locator('h1');
-    const complete = await headline.boundingBox();
+    await page.evaluate(() => document.fonts.ready);
+
+    const HERO = '.light-aurora-bg';
+    const PICTURE = 'img[alt="Srinath Manivannan, shown as a 3D character"]';
+    const watched: Record<string, string> = {
+      headline: 'h1',
+      eyebrow: `${HERO} .MuiGrid2-container > :first-child .MuiChip-root`,
+      picture: PICTURE,
+      glow: `${HERO} > [aria-hidden="true"]`,
+    };
+    /** Where each watched part is now; a part that has been taken out is left out. */
+    const places = (): Promise<Record<string, string>> =>
+      page.evaluate((selectors) => {
+        const found: Record<string, string> = {};
+        for (const [name, selector] of Object.entries(selectors)) {
+          const box = document.querySelector(selector)?.getBoundingClientRect();
+          if (box) found[name] = `${Math.round(box.left)},${Math.round(box.top)}`;
+        }
+        return found;
+      }, watched);
+
+    const complete = await places();
+    expect(Object.keys(complete).sort()).toEqual(['eyebrow', 'glow', 'headline', 'picture']);
+
+    // 1. The speech bubble and the pose buttons under the picture have not arrived yet.
+    await page.evaluate((picture) => {
+      const stage = document.querySelector(picture)?.parentElement?.parentElement;
+      while (stage?.lastElementChild && !stage.lastElementChild.querySelector(picture)) stage.lastElementChild.remove();
+    }, PICTURE);
+    expect(await places(), 'without the parts under the picture').toEqual(complete);
+
+    // 2. The whole character column has not arrived yet.
+    await page.evaluate((hero) => document.querySelector(`${hero} .MuiGrid2-container`)?.children[1]?.remove(), HERO);
+    const leftSide = { eyebrow: complete.eyebrow, glow: complete.glow, headline: complete.headline };
+    expect(await places(), 'without the character column').toEqual(leftSide);
+
+    // 3. Of the text column, only the eyebrow and the headline have arrived.
     await page.evaluate(() => {
-      document.querySelector('.light-aurora-bg .MuiGrid2-container')?.children[1]?.remove();
+      const column = document.querySelector('h1')?.parentElement;
+      while (column?.lastElementChild && column.lastElementChild.tagName !== 'H1') column.lastElementChild.remove();
     });
-    const withoutColumn = await headline.boundingBox();
-    expect(withoutColumn?.y).toBe(complete?.y);
-    // The decorative glow behind the text does not depend on the section's height either.
-    const glow = page.locator('.light-aurora-bg > [aria-hidden="true"]').first();
-    const glowBefore = await glow.boundingBox();
-    await page.evaluate(() => {
-      const hero = document.querySelector<HTMLElement>('.light-aurora-bg');
-      if (hero) hero.style.paddingBottom = '400px';
+    expect(await places(), 'with only the eyebrow and the headline').toEqual(leftSide);
+
+    // 4. Nothing after the hero section has arrived yet.
+    await page.evaluate((hero) => {
+      const section = document.querySelector(hero);
+      while (section?.nextElementSibling) section.nextElementSibling.remove();
+    }, HERO);
+    expect(await places(), 'with nothing after the hero').toEqual(leftSide);
+  });
+});
+
+// The real fonts arrive a moment after the page. Until then a font of the device stands in,
+// resized to the real font's widths (end of src/fonts.css), so lines break at the same places.
+test.describe('Fonts that arrive late', () => {
+  test.use({ deviceClass: 'weak' });
+
+  for (const [name, options] of [
+    ['a laptop', LAPTOP],
+    ['a phone', PHONE],
+  ] as const) {
+    test.describe(`on ${name}`, () => {
+      test.use(options);
+
+      test('the page does not move when the real fonts come in two seconds after the page', async ({ page }) => {
+        const shifts = await recordShifts(page);
+        let held = 0;
+        await page.route(/\.woff2$/, async (route) => {
+          held += 1;
+          await new Promise((resolve) => setTimeout(resolve, 2_000));
+          await route.continue();
+        });
+        // Asked for plain letters: the fonts come in several files, and only the Latin one is ever fetched.
+        const realFontsReady = (): Promise<boolean> =>
+          page.evaluate(
+            () =>
+              document.fonts.check('700 40px "Space Grotesk Variable"', 'architect') &&
+              document.fonts.check('400 16px "Inter Variable"', 'architect'),
+          );
+        const measure = (): Promise<{ headline: number; lead: number; pageHeight: number }> =>
+          page.evaluate(() => ({
+            headline: Math.round(document.querySelector('h1')?.getBoundingClientRect().height ?? 0),
+            lead: Math.round(document.querySelector('h1 + *')?.getBoundingClientRect().height ?? 0),
+            pageHeight: document.documentElement.scrollHeight,
+          }));
+
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('h1')).toBeVisible();
+        expect(await realFontsReady()).toBe(false);
+        const withStandIns = await measure();
+
+        await expect.poll(realFontsReady, { timeout: 15_000 }).toBe(true);
+        await page.waitForTimeout(600);
+        expect(held).toBeGreaterThan(0);
+        // Same number of lines in the headline and in the paragraph under it, same page length.
+        expect(await measure()).toEqual(withStandIns);
+        const seen = await shifts();
+        expect(total(seen), `layout shifts: ${biggest(seen)}`).toBeLessThan(0.02);
+      });
     });
-    expect((await glow.boundingBox())?.y).toBe(glowBefore?.y);
+  }
+
+  test('each stand-in sets text as wide as the real font, within 3 percent', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.evaluate(() => document.fonts.ready);
+    const widths = await page.evaluate(() => {
+      const sample = 'I architect production AI systems that survive real traffic, with measurable evals and security rigor.';
+      const width = (family: string, weight: number): number => {
+        const span = document.createElement('span');
+        span.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${weight} 40px ${family}`;
+        span.textContent = sample;
+        document.body.appendChild(span);
+        const measured = span.getBoundingClientRect().width;
+        span.remove();
+        return measured;
+      };
+      return {
+        headline: width('"Space Grotesk Fallback Roboto", "Space Grotesk Fallback"', 700) / width('"Space Grotesk Variable"', 700),
+        text: width('"Inter Fallback Roboto", "Inter Fallback"', 400) / width('"Inter Variable"', 400),
+        boldText: width('"Inter Fallback Roboto", "Inter Fallback"', 600) / width('"Inter Variable"', 600),
+        // For comparison: the same device font without the resizing.
+        plainHeadline: width('"Liberation Sans", Arial, Roboto', 700) / width('"Space Grotesk Variable"', 700),
+        plainText: width('"Liberation Sans", Arial, Roboto', 400) / width('"Inter Variable"', 400),
+      };
+    });
+    for (const key of ['headline', 'text', 'boldText'] as const) {
+      expect(Math.abs(widths[key] - 1), `${key}: ${widths[key].toFixed(3)} of the real width`).toBeLessThan(0.03);
+    }
+    // The resizing is what closes the gap for running text: unresized, it is clearly narrower.
+    expect(widths.plainText).toBeLessThan(0.96);
   });
 });
 

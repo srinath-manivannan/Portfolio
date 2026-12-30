@@ -1,3 +1,4 @@
+import { chooseVoice, type VoiceChoice } from '@/features/portfolio/voiceChoice';
 import type { AvatarPoseId } from '@/features/portfolio/AvatarStageProps';
 
 export interface PoseConfig {
@@ -85,16 +86,10 @@ export const ORBIT_BADGES = [
   { label: '3D Warehouse', route: '/labs/warehouse', sx: { top: 365, right: -4 } },
 ];
 
-export function pickPreferredVoice(): SpeechSynthesisVoice | null {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
-  const voices = window.speechSynthesis.getVoices();
-  if (!voices.length) return null;
-  return (
-    voices.find((v) => /en-IN/i.test(v.lang)) ??
-    voices.find((v) => /Google UK English Male|Google US English/i.test(v.name)) ??
-    voices.find((v) => /^en/i.test(v.lang)) ??
-    null
-  );
+/** The voice for the character's lines on this device (see voiceChoice.ts for the rule). */
+export function pickPreferredVoice(): VoiceChoice<SpeechSynthesisVoice> {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return chooseVoice<SpeechSynthesisVoice>([]);
+  return chooseVoice(window.speechSynthesis.getVoices());
 }
 
 /**

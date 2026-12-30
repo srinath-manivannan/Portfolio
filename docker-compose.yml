@@ -1,20 +1,49 @@
+# The whole site on one machine:  docker compose up --build  ->  http://localhost:8080
+#
+# The web container serves the pages and passes /api/* on to the API container, so the
+# browser talks to one address, as it does on Vercel. The API container is not published on
+# the host: the only way in is through the web container, which tells the API the real
+# address of each visitor.
+#
+# Everything works with no settings at all: the demos answer from the built-in engines, the
+# contact form prepares an email draft and the owner login is off. To switch more on, put
+# the values in a .env file next to this one (see .env.example). Never commit that file.
 services:
   backend:
     build:
       context: .
       dockerfile: Dockerfile.backend
-    container_name: srinath-portfolio-api
     environment:
       ENV: production
       PORT: "8000"
+      # Safe here because only the web container can reach this one, and it sets the
+      # visitor's address from the real connection.
+      TRUST_PROXY_HEADERS: "true"
       CORS_ORIGINS: "http://localhost:8080,http://127.0.0.1:8080"
-      RATE_LIMIT_RPM: "120"
+      RATE_LIMIT_RPM: "${RATE_LIMIT_RPM:-120}"
       MAX_REQUEST_BYTES: "262144"
+      # Owner login. Off while these are empty.
+      ADMIN_PASSWORD_HASH: "${ADMIN_PASSWORD_HASH:-}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
+      SESSION_SECRET: "${SESSION_SECRET:-}"
+      # Contact form delivery. Without a key the form prepares an email draft instead.
+      RESEND_API_KEY: "${RESEND_API_KEY:-}"
+      CONTACT_TO_EMAIL: "${CONTACT_TO_EMAIL:-}"
+      # Live AI answers need a key and a model name. Without them the demos use the built-in engines.
       GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-}"
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
-    ports:
-      - "8000:8000"
+      OPENAI_MODEL: "${OPENAI_MODEL:-}"
+    expose:
+      - "8000"
+    volumes:
+      # The owner's edits. They stay when the container is replaced.
+      - portfolio-data:/data
+    tmpfs:
+      - /tmp
     read_only: true
+    cap_drop:
+      - ALL
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
@@ -23,15 +52,22 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.frontend
-    container_name: srinath-portfolio-web
     environment:
       PORT: "8080"
       API_UPSTREAM: "http://backend:8000"
     ports:
       - "8080:8080"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    tmpfs:
+      - /tmp
     read_only: true
+    cap_drop:
+      - ALL
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
+
+volumes:
+  portfolio-data:

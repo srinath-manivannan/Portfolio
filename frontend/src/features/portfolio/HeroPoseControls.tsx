@@ -64,6 +64,9 @@ export function HeroPoseControls({
         borderRadius: 4,
         bgcolor: isDark ? 'rgba(14, 19, 27, 0.85)' : 'rgba(255, 255, 255, 0.86)',
         backdropFilter: 'blur(16px)',
+        // A fixed width, as wide as the speech bubble above it. Sized by its buttons it would
+        // grow, and slide sideways, while the page is still arriving.
+        width: 'min(430px, 92vw)',
         maxWidth: '100%',
       }}
     >
